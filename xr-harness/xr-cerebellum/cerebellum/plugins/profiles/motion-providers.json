@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "extensions": [
+    {
+      "kind": "action",
+      "id": "action.bounded-dt",
+      "protocol": "action-policy-v1",
+      "version": "1"
+    },
+    {
+      "kind": "teleop",
+      "id": "teleop.gripper-safe",
+      "protocol": "teleop-mapping-v1",
+      "version": "1"
+    }
+  ]
+}

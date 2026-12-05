@@ -1,0 +1,34 @@
+# 插件清单 —— discovery 只读本文件，不 import plugin.py。
+schema: 1
+name: host_monitor
+version: "1.0.0"
+kind: telemetry-source
+enabled: true
+entry: plugin:create
+description: >-
+  XR Harness 自带系统监视插件（零厂商依赖）：1Hz 整机指标 + 事故取证（PSI / swap /
+  commit / finalize 风暴 / 宿主压力）+ 借鉴厂商思路自采的磁盘、网络、频率、
+  降频、NVMe 探针。
+
+channels:
+  - telemetry.host
+  - telemetry.host.process
+  - telemetry.host.storage
+
+# 零厂商依赖：不连 ROS2、不依赖 desktop-* 容器。requires 为空是刻意的。
+requires:
+  python: []
+  ros: false
+
+runtime:
+  # 采样参数（缺省即 collector 默认：1Hz / 6h 窗 / top5）
+  sample_hz: 1.0
+  window_s: 21600
+  top_n: 5
+  # 借鉴厂商 per-model 阈值配置：部署时按机型在这里覆盖，不用改代码。
+  thresholds:
+    mem_available_mb: 1500
+    swap_used_pct: 85
+    finalize_storm: 3
+    disk_free_pct: 10
+    thermal_throttle_delta: 1

@@ -1,0 +1,34 @@
+# 插件清单 —— discovery 只读本文件，不 import plugin.py。
+schema: 1
+name: system_monitor
+version: "1.0.0"
+kind: telemetry-source
+# 可选厂商遥测对照。平台默认使用 host_monitor。
+enabled: false
+entry: plugin:create
+description: >-
+  厂商 system_monitor（ROS2 节点）的规范化消费插件：不重写采集器，只把厂商
+  SystemReport / ProcessLoad / StorageCapacity 翻译成平台规范通道。
+
+# 本插件对外提供的规范通道（对应 cerebellum/system0_registry.yaml）。
+channels:
+  - telemetry.host
+  - telemetry.host.process
+  - telemetry.host.storage
+
+vendor:
+  source: system_monitor vendor snapshot
+  topics:
+    report: /system_monitor/system_report
+    process_load: /system_monitor/process_load
+    storage_capacity: /system_monitor/storage_capacity
+  build: 由厂商 desktop 镜像 colcon 构建；本插件不构建厂商 C++（见 DEPENDENCIES.md）
+
+requires:
+  python:
+    - rclpy
+    - protocol.msg
+  ros: true
+
+runtime:
+  stale_after_s: 5.0

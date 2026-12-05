@@ -1,0 +1,12 @@
+{
+  "mode": "",
+  "endpoint": "",
+  "bucket": "",
+  "prefix": "",
+  "access_key_id": "",
+  "access_key_secret": "",
+  "sts_service_url": "",
+  "role_access_key_id": "",
+  "role_access_key_secret": "",
+  "url_template": ""
+}

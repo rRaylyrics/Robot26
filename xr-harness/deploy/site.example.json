@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "dataRoot": "var/runtime",
+  "platform": {
+    "host": "127.0.0.1",
+    "port": 5006,
+    "rapDebugPort": null,
+    "python": "python3.12",
+    "watcher": "human",
+    "vlaRegistry": "",
+    "vlaBackend": ""
+  },
+  "harness": {
+    "host": "127.0.0.1",
+    "port": 5008,
+    "profile": "xr-harness",
+    "mailHost": "127.0.0.1",
+    "mailPort": 5057,
+    "mailURL": "http://127.0.0.1:5057/mail",
+    "fastFly": true,
+    "taskPlanningSkill": "xr-task-instructions",
+    "model": {
+      "baseURL": "https://model.example.org/v1",
+      "id": "your-model-id",
+      "input": [
+        "text",
+        "image"
+      ],
+      "contextWindow": 1048576,
+      "reasoningEffort": "off",
+      "reasoningEfforts": false
+    }
+  },
+  "rap": {
+    "id": "",
+    "label": "",
+    "address": "",
+    "select": false,
+    "sameMachineMaster": false,
+    "master": null,
+    "deployment": {
+      "baseImage": "",
+      "python": "/usr/bin/python3",
+      "container": "xr-harness-rap",
+      "bind": "127.0.0.1:50055",
+      "readOnly": true,
+      "args": [],
+      "mounts": [],
+      "environment": {}
+    }
+  },
+  "environment": {}
+}

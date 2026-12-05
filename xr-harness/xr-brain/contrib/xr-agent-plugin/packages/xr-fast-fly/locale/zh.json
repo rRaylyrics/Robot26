@@ -1,0 +1,31 @@
+{
+  "meta": {
+    "title": "XR 快飞",
+    "description": "Off/Low 直接下发任务，原 Agent 边执行边复核；默认开启，可独立关闭",
+    "detail": "README.zh.md"
+  },
+  "ui": {
+    "busy": "切换中…",
+    "unknown": "快飞状态未知",
+    "loading": "快飞加载中",
+    "off": "快飞关",
+    "on": "快飞开",
+    "noQueue": "快飞无队列权限",
+    "pending": "快飞待连接",
+    "readFailed": "无法读取快飞状态",
+    "switchFailed": "快飞切换失败",
+    "saveFailed": "快飞设置未保存",
+    "failed": "切换失败",
+    "aria": "快飞：{state}",
+    "enabled": "已开启",
+    "disabled": "已关闭",
+    "masterOff": "请先在插件列表打开快飞总开关",
+    "onHint": "本会话快飞已开启；发送任务时检查观测与原生权限。点击关闭，已受理队列继续执行",
+    "offHint": "本会话快飞已关闭，使用完整规划；点击开启",
+    "reason.disabled": "快飞已关闭",
+    "reason.unconfigured": "尚未配置平台连接",
+    "reason.queue_unavailable": "本会话未获准调用 motion.run，使用普通规划",
+    "reason.tools_pending": "等待平台工具就绪",
+    "reason.loading": "正在加载快飞"
+  }
+}

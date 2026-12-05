@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "XR-Agent bundle",
+    "description": "Registers the XR plugin family (robot brain, preset, model gateway, readiness probe, brand, robot UI) into a vanilla DeepSeek Harness profile.",
+    "detail": "README.md"
+  }
+}

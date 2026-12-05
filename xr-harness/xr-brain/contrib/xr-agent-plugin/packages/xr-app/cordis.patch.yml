@@ -1,0 +1,46 @@
+# Every row is independently controllable in Plugins. No machine-local paths.
+# XR has no upstream feedback or account destination. Disable the providers,
+# so session menus, message actions and slash commands share the same roster.
+- id: command-feedback
+  disabled: true
+- id: message-feedback
+  disabled: true
+- id: ui-message-feedback
+  disabled: true
+- id: session-telemetry-otel
+  disabled: true
+- id: session-log-deepseek
+  disabled: true
+- id: ui-settings-session-log
+  disabled: true
+- id: ui-settings-account
+  disabled: true
+- id: ui-account-notifications
+  disabled: true
+- id: agent-preset-registry
+  config:
+    default: xr-agent
+- insert:
+    - id: xr-runtime
+      name: '@x2robot/xr-agent/runtime'
+    - id: xr-cerebellum
+      name: '@x2robot/xr-cerebellum'
+      config:
+        cerebellumUrl: !!js "process.env.XR_CEREBELLUM_URL ?? ''"
+        mcpUrl: ''
+        mcpEnabled: false
+        sessionIdPrefix: xr-
+        productLabel: xr-harness
+    - id: xr-preset
+      name: '@x2robot/xr-preset'
+    - id: xr-mail
+      name: '@x2robot/xr-mail'
+      config:
+        mailHost: 127.0.0.1
+        mailPort: 5057
+    - id: xr-brand
+      name: '@x2robot/xr-brand'
+    - id: xr-fast-fly
+      name: '@x2robot/xr-fast-fly'
+      config:
+        enabled: true

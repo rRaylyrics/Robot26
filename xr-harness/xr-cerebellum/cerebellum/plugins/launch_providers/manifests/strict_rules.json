@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "kind": "watcher",
+  "id": "strict_rules",
+  "version": "1",
+  "protocol": "launch-provider-v1",
+  "base": "rules",
+  "label": "Strict rules example",
+  "description": "Example provider package: delegates to the shipped rules judge with a tighter judge cadence. Motion judging, stop enforcement and judge states stay host-owned.",
+  "overrides": {
+    "judge_interval_s": 1.5
+  }
+}

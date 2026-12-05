@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "extensions": [
+    {"kind": "watcher", "id": "quiet_link", "protocol": "launch-provider-v1", "version": "1"},
+    {"kind": "monitor", "id": "wide_monitor", "protocol": "launch-provider-v1", "version": "1"}
+  ]
+}

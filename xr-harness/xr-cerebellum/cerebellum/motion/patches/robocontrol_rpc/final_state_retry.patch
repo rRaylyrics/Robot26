@@ -1,0 +1,30 @@
+--- a/controller.py
++++ b/controller.py
+@@ -740,7 +740,26 @@
+         finally:
+             self._end_motion(motion_end_reason)
+             self._action_lock.release()
+-        result["final_state"] = self.get_state()
++        final_state = None
++        final_state_error = ""
++        for attempt in range(3):
++            try:
++                final_state = self.get_state()
++                break
++            except Exception as exc:
++                final_state_error = f"{type(exc).__name__}: {exc}"
++                if attempt < 2:
++                    time.sleep(0.1)
++        if final_state is None:
++            # The motion command has already completed; a transient vendor
++            # telemetry gap must not turn a successful chunk into a retry.
++            final_state = initial
++            self._logger.write(
++                "final_state_unavailable",
++                request_id=request_id,
++                error=final_state_error,
++            )
++        result["final_state"] = final_state
+         self._logger.write(
+             "action_end",
+             request_id=request_id,

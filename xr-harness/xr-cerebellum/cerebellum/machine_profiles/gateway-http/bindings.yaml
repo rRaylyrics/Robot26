@@ -1,0 +1,45 @@
+# machine_profiles/gateway-http/bindings.yaml
+#
+# 示例地址使用文档专用网段。部署时填写自己的 HTTP 网关地址。
+# HTTP 网关机的绑定表：与 desktop 的**通道名、能力、动作完全一样**，
+# 只是"这些通道走哪个接口"换成了 HTTP（`url:` 取代 `topic:`）。
+#
+# 这就是"切换 system0 也就是切换桥接器"的物证：把 XR_HARNESS_MACHINE 从 desktop
+# 改成 gateway-http，内部代码（`bus.read("arm.left.pose")` 等）一行不改。
+#
+# 字段说明（服务形式 = http）：
+#   url       必填，GET 读 / method 写
+#   json_path 点分路径，从响应 JSON 里取值（缺省取整个响应体）
+#   method    写通道用 POST/PUT/PATCH（缺省 GET）
+#   binary    true ⇒ 响应体原样返回字节（图像），不解析 JSON
+#   headers / timeout_s  可选
+schema_version: 1
+machine: gateway-http
+system0_profile: dual-arm-single-gateway
+
+channels:
+  # ── arm.motion：状态（in）───────────────────────────────────────────────
+  arm.left.pose:   {owner: vendor, url: "http://192.0.2.20:9100/api/arm/left/state",  json_path: pose}
+  arm.right.pose:  {owner: vendor, url: "http://192.0.2.20:9100/api/arm/right/state", json_path: pose}
+  arm.left.joints: {owner: vendor, url: "http://192.0.2.20:9100/api/arm/left/state",  json_path: joints}
+  arm.right.joints: {owner: vendor, url: "http://192.0.2.20:9100/api/arm/right/state", json_path: joints}
+  arm.left.wrench: {owner: vendor, url: "http://192.0.2.20:9100/api/arm/left/state",  json_path: wrench}
+  arm.right.wrench: {owner: vendor, url: "http://192.0.2.20:9100/api/arm/right/state", json_path: wrench}
+
+  # ── arm.motion：指令（out）─────────────────────────────────────────────
+  arm.left.pose_cmd:  {owner: vendor, url: "http://192.0.2.20:9100/api/arm/left/cmd",  method: POST, json_path: pose}
+  arm.right.pose_cmd: {owner: vendor, url: "http://192.0.2.20:9100/api/arm/right/cmd", method: POST, json_path: pose}
+
+  # ── gripper.motion ─────────────────────────────────────────────────────
+  gripper.left.opening:  {owner: vendor, url: "http://192.0.2.20:9100/api/gripper/left/state",  json_path: opening}
+  gripper.right.opening: {owner: vendor, url: "http://192.0.2.20:9100/api/gripper/right/state", json_path: opening}
+  gripper.left.cmd:  {owner: vendor, url: "http://192.0.2.20:9100/api/gripper/left/cmd",  method: POST, json_path: opening}
+  gripper.right.cmd: {owner: vendor, url: "http://192.0.2.20:9100/api/gripper/right/cmd", method: POST, json_path: opening}
+
+  # ── video.front：一台相机，网关直接给 JPEG ─────────────────────────────
+  camera.face.rgb: {owner: vendor, url: "http://192.0.2.20:9100/api/camera/front.jpg", binary: true}
+
+# 这台机器没有的东西：主臂（没有示教臂）、手柄、深度相机、录制机、遥测上报。
+# **不写即可**——覆盖门只对"声明的能力"生效；`planned` 是留给"以后会加、现在还没接"
+# 的通道占位，这台机器不需要（它按设计就没有这些）。
+planned: []

@@ -1,0 +1,389 @@
+syntax = "proto3";
+
+// RAP v2：统一控制、状态查询/订阅、数据读取与可选环境。
+// 服务端与客户端使用同一份生成绑定。
+package rap.v2;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/struct.proto";
+
+// 核心 5 个 RPC；可选 Env 4 个 RPC。
+service Motion {
+  // Optional read-only planning; execution always replans.
+  rpc PlanAction(PlanRequest) returns (google.protobuf.Struct);
+  // 一个双向流对应一个动作；每条输入是一个完整、多目标同步批次。
+  // 单次调用：发送一条输入后 half-close，持续接收响应直到终态。
+  // half-close 表示提交完毕；取消/断开整个 RPC 会取消该流拥有的动作。
+  rpc ExecuteAction(stream ActionInput) returns (stream ActionEvent);
+
+  // 取消、暂停、恢复或停止；具体语义见 ControlRequest。
+  rpc Control(ControlRequest) returns (ControlResponse);
+}
+
+service State {
+  // 静态能力契约，可缓存；不包含运行时可用性。
+  rpc Describe(DescribeRequest) returns (Description);
+
+  // 查询 runtime 或一个动作；空请求默认查询整个 runtime。
+  rpc GetStatus(StatusRequest) returns (stream StatusResponse);
+
+  // 单次或持续读取结构化数据、二进制数据及混合数据。
+  // ONCE 仍是服务端流：成功时恰好返回一帧后结束。
+  rpc Read(ReadRequest) returns (stream DataFrame);
+}
+
+// 可选环境服务；未接入 Env 时全部返回 UNIMPLEMENTED。
+// 一个 runtime 对应一个环境，使用 episode_id，不使用设备 targets。
+service Env {
+  // 声明引擎/任务、seed 语义、状态和评分 schema、单位、评分来源、
+  // reset_options JSON Schema、录像支持情况及验证范围。
+  rpc Describe(google.protobuf.Empty) returns (google.protobuf.Struct);
+
+  // 回合状态及可选评分；只读，不推进物理、不触发新的计分。
+  rpc GetState(EnvStateRequest) returns (EnvState);
+
+  // 与动作、停止清理、其他 reset、关闭互斥。
+  // 返回时新回合已初始化完成；RPC 断开不撤销已经开始的 reset。
+  rpc Reset(EnvResetRequest) returns (EnvState);
+
+  // 设置录像启停状态；允许与 Motion 并行。
+  rpc SetRecording(RecordingRequest) returns (google.protobuf.Struct);
+}
+
+// ---------- 能力发现与设备身份 ----------
+
+// 能力由 (instance_id, capability) 唯一标识。
+// Describe、runtime 状态及事件筛选允许 capability 为空，表示整个设备。
+// 执行与读取要求完整标识；capability 不得包含点号。
+message TargetRef {
+  string instance_id = 1;
+  string capability = 2;
+}
+
+message CapabilityDefinition {
+  string profile = 1;
+  string summary = 2;
+  string kind = 3; // action、state、observation；后两种都通过 Read 读取。
+  google.protobuf.Struct input = 4; // JSON Schema 2020-12。
+  google.protobuf.Struct output = 5;
+  google.protobuf.Struct semantics = 6; // 单位、坐标系、限位、同步/完成条件等。
+}
+
+message Channel {
+  string transport = 1;
+  string endpoint = 2; // 绝对 URI，或相对 runtime host 解析的 URI。
+  string encoding = 3;
+  uint32 port = 4; // 相对 endpoint 使用 runtime host 和此端口。
+}
+
+// Device identity within a runtime; topology is explicit, never parsed from IDs.
+// Exactly one root has empty parent_id. Every other parent must exist; no cycles.
+// type describes the device (robot, arm, camera, axis), not capability kind.
+message Device {
+  string instance_id = 1;
+  string type = 2;
+  string parent_id = 3;
+}
+
+message CapabilityInstance {
+  string instance_id = 1;
+  CapabilityDefinition definition = 2;
+  string verification = 3; // untested、simulated；不能由驱动存在推断验证成功。
+  repeated Channel channels = 4;
+  string capability = 5;
+}
+
+message DescribeRequest {
+  reserved 1;
+  string profile = 2; // 可选，精确匹配；与 targets 条件取交集。
+  repeated TargetRef targets = 3; // 空 = 全部；拒绝重复或重叠选择。
+}
+
+message Description {
+  string protocol_version = 1; // 值为 "2"。
+  string runtime_id = 2;
+  repeated CapabilityInstance capabilities = 3;
+  // Always the complete tree, even when targets/profile filters capabilities.
+  // Every capability.instance_id must reference one device. Required, no fallback.
+  repeated Device devices = 4;
+  // Empty on older servers. Advertises ReadRequest.accept_cached support.
+  string read_cache_policy = 5;
+}
+
+// ---------- 动作执行与控制 ----------
+
+message PlanRequest {
+  repeated ActionTarget targets = 1;
+  string expected_episode_id = 2;
+}
+
+message ActionTarget {
+  string instance_id = 1;
+  string capability = 2;
+  google.protobuf.Struct action = 3; // 按能力 input schema 校验。
+}
+
+// 连续 RTC 分块元数据（可选）。旧客户端不发送时保持逐批次执行语义。
+message ActionChunk {
+  // 同一动作流内的分块会话标识；空 = 使用 ActionInput.request_id。
+  string stream_id = 1;
+  // 原子替换尚未执行的尾部块：服务端丢弃排队中的旧块，在处理完当前控制
+  // tick 后装载本块；正在执行块中已经发布的 tick 不回滚。
+  bool replace_pending = 2;
+  // 本块可覆盖的已发布控制 tick（不是模型行）上限。服务端装载时按
+  // 实际游标计算 skip = actual_published - origin；超过该值即前缀过期，
+  // 必须拒绝，不得把迟到的重叠截断后继续执行。
+  uint64 prefix_steps = 3;
+  // 本块本地控制 tick 0 对应的已发布控制 tick 原点（0 是合法的密集会话
+  // 原点，不是“未指定”哨兵）。服务端据此计算实际重叠，不做推断。
+  // 模型行 0 的 anchor 值不在 chunk 内：dense 客户端通过 follow_trajectory
+  // action Struct 的可选 "anchor" 字段（14 维，与 step 同布局）携带它；
+  // anchor 是边界，不额外发布为控制 tick。
+  uint64 origin_published_steps = 4;
+  // 本块规划的控制周期与插值（与 action 内字段一致时以 action 为准）。
+  double control_dt_s = 5;
+  uint32 interpolation = 6;
+}
+
+message ActionInput {
+  // 必填，1..128 字符；同一流内不变。SDK 可自动生成。
+  // 保留原去重规则：相同 ID、完整输入和超时参数可复用已结束的结果；
+  // 活动动作、输入不完整或参数冲突返回 ALREADY_EXISTS，不再次执行。
+  // 去重为有界进程内缓存，不保证跨重启；未知结果优先按 ID 查询。
+  string request_id = 1;
+  reserved 2, 4;
+  uint64 sequence = 3; // 从 1 开始连续递增，SDK 可自动维护。
+  // 0 = 默认 2000；显式值 100..60000；同一流内不变。
+  // 仅约束等待后续输入，half-close 后不再计输入超时。
+  uint32 input_timeout_ms = 5;
+  // 必须非空；同一批次 instance_id 不重复；整个流内目标身份及顺序不变。
+  // 批次先整体校验再执行；同步保证由能力契约与适配器定义，不承诺回滚。
+  repeated ActionTarget targets = 6;
+  // 可选：连续 RTC 分块。设置后允许在上一块仍在播放时预装载；服务端在
+  // 装载后立即发 chunk_accepted 事件（含装载窗口/游标），但不等待本块播完。
+  ActionChunk chunk = 7;
+}
+
+message ActionQuery {
+  // 必须设置且非空；request_id 指原 ExecuteAction 的请求 ID。
+  // 不存在或已被历史缓存淘汰时返回 NOT_FOUND。
+  oneof identifier {
+    string action_id = 1;
+    string request_id = 2;
+  }
+}
+
+message StopRequest {
+  // 固定作用于当前 runtime 的整个机器人控制资源。
+  // 当前协议不承诺局部设备停止。
+  reserved 1;
+  string reason = 2;
+}
+
+message ControlRequest {
+  // 必须且只能选择一种命令；缺失返回 INVALID_ARGUMENT。
+  // Control 独立于 ExecuteAction 流发送，不排在动作输入批次后面。
+  oneof command {
+    // 等待目标动作执行及清理结束，返回最终 ActionStatus。
+    // 已结束动作返回原终态，不影响其他动作；清理失败返回 failed 和 error。
+    ActionQuery cancel = 1;
+
+    // 只允许活动动作，且其所有目标均声明 pausable=true。
+    // 后端处理请求后返回最新状态；重复设置相同意图不产生相反操作。
+    // 不支持返回 UNIMPLEMENTED；已结束返回 FAILED_PRECONDITION。
+    // pause_requested 不是物理静止保证；暂停不自动关闭输入超时检查。
+    ActionQuery pause = 2;
+    ActionQuery resume = 3;
+
+    // 无须动作 ID；即使没有活动动作也调用后端 stop。
+    // 停止期间拒绝新动作，完成后释放控制权；不建立持久停机锁。
+    // 成功响应必须意味着停止/清理成功；失败返回非 OK gRPC 状态，
+    // 保留 control_error 并拒绝新动作，后续成功 stop 才可清除该故障。
+    // reset 期间返回 RESOURCE_EXHAUSTED；不取消 reset。
+    StopRequest stop = 4;
+  }
+  // Control 不使用执行请求的去重缓存。机器人级 stop 重试会再次作用于
+  // 重试时的控制资源；要只影响一个动作，应使用 cancel + ActionQuery。
+}
+
+message ControlResponse {
+  // 成功响应必须设置与命令对应的结果。
+  oneof result {
+    ActionStatus action = 1; // cancel / pause / resume。
+    google.protobuf.Empty stopped = 2; // stop；失败不能返回此分支。
+  }
+}
+
+message ActionStatus {
+  string action_id = 1;
+  string request_id = 2;
+  reserved 3;
+  string status = 4; // running、succeeded、failed、cancelled。
+  bool pause_requested = 5; // 暂停请求状态，不断言设备已经物理静止。
+  uint64 accepted_sequence = 6;
+  uint64 executed_sequence = 7;
+  google.protobuf.Struct result = 8; // 最近执行完成批次的结果，按 output schema 校验。
+  string error = 9;
+  repeated TargetRef targets = 10;
+  // 连续 RTC 发布游标（可选，旧批次路径保持 0）：已真正发给执行器的控制
+  // tick 总数、最近发布墙钟及对应观测采集时刻。State.GetStatus(action)
+  // 轮询/订阅该值即可得到 GetRtcState 等价信息。
+  uint64 published_steps = 11;
+  int64 published_unix_ms = 12;
+  int64 observation_unix_ms = 13;
+  // 当前已装载但尚未完成的 chunk 序号与队列深度。
+  uint64 executing_sequence = 14;
+  uint64 queue_depth = 15;
+  // chunk 装载 ACK 的 prefix 与原点（chunk_accepted 事件的附加信息）。
+  uint64 accepted_prefix_steps = 16;
+  // 本 action 发生过原子替换（仅诊断；替换完成后可保持 true）。
+  bool superseded = 17;
+  // 终态只在执行和必要清理结束后公布；清理失败终态为 failed。
+}
+
+message ActionEvent {
+  // accepted、chunk_accepted、chunk_loaded、progress、chunk_window、completed、failed、cancelled。
+  // chunk_accepted 只表示 RTC chunk 已入队（admission），result.admitted=true、
+  // result.loaded=false，不能作为装载/跳过证据；
+  // chunk_loaded 表示旧发送者已停稳且设备已算出真实 skip 与 accepted 控制窗口，
+  // result 携带 loaded=true、load_published_steps、origin/prefix、skip_steps、
+  // accepted_start/end（含控制器的初始 anchor tick）与 remaining_steps；
+  // progress 的 action.published_steps 提供 tick 级游标；
+  // chunk_window 的 action.result 带该 chunk 的 first/last_command_unix_ms
+  // （连续 RTC 回放的实测执行窗口，不改变线上字段/向后兼容）。
+  string type = 1;
+  ActionStatus action = 2; // completed 对应 status=succeeded。
+}
+
+// ---------- 运行状态与动作状态 ----------
+
+message RuntimeQuery {
+  repeated TargetRef targets = 1; // 空 = 全部；仅筛选响应的 capabilities。
+}
+
+enum StatusMode {
+  STATUS_ONCE = 0;
+  WATCH = 1;
+}
+
+message StatusRequest {
+  // ONCE 返回一份快照后结束；WATCH 先返回快照，随后仅返回变化的快照。
+  // WATCH 合并中间变化，不保证历史事件投递；断线后重新订阅即可取得当前值。
+  // 设备可用性至多每秒检查一次；动作 WATCH 在发送终态后结束。
+  StatusMode mode = 3;
+  // 未设置 = runtime {}；动作查询直接查询动作记录，不依赖设备状态读取。
+  oneof query {
+    RuntimeQuery runtime = 1;
+    ActionQuery action = 2;
+  }
+}
+
+message StatusResponse {
+  // 必须设置，且与请求类型一致；未知动作返回 NOT_FOUND，不返回空成功。
+  oneof result {
+    RuntimeStatus runtime = 1;
+    ActionStatus action = 2;
+  }
+}
+
+message CapabilityStatus {
+  string instance_id = 1;
+  string availability = 2; // available、degraded、unavailable。
+  string reason = 3;
+  string capability = 4;
+}
+
+message RuntimeStatus {
+  // 全局值，不受 targets 筛选影响：全部已声明能力 available，
+  // 且无 control_error、未 reset/关闭时为 true；正常执行动作不使其变 false。
+  bool healthy = 1;
+  bool busy = 2; // 全局值：存在活动动作、停止清理、reset 或关闭。
+  repeated CapabilityStatus capabilities = 3; // 按 targets 筛选的明细。
+  string control_error = 4; // 阻止新动作的控制/清理故障；空表示无此故障。
+}
+
+// ---------- 统一数据读取 ----------
+
+enum ReadMode {
+  ONCE = 0;
+  CONTINUOUS = 1;
+}
+
+message ReadRequest {
+  // Explicit opt-in. False preserves max_age_ms=0 -> 500 ms for old clients.
+  bool accept_cached = 7;
+  reserved 1;
+  ReadMode mode = 2;
+  double rate_hz = 3; // 连续读取：0 = 默认 5 Hz，校验每个目标的最大频率；ONCE 忽略。
+  uint32 max_age_ms = 4; // 0 = 默认 500；按源采样时间校验。
+  uint32 max_skew_ms = 5; // 0 = 默认 100；约束同帧所有样本的最大时间差。
+  // 必须是完整设备/能力对，不允许重复；只接受 state/observation 能力。
+  // 空 = 全部 state 能力，不隐式拉取图像；没有匹配目标返回 NOT_FOUND。
+  // 显式目标可混合 state 和 observation，统一返回 DataFrame。
+  repeated TargetRef targets = 6;
+  // 一帧必须包含全部所选目标；缺失、过期、时钟不可比较或偏差超限时
+  // 返回错误，不提供看似完整的部分帧。reset 会终止流，完成后重新订阅。
+}
+
+message Sample {
+  reserved 1;
+  int64 timestamp_unix_ns = 2; // 真实源采样时间，禁止将旧数据重新标为当前时间。
+  string clock_id = 3; // 同帧必须使用同一可比较时钟域。
+  string frame_id = 4;
+  string timestamp_source = 5; // sensor、header、fallback、read、simulated。
+  string encoding = 6;
+  oneof payload {
+    google.protobuf.Struct values = 7;
+    bytes data = 8;
+  }
+  TargetRef target = 9;
+}
+
+message DataFrame {
+  uint64 sequence = 1; // 本次订阅内的投递序号，不是传感器序号。
+  int64 emitted_at_unix_ns = 2;
+  repeated Sample samples = 3;
+  double skew_ms = 4;
+}
+
+// ---------- 可选环境与录像 ----------
+
+message EnvStateRequest {
+  bool include_score = 1; // 默认 false；true 且不支持评分时返回 UNIMPLEMENTED。
+}
+
+message EnvState {
+  string episode_id = 1; // 必填；state 与 score 均归属此 episode。
+  google.protobuf.Struct state = 2; // 任务、进度、success/done 等，字段由 Describe 声明。
+  // 仅在 include_score=true 时设置；未请求时缺失，不表示零分。
+  // state 与 score 必须来自同一逻辑快照；不能跨动作更新/reset 拼接。
+  google.protobuf.Struct score = 3;
+  // 支持录像时提供当前状态；不支持时缺失。
+  // 与 SetRecording 返回契约相同；可引用最近已结束录像的原 episode_id。
+  google.protobuf.Struct recording = 4;
+}
+
+message EnvResetRequest {
+  // 必填，1..128 字符；相同 ID 和参数复用原结果/错误，冲突 ALREADY_EXISTS。
+  // 有界进程内去重，不保证跨重启。RPC 超时后重试应复用相同 ID。
+  string request_id = 1;
+  optional int64 seed = 2; // 非负；省略保持当前配置，具体含义由 Describe 声明。
+  string task = 3; // 空 = 保持当前任务。
+  string expected_episode_id = 4; // 可选的乐观并发检查；不匹配时拒绝重置。
+  google.protobuf.Struct options = 5; // 按 Describe.reset_options 校验；省略 = {}。
+  // 参数验证失败不得改变环境；初始化失败不能返回可用的新回合。
+  // reset 必须先收尾录像；成功响应不包含 score，需要时另行 GetState。
+}
+
+message RecordingRequest {
+  // 必须显式设置；空请求返回 INVALID_ARGUMENT，避免误停止录像。
+  // true：已在录制则返回当前结果，否则启动一份录像。
+  // false：完成文件保存后返回；重复停止返回最近结果；从未开始则返回 idle。
+  optional bool enabled = 1;
+  // 不支持返回 UNIMPLEMENTED；reset/关闭或录像控制正在进行时拒绝变更。
+  // 响应 Struct 契约：status=idle/recording/saved/empty/failed；
+  // 有录像时包含 recording_id、episode_id；完成时包含 files，
+  // 每个文件含 path（服务器路径）、frames、duration_s、size_bytes；
+  // 失败含 error，不得报告 saved。扩展字段通过 Env.Describe 声明。
+  // 相同 enabled 在无中间相反操作时幂等；不是跨录制周期的请求去重。
+}

@@ -1,0 +1,3 @@
+-r requirements-platform.txt
+pytest>=9,<10
+pytest-asyncio>=1,<2

@@ -1,0 +1,34 @@
+version: 1
+name: head_rgbd_target_cloud
+description: Align raw head depth into the color frame and save scene/target point clouds from an existing color mask.
+implementation: head_rgbd_target_cloud
+source_script: src/robot_toolset_mcp/rgbd.py
+parameters:
+  depth_path:
+    type: string
+    required: true
+  mask_path:
+    type: string
+    required: true
+  calibration_path:
+    type: string
+    default: calibration/head_camera_d2c.yaml
+  min_depth_mm:
+    type: integer
+    minimum: 1
+    maximum: 19999
+    default: 50
+  max_depth_mm:
+    type: integer
+    minimum: 2
+    maximum: 20000
+    default: 3000
+  mask_dilation_px:
+    type: integer
+    minimum: 0
+    maximum: 20
+    default: 2
+safety:
+  robot_motion: false
+  external_image_upload: false
+  writes_artifacts: true

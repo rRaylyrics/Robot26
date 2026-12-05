@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "kind": "human-input",
+  "id": "example_aliases",
+  "version": "1.0.0",
+  "protocol": "human-input-map-v1",
+  "label": "Example channel aliases",
+  "description": "Declarative example only. Maps a new channel's words to existing human judgment enums; it cannot set task, source, step, force, reason or actions.",
+  "aliases": {
+    "ok": "complete",
+    "done": "complete",
+    "ng": "error",
+    "bad": "error",
+    "oops": "mistake"
+  }
+}

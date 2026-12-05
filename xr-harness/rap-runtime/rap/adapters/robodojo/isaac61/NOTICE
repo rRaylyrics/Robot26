@@ -1,0 +1,35 @@
+Isaac Sim 6.1 compatibility imports adapted from RoboDojo PR #74
+https://github.com/RoboDojo-Benchmark/RoboDojo/pull/74
+Recipe commit: 538f838b2be45889e02eae50665e9b9f47d4880e
+Base RoboDojo: f57e1633ffed59761bc8e568cfe7530c4b33381c (MIT)
+
+The original checkout is never patched or written. This directory supplies
+explicit replacement modules for changed simulator APIs before upstream
+modules are imported. Unchanged task/reward/layout/robot code loads from
+the pinned official checkout. No live module or global class is monkey-patched.
+
+Surface deformables replace 5.1 particle cloth. Physics and official benchmark
+score equivalence with 5.1 are NOT claimed. One environment per process.
+isaac61_compat.py retains NVIDIA Apache-2.0 attribution.
+
+MIT License
+
+Copyright (c) 2026 RoboDojo Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

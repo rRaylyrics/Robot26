@@ -1,0 +1,13 @@
+version: 1
+name: backfill_plan_query_images
+description: Copy historical Plan input images into call-id audit attachment directories and append correlated backfill events.
+implementation: backfill_plan_query_images
+source_script: examples/backfill_plan_query_images.py
+parameters:
+  manifest_path:
+    type: string
+    required: true
+safety:
+  robot_motion: false
+  external_image_upload: false
+  writes_audit_log: true

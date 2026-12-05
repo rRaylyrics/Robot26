@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "XR-Agent 全家桶",
+    "description": "把 XR 插件族（机器人大脑、预设、模型网关、就绪探针、品牌、机器人 UI）注册进原版 DeepSeek Harness。",
+    "detail": "README.zh.md"
+  }
+}

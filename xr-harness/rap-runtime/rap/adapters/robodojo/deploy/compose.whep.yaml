@@ -1,0 +1,10 @@
+# Add to compose.yaml; use distinct HTTP/UDP ports for each worker.
+services:
+  simulator:
+    ports:
+      - "${WHEP_BIND_IP:-127.0.0.1}:${WHEP_PORT:?Choose an unused HTTP port}:8889"
+      - "${WHEP_BIND_IP:-127.0.0.1}:${WHEP_UDP_PORT:?Choose an unused UDP port}:${WHEP_UDP_PORT}/udp"
+    environment:
+      RAP_WHEP_BIND: "0.0.0.0:8889"
+      RAP_WHEP_URL: "${RAP_WHEP_URL:?Set a browser-reachable HTTP base URL}"
+      RAP_WHEP_UDP_PORT: "${WHEP_UDP_PORT}"

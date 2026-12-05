@@ -1,0 +1,36 @@
+version: 1
+name: object_name_to_grasp_pose
+description: Observe the current scene and return scored AnyGrasp poses converted into the right-arm control frame with live tag16h5 calibration.
+implementation: object_name_to_grasp_pose
+source_script: src/robot_toolset_mcp/server.py
+parameters:
+  obj_name:
+    type: string
+    required: true
+settings:
+  backend:
+    value: anygrasp
+  top_k:
+    value: 10
+  gripper_width_m:
+    value: 0.10
+  confidence_threshold:
+    value: 0.50
+  d2c_calibration_path:
+    value: calibration/head_camera_d2c.yaml
+  handeye_calibration_path:
+    value: calibration/right_16h5_handeye.yaml
+  min_depth_mm:
+    value: 50
+  max_depth_mm:
+    value: 3000
+  mask_dilation_px:
+    value: 2
+  max_observation_state_skew_ms:
+    value: 5000
+safety:
+  robot_motion: false
+  external_image_upload: false
+  writes_artifacts: true
+  requires_stationary_robot: true
+  output_frame: right_arm_neutral

@@ -1,0 +1,224 @@
+/** Operation-sequence and recorded-time projections for the trajectory overview. */
+
+import type { TrajectoryTurnModel } from './layout.ts'
+import type { TrajectoryTranslate } from './locales.ts'
+import { formatDurationMillis } from './trajectory-record.ts'
+import type { SessionRecording } from './session-recordings.ts'
+import type { TrajectoryCellKind, TrajectoryCellProps } from './trajectory-record.ts'
+
+/** Horizontal projection used by the trajectory timeline. */
+export type TrajectoryTimelineMode = 'sequence' | 'duration' | 'time' | 'actual'
+
+/** Inclusive selection in the active timeline projection's domain. */
+export interface TrajectoryTimeRange {
+  start: number
+  end: number
+}
+
+/** One ledger record projected into the active timeline domain. */
+export interface TrajectoryTimelineSpan extends TrajectoryTimeRange {
+  index: number
+  isError: boolean
+  kind: TrajectoryCellKind
+  label: string
+  lane: number
+}
+
+/** One turn boundary in the active timeline domain. */
+export interface TrajectoryTimelineTurnBoundary {
+  turn: number
+  time: number
+}
+
+/** A recording positioned in the active display projection. */
+export interface TrajectoryRecordingSpan extends TrajectoryTimeRange {
+  recording: SessionRecording
+}
+
+/** Full-domain model used by the overview. */
+export interface TrajectoryTimelineModel extends TrajectoryTimeRange {
+  spans: readonly TrajectoryTimelineSpan[]
+  turnBoundaries: readonly TrajectoryTimelineTurnBoundary[]
+  recordings?: readonly TrajectoryRecordingSpan[]
+}
+
+/**
+ * Format a timeline duration as an integer-millisecond label.
+ * @param milliseconds - Non-negative duration in milliseconds.
+ * @param t - Trajectory locale translator.
+ * @returns Millisecond label with thousands separators.
+ */
+export function formatTimelineOffset(
+  milliseconds: number,
+  t: TrajectoryTranslate,
+): string {
+  return formatDurationMillis(milliseconds, t)
+}
+
+function laneFor(kind: TrajectoryCellKind): number {
+  if (kind === 'tool' || kind === 'subtool') return 2
+  if (kind === 'message' || kind === 'compacted') return 1
+  return 0
+}
+
+function finite(value: number | null | undefined): value is number {
+  return value !== null && value !== undefined && Number.isFinite(value)
+}
+
+function cellRange(cell: TrajectoryCellProps): TrajectoryTimeRange | null {
+  if (!finite(cell.startedAt)) return null
+  const durationMs = finite(cell.timeSeconds)
+    ? Math.max(0, cell.timeSeconds * 1_000)
+    : 0
+  return { start: cell.startedAt, end: cell.startedAt + durationMs }
+}
+
+/**
+ * Project records and linked recordings onto a shared timeline.
+ * @param turns - Unfiltered trajectory layout.
+ * @param mode - Independent equal/recorded duration and compressed/complete time projection.
+ * @param recordings - Cerebellum recording intervals in Unix milliseconds.
+ * @returns Timeline model, or `null` when no record is visible.
+ */
+export function deriveTrajectoryTimeline(
+  turns: readonly TrajectoryTurnModel[],
+  mode: TrajectoryTimelineMode = 'sequence',
+  recordings: readonly SessionRecording[] = [],
+): TrajectoryTimelineModel | null {
+  if (mode !== 'sequence') {
+    return deriveTimedTimeline(
+      turns,
+      mode === 'duration' || mode === 'actual',
+      mode === 'duration',
+      recordings,
+    )
+  }
+  const spans: TrajectoryTimelineSpan[] = []
+  const turnBoundaries: TrajectoryTimelineTurnBoundary[] = []
+
+  for (const turn of turns) {
+    const cells = turn.groups.flatMap(group =>
+      group.cells.filter(cell => cell.requestOnly !== true),
+    )
+    if (cells.length === 0) continue
+    if (turn.turn !== null) {
+      turnBoundaries.push({
+        turn: turn.turn,
+        time: spans.length,
+      })
+    }
+    spans.push(...cells.map((cell, offset): TrajectoryTimelineSpan => ({
+      start: spans.length + offset,
+      end: spans.length + offset + 1,
+      index: cell.index,
+      isError: cell.isError === true,
+      kind: cell.kind,
+      label: cell.text,
+      lane: laneFor(cell.kind),
+    })))
+  }
+
+  if (spans.length === 0) return null
+  return {
+    start: 0,
+    end: spans.length,
+    spans,
+    turnBoundaries,
+  }
+}
+
+function deriveTimedTimeline(
+  turns: readonly TrajectoryTurnModel[],
+  actualDuration: boolean,
+  compressIdle: boolean,
+  recordings: readonly SessionRecording[],
+): TrajectoryTimelineModel | null {
+  const timedTurns = turns.flatMap((turn) => {
+    const rawSpans = turn.groups.flatMap(group =>
+      group.cells.flatMap((cell): TrajectoryTimelineSpan[] => {
+        if (cell.requestOnly === true) return []
+        const range = cellRange(cell)
+        return range === null
+          ? []
+          : [{
+            ...range,
+            index: cell.index,
+            isError: cell.isError === true,
+            kind: cell.kind,
+            label: cell.text,
+            lane: laneFor(cell.kind),
+          }]
+      }),
+    )
+    return rawSpans.length === 0 ? [] : [{ turn: turn.turn, rawSpans }]
+  })
+  const rawSpans = timedTurns.flatMap(turn => turn.rawSpans)
+  if (rawSpans.length === 0 && recordings.length === 0) return null
+
+  const removedIdleBySpan = new Map<TrajectoryTimeRange, number>()
+  let removedIdle = 0
+  let coveredUntil: number | null = null
+  for (const span of [...rawSpans, ...recordings].sort((left, right) =>
+    left.start - right.start || left.end - right.end)) {
+    if (compressIdle && coveredUntil !== null && span.start > coveredUntil) {
+      removedIdle += span.start - coveredUntil
+    }
+    removedIdleBySpan.set(span, removedIdle)
+    coveredUntil = coveredUntil === null ? span.end : Math.max(coveredUntil, span.end)
+  }
+
+  const spans: TrajectoryTimelineSpan[] = []
+  const turnBoundaries: TrajectoryTimelineTurnBoundary[] = []
+  for (const turn of timedTurns) {
+    const projected = turn.rawSpans.map((span): TrajectoryTimelineSpan => {
+      const offset = removedIdleBySpan.get(span) ?? 0
+      return {
+        ...span,
+        start: span.start - offset,
+        end: (actualDuration ? span.end : span.start) - offset,
+      }
+    })
+    spans.push(...projected)
+    if (turn.turn !== null) {
+      turnBoundaries.push({
+        turn: turn.turn,
+        time: Math.min(...projected.map(span => span.start)),
+      })
+    }
+  }
+
+  const projectedRecordings = recordings.map(recording => {
+    const offset = removedIdleBySpan.get(recording) ?? 0
+    return { recording, start: recording.start - offset, end: recording.end - offset }
+  })
+  const domain = [...spans, ...projectedRecordings]
+  return {
+    start: Math.min(...domain.map(span => span.start)),
+    end: Math.max(...domain.map(span => span.end)),
+    spans,
+    turnBoundaries,
+    ...(projectedRecordings.length ? { recordings: projectedRecordings } : {}),
+  }
+}
+
+/**
+ * Identify records active at any point inside an inclusive selected interval.
+ * @param turns - Unfiltered trajectory layout.
+ * @param range - Selected interval in the active projection.
+ * @param mode - Independent equal/recorded duration and compressed/complete time projection.
+ * @param recordings - Cerebellum intervals used by the active projection.
+ * @returns Record indexes inside the focus interval.
+ */
+export function trajectoryTimelineFocusIndexes(
+  turns: readonly TrajectoryTurnModel[],
+  range: TrajectoryTimeRange,
+  mode: TrajectoryTimelineMode = 'sequence',
+  recordings: readonly SessionRecording[] = [],
+): ReadonlySet<number> {
+  const model = deriveTrajectoryTimeline(turns, mode, recordings)
+  return new Set(
+    model?.spans
+      .filter(span => span.start <= range.end && span.end >= range.start)
+      .map(span => span.index),
+  )
+}

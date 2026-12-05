@@ -1,0 +1,17 @@
+# Copy to ~/.config/systemd/user/xr-harness.service and replace paths with this site.
+# Build/install first, stop the background supervisor, then:
+# systemctl --user daemon-reload && systemctl --user enable --now xr-harness
+[Unit]
+Description=XR Harness pinned main core
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/xr-harness
+ExecStart=/usr/bin/python3 /opt/xr-harness/deploy/stack.py run --config /opt/xr-harness/var/site.json
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=50
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,9 @@
+/* Keep native scrolling while removing the track and its reserved space. */
+* {
+  scrollbar-width: none !important;
+  scrollbar-gutter: auto !important;
+}
+
+*::-webkit-scrollbar {
+  display: none !important;
+}

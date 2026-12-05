@@ -1,0 +1,202 @@
+[
+  {
+    "name": "toolset_health",
+    "description": "Check robot, sam3, pose, grasp, collision, plan, vlm, vla and policy independently.\n\nDefaults to robot/VLA (and SAM3 in robot mode); pass services for other checks.\nReports extension availability separately from enabled tool exposure. HTTP/model\nservices without a health contract receive a TCP check only, never inference.\nDoes not enable tools; configure mcp.rap_extra_tools and restart to opt in.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "工具服务自检",
+    "group": "观测与状态",
+    "default": true
+  },
+  {
+    "name": "robot_describe",
+    "description": "Bounded capability summary or one contract section. Follow next_offset with identical selectors.\n\nsection: summary, input, output, semantics, verification, environment. Details require\ninstance_id + capability from section=summary. Depth is not exposed by this MCP.\nAll pages are available here; do not use filesystem read.\nCamera camera_geometry semantics include native intrinsics and fixed mounts;\narm state semantics define the grasp TCP, native EEF and T_eef_tcp from asset geometry.\ntcp_geometry.fingertip_extent is the asset-derived axial fingertip offset, not world-Z\nclearance; contacts include finger collision bounds and opening axes for pose-aware clearance.\nend_pose and move_eef target_pose refer to that TCP; never add the tool offset twice.\nLive world transforms come from robot_get_obs.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "能力与契约",
+    "group": "观测与状态",
+    "default": true
+  },
+  {
+    "name": "robot_status",
+    "description": "Read live RAP health, busy state and per-capability availability/reasons.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "服务状态",
+    "group": "观测与状态",
+    "default": false
+  },
+  {
+    "name": "robot_get_video_streams",
+    "description": "Return advertised video channels and current capability availability.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "相机视频流",
+    "group": "录像",
+    "default": false
+  },
+  {
+    "name": "robot_get_recording",
+    "description": "Review saved videos, including previous episodes; never reads the live camera or moves.\n\nOmit recording_id to list recent clips (offset/limit pagination). Select a listed ID\nto return actual decoded MCP images, default first/middle/last per camera. camera\nselects one listed channel; start_s/end_s select a clip-time interval in seconds.\nframe_count is per camera, at most 12 images total. Historical frames are NOT current\nobservations or evidence of the current robot state. Requires mcp.rap_recording_dir\npointing to this RAP worker's read-only recordings mount.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "读取录像与关键帧",
+    "group": "录像",
+    "default": false
+  },
+  {
+    "name": "collision_check",
+    "description": "Check explicit joint configurations using configured MoveIt; its model must match the RAP device.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "MoveIt 碰撞检查",
+    "group": "感知与规划",
+    "default": false
+  },
+  {
+    "name": "robot_get_proposal",
+    "description": "Read indexed original VLA batches before editing joint/gripper/timing or a segment.\nFollow next_offset; no filesystem access needed. Does not move or refresh expiry.\nUse proposal_edits or replacement batches to submit an edited proposal.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "查看 VLA 动作提案",
+    "group": "VLA",
+    "default": false
+  },
+  {
+    "name": "robot_get_state",
+    "description": "Read named RAP state targets once; omitted targets selects every state capability.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "机器人状态",
+    "group": "观测与状态",
+    "default": false
+  },
+  {
+    "name": "robot_get_obs",
+    "description": "Read arm state and RGB by default; omit duplicate gripper state and stream URLs.\n\nCalibration is in visual_feedback.frames[].camera_geometry, once per displayed RGB.\nFull source samples and static contracts are archived; robot_describe serves contracts.\nExplicit targets override defaults, including include_state: list every desired\nstate and RGB capability together. Camera-only targets return no arm state.\nReads do not advance simulation. Returns the latest available image blocks and\noriginal timestamps without a sample-age limit (RAP max_age_ms=0). A returned\nframe is not necessarily newly captured. Cross-sample skew is still checked.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "图像与机器人观测",
+    "group": "观测与状态",
+    "default": true
+  },
+  {
+    "name": "execute_action",
+    "description": "Preview or execute sequential batches; targets within a batch are synchronized.\n\nOne batch is a single action; multiple batches form one RAP ExecuteAction stream.\nDefault robot mode: use vla_infer's proposal_id + expected_episode_id; omit batches to\nexecute its entire original chunk unchanged, exactly once. To edit VLA joint/gripper/steps,\npass proposal_id + proposal_edits; omit batches. correction_reason is optional audit text.\nEdits apply in order to a working copy, with zero-based [start,end) batch ranges:\nupdate selects instance_id and sets joint_positions (six radians; null keeps a joint),\nOR joint_offsets (six radian deltas; null leaves a joint), gripper [0,1], and/or steps.\ndelete removes the range. replace substitutes batches; start=end inserts them.\nRead robot_get_proposal to inspect original ranges. Alternatively proposal_id + batches\nsupplies a full edited replacement. Original, diff and dispatched inputs are saved.\nDirect EEF/joint actions use batches without proposal_id; no observation token is required.\nvideo_frames=last returns one terminal frame per camera; keyframes returns first/middle/last.\nComplete videos and feedback remain in artifacts. Preview checks schema only, not IK/collisions. Never execute stale chunks.\nEach batch permits only ONE target per arm; combine joint/EEF and gripper in that\ntarget's action when supported, or use successive batches with consistent target identities.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "预览 / 执行动作批次",
+    "group": "动作控制",
+    "default": true
+  },
+  {
+    "name": "robot_get_action_status",
+    "description": "Query exactly one action_id or request_id, including uncertain RPC outcomes.\nDefault returns status without images; include_video adds terminal frames.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "动作执行状态",
+    "group": "动作控制",
+    "default": true
+  },
+  {
+    "name": "robot_env_describe",
+    "description": "Read discovered Env tasks, seed semantics, scoring source and verification scope.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "环境与评分契约",
+    "group": "环境",
+    "default": false
+  },
+  {
+    "name": "robot_env_state",
+    "description": "Read episode_id, state and optional recording; include_score adds score from the same snapshot.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "环境进度与评分",
+    "group": "环境",
+    "default": true
+  },
+  {
+    "name": "robot_env_score",
+    "description": "Read current episode scoring without stepping the simulation.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "环境评分",
+    "group": "环境",
+    "default": false
+  },
+  {
+    "name": "vla_infer",
+    "description": "Read live state/images and infer a joint chunk without moving. In robot mode returns\nactual images/state plus a proposal_id for lossless original execution; inspect validation_errors.\ninstruction may be the full task or a grounded, verifiable subgoal based on current\nstate/images after repeated failure. Preserve the final objective and check the outcome.\nNative VLA gripper normalization is preserved. Explicit action corrections require new\nexplicit proposal edits or replacement batches. Never silently edit invalid proposals.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "VLA 动作推理",
+    "group": "VLA",
+    "default": true
+  },
+  {
+    "name": "run_vla",
+    "description": "Run VLA using the deployment's explicit, Describe-validated model/frame/unit binding.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "VLA 推理并执行",
+    "group": "VLA",
+    "default": false
+  },
+  {
+    "name": "execute_policy",
+    "description": "Execute a bounded Python policy in a separate process. Set result to JSON output.\n\nUse rap.<tool>(keyword_arguments) with the SAME arguments as existing tools:\nrobot_describe, robot_status, robot_get_state, robot_get_obs, robot_env_state,\nrobot_env_score, robot_get_proposal, vla_infer, execute_action, robot_get_action_status\n(only if the backend supports them). Returns each tool's structured JSON to code.\ninputs supplies JSON data. Supports functions, loops, conditions, lists/dicts and\nnumeric builtins and get/items/keys/values/append/extend/copy/pop on containers.\nNo imports, file/network access, arbitrary attributes or packages.\nEach child call is recorded. One reasoning decision authorizes the whole policy;\ninternal calls do not query the LLM. Use numeric feedback for internal decisions;\ngetting RGB does NOT make the LLM inspect images mid-policy. Return to the LLM for\nvisual interpretation. Latest visual receipt is returned as actual MCP images.\nChild action videos are at response[\"result\"][\"recording\"], not response[\"recording\"].\nObservation pixels/availability use visual_feedback, not images/ok. The outer tool\nindependently returns authoritative action_receipts and visual_feedback, regardless\nof the program's result summary. A successful policy is not proof all actions succeeded.\nChild execute_action defaults to preview and still requires expected_episode_id.\nActual motion requires confirm_motion=true BOTH here and on the child call.\nCheck child ok/status before continuing. Timeout/cancellation do not undo completed\nactions; never replay a whole policy blindly. robot_safe_stop also cancels the policy.\nEnv reset and shell tools are intentionally not exposed within a policy.",
+    "source": "src/robot_toolset_mcp/rap_server.py",
+    "label": "执行反馈策略代码",
+    "group": "动作控制",
+    "default": false
+  },
+  {
+    "name": "object_segment",
+    "description": "Segment the best or all SAM3 matches; return boxes, scores, and mask artifacts.",
+    "source": "src/robot_toolset_mcp/server.py",
+    "label": "SAM3 物体分割",
+    "group": "感知与规划",
+    "default": false
+  },
+  {
+    "name": "object_pose",
+    "description": "Estimate 3D position from prompt/mask, or 6D pose when a CAD mesh is supplied.",
+    "source": "src/robot_toolset_mcp/server.py",
+    "label": "物体位置 / 6D 位姿",
+    "group": "感知与规划",
+    "default": false
+  },
+  {
+    "name": "grasp_estimate",
+    "description": "Estimate 6D grasps from NPY/PLY; optional 2D mask requires aligned depth and intrinsics.",
+    "source": "src/robot_toolset_mcp/server.py",
+    "label": "抓取姿态估计",
+    "group": "感知与规划",
+    "default": false
+  },
+  {
+    "name": "vlm_query",
+    "description": "Synchronously query the configured OpenAI-compatible VLM and return text.",
+    "source": "src/robot_toolset_mcp/server.py",
+    "label": "视觉语言问答",
+    "group": "感知与规划",
+    "default": false
+  },
+  {
+    "name": "plan",
+    "description": "Analyze 1 or 3 oldest-to-newest robot observations and predict the current/next subtask; this never generates or executes robot actions.\n\nEvery observation requires frame_index and face_image. Synchronized\nleft_image/right_image paths are optional, but a supplied view must be\npresent at every time point. Prefer three points spaced by 8 frames.\nPaths must be absolute and inside WALLX_VLM_ALLOWED_IMAGE_ROOTS.",
+    "source": "src/robot_toolset_mcp/server.py",
+    "label": "子任务规划",
+    "group": "感知与规划",
+    "default": false
+  },
+  {
+    "name": "policy_list",
+    "description": "List allowlisted declarative MCP workflows and their safety declarations.",
+    "source": "src/robot_toolset_mcp/server.py",
+    "label": "列出工作流",
+    "group": "工作流",
+    "default": false
+  },
+  {
+    "name": "policy_get",
+    "description": "Describe one registered policy, including parameters and safety metadata.",
+    "source": "src/robot_toolset_mcp/server.py",
+    "label": "查看工作流",
+    "group": "工作流",
+    "default": false
+  },
+  {
+    "name": "policy_run",
+    "description": "Run one allowlisted policy; registered policies never execute robot motion.",
+    "source": "src/robot_toolset_mcp/server.py",
+    "label": "运行工作流",
+    "group": "工作流",
+    "default": false
+  }
+]

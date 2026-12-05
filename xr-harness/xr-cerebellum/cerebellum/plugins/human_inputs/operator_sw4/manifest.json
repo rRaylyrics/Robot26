@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "kind": "human-input",
+  "id": "operator_sw4",
+  "version": "1.0.0",
+  "protocol": "human-input-map-v1",
+  "label": "Operator handle SW4 -> complete",
+  "description": "Replaceable mapping for the existing operator-input edge channel. RapOperatorInputClient and the legacy Adapter StreamInputs already publish a real right-handle button named sw4; this package maps only that button to the existing complete judgment. It is bound to the host-owned operator_input channel, not to Web/WS/MCP, and it cannot name a source, task, step, force or reason.",
+  "aliases": {
+    "sw4": "complete"
+  }
+}

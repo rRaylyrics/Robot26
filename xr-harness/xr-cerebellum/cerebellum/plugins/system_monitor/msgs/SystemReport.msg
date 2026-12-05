@@ -1,0 +1,4 @@
+float32 cpu_load_percent
+float32 gpu_load_percent
+uint32 memory_usage_mb
+float32 core_temp_celsius

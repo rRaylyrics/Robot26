@@ -1,0 +1,61 @@
+/* Debug views own their content height; only the result list scrolls. */
+.xr-shell .diagnostic-view { min-width: 0; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.xr-shell .diagnostic-toolbar { display: flex; align-items: center; flex-wrap: wrap; flex: none; gap: 10px 16px; padding: 0 0 14px; border-bottom: 1px solid var(--xr-line); }
+.xr-shell .diagnostic-heading { min-width: 0; }
+.xr-shell .diagnostic-heading h3 { margin: 0; color: var(--xr-text); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.xr-shell .diagnostic-heading p { margin: 5px 0 0; color: var(--xr-muted); font-size: 11px; line-height: 1.6; }
+.xr-shell .diagnostic-toolbar .controls { margin-left: auto; }
+.xr-shell .diagnostic-toolbar .ctl { min-height: 30px; border: 0; border-radius: 5px; padding: 6px 10px; background: var(--xr-surface-2); color: var(--xr-text-soft); font-size: 11px; white-space: nowrap; }
+.xr-shell .diagnostic-toolbar .ctl[aria-pressed='true'] { background: var(--xr-selected-bg); color: var(--xr-selected-text); }
+.xr-shell .diagnostic-toolbar :is(.task, .run-id) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--xr-muted); background: transparent; border: 0; padding: 0; font: 11px ui-monospace, monospace; }
+.xr-shell .diagnostic-view > .list { border-color: var(--xr-line); background: transparent; padding: 0 0 12px; scrollbar-gutter: stable; }
+.xr-shell .diagnostic-view .row > summary { min-height: 34px; align-items: center; border-bottom: 1px solid var(--xr-line-soft); padding: 4px 10px; box-sizing: border-box; }
+.xr-shell .diagnostic-view .row > summary:hover { background: var(--xr-hover-bg); }
+.xr-shell .diagnostic-view .row[open] > summary { background: var(--xr-surface-2); }
+.xr-shell .diagnostic-view .row .badge { min-width: 8ch; }
+.xr-shell .mail-view .thread-card { flex: none; background: var(--xr-surface); border: 1px solid var(--xr-line); border-radius: 8px; padding: 14px; box-shadow: none; }
+.xr-shell .mail-view .thread-title { flex-wrap: wrap; }
+.xr-shell .mail-view .thread-title strong { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; color: var(--xr-text); font-size: 13px; line-height: 1.6; }
+.xr-shell .mail-view .thread-head { align-items: flex-start; }
+.xr-shell .mail-view .thread-time { padding-top: 4px; }
+.xr-shell .mail-view .thread-summary { color: var(--xr-text-soft); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.xr-shell .mail-view .ref-chip { background: var(--xr-surface-2); color: var(--xr-muted); border-color: transparent; border-radius: 4px; }
+.xr-shell .mail-view .messages { border-color: var(--xr-line); }
+.xr-shell .mail-view .messages > summary { color: var(--xr-text-soft); padding-block: 10px 0; font-size: 11px; }
+.xr-shell .mail-view .message { background: var(--xr-surface-soft); border: 0; padding: 12px; }
+.xr-shell .mail-view .message-body { color: var(--xr-text); font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.xr-shell .mail-view .stats { background: transparent; padding: 0; }
+.xr-shell .action-view .overview { background: var(--xr-surface-soft); border-color: var(--xr-line); }
+.xr-shell .sysmon .monitor-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.xr-shell .sysmon .window-select { min-height: 30px; font-size: 11px; padding: 5px 10px; }
+.xr-shell .sysmon .statline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 24px; margin: 0 0 16px; padding: 8px 0 20px; border-bottom: 1px solid var(--xr-line); }
+.xr-shell .sysmon .statline > div { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.xr-shell .sysmon .statline span { font-size: 11px; color: var(--xr-muted); }
+.xr-shell .sysmon .statline strong { font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--xr-text); }
+.xr-shell .sysmon .statline small { font-size: 11px; font-weight: 400; color: var(--xr-muted); margin-left: 4px; }
+.xr-shell .sysmon .cards { gap: 10px; margin-block: 0 16px; }
+.xr-shell .sysmon .card { max-width: none; border-color: var(--xr-line); padding: 12px; gap: 5px; }
+.xr-shell .sysmon .card .cline { font-size: 16px; font-weight: 500; }
+.xr-shell .sysmon .chart { box-sizing: border-box; background: var(--xr-surface-soft); }
+.xr-shell .sysmon .chart-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 10px; font-size: 11px; color: var(--xr-muted); }
+.xr-shell .sysmon .chart-legend :is(.legend-cpu, .legend-load, .legend-capture)::before { content: ''; display: inline-block; width: 12px; height: 2px; margin: 0 6px 3px 0; background: var(--xr-action); }
+.xr-shell .sysmon .chart-legend .legend-load::before { background: #f97316; }
+.xr-shell .sysmon .chart-legend .legend-capture::before { background: var(--xr-ok); }
+.xr-shell .sysmon .chart-legend .mut { font-size: 11px; }
+.xr-shell .sysmon .rpcs { margin-block: 20px; }
+.xr-shell .sysmon .rpcs h4 { display: grid; gap: 6px; margin-bottom: 12px; color: var(--xr-text); }
+.xr-shell .sysmon .rpcs h4 .mut { font-size: 11px; line-height: 1.7; font-weight: 400; }
+.xr-shell .sysmon .table-scroll { max-width: 100%; overflow-x: auto; }
+.xr-shell .sysmon .rpctab { min-width: 680px; font-variant-numeric: tabular-nums; }
+.xr-shell .sysmon .monitor-body > .shadow-panel { margin-top: 24px; }
+@media (min-width: 1500px) { .xr-shell .sysmon .statline { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 900px) {
+  .workspace-panes:not(.management-layout):not(.agent-layout):not(.split-layout) .diagnostic-view > :is(.list, .monitor-body) { flex: none; overflow-y: visible; }
+}
+@media (max-width: 500px) {
+  .xr-shell .diagnostic-toolbar { gap: 10px; }
+  .xr-shell .diagnostic-heading { flex-basis: 100%; }
+  .xr-shell .sysmon .statline { gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.xr-shell .diagnostic-toolbar .ctl:disabled { color: var(--xr-disabled-text); background: transparent; }

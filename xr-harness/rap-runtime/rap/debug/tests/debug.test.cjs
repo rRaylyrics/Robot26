@@ -1,0 +1,58 @@
+// Run only against the synthetic Mock preview documented in docs/debug.md.
+const assert = require('node:assert/strict');
+const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+(async () => {
+  const browser = await chromium.launch({channel: 'chrome', headless: true});
+  try {
+    const page = await browser.newPage({viewport: {width: 1440, height: 1050}});
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    page.on('dialog', d => d.accept());
+    await page.goto(process.env.TEST_TOOL_URL || 'http://127.0.0.1:12890');
+    await page.waitForFunction(() => document.querySelector('#identity').textContent.includes('RAP 3'));
+    assert.ok(await page.locator('#tree').textContent().then(x => x.includes('axis1') && x.includes('microphone')));
+    assert.equal(await page.locator('label.cap').filter({hasText: 'set_position'}).first().locator('input').isDisabled(), true);
+    await page.locator('label.cap').filter({hasText: 'state'}).first().locator('input').check();
+    await page.locator('#send').click();
+    await page.waitForFunction(() => document.querySelector('#result-status').textContent === '读取完成');
+    assert.match(await page.locator('#latest').textContent(), /position/);
+    await page.locator('[data-method=Write]').click();
+    for (const input of await page.locator('label.cap').filter({hasText: 'set_position'}).locator('input').all()) await input.check();
+    const template = JSON.parse(await page.locator('#request').inputValue());
+    assert.equal(template[0].targets.length, 2);
+    assert.equal(template[0].targets[0].values.position, null);
+    await page.locator('#json-panel summary').click();
+    template[0].targets.forEach(t => t.values = {position: .2, duration_s: 5});
+    await page.locator('#request').fill(JSON.stringify(template, null, 2));
+    await page.locator('#send').click();
+    await page.waitForFunction(() => document.querySelector('#events').textContent.includes('accepted'));
+    await page.locator('#cancel').click();
+    await page.waitForFunction(() => document.querySelector('#result-status').textContent === 'CANCELLED');
+    await page.locator('#status').click();
+    await page.waitForFunction(() => document.querySelector('#result-status').textContent === 'cancelled');
+    assert.match(await page.locator('#latest').textContent(), /"status": "cancelled"/);
+    await page.locator('[data-method=Write]').click();
+    const id = 'browser-' + Date.now();
+    const messages = [1, 2].map(sequence => ({request_id: id, sequence, targets: ['axis1', 'axis2'].map(instance_id => ({instance_id, capability: 'set_position', values: {position: sequence / 10, duration_s: .02}}))}));
+    await page.locator('#request').fill(JSON.stringify(messages, null, 2));
+    await page.locator('#send').click();
+    await page.waitForFunction(() => document.querySelector('#result-status').textContent === 'succeeded');
+    assert.match(await page.locator('#events').textContent(), /executed 2/);
+    await page.locator('[data-method=Read]').click();
+    await page.locator('#read-mode').selectOption('ONCE');
+    await page.locator('label.cap').filter({hasText: 'rgb'}).locator('input').check();
+    await page.locator('#send').click();
+    await page.waitForFunction(() => document.querySelector('#result-status').textContent === '读取完成');
+    assert.equal(await page.locator('#previews img').count(), 1);
+    await page.locator('#read-mode').selectOption('CONTINUOUS');
+    await page.locator('#send').click();
+    await page.waitForFunction(() => document.querySelector('#events').children.length >= 3);
+    await page.locator('#cancel').click();
+    await page.waitForFunction(() => document.querySelector('#result-status').textContent === 'CANCELLED');
+    await page.screenshot({path: '/private/tmp/rap-debug-v3-desktop.png', fullPage: true});
+    await page.setViewportSize({width: 390, height: 844});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.screenshot({path: '/private/tmp/rap-debug-v3-mobile.png', fullPage: true});
+    assert.deepEqual(errors, []);
+    console.log('PASS: read, dual-target multi-batch write, live feedback, cancel + status, RGB, continuous read, mobile layout; no browser errors');
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exit(1); });

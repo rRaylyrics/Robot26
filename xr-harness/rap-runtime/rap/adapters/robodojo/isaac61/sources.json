@@ -1,0 +1,56 @@
+{
+  "official_revision": "f57e1633ffed59761bc8e568cfe7530c4b33381c",
+  "recipe_revision": "538f838b2be45889e02eae50665e9b9f47d4880e",
+  "overrides": [
+    {
+      "file": "env/environment/base_env.py",
+      "official_sha256": "ade58ebc19c79bdbf720def30786a0c397b1c7d2141fb6a1bfd63c80f8a3db8e",
+      "adapter_sha256": "de6a712cb07ed9e2c941ded0f037184663cd334b761b5f081b27e501662ccc1a"
+    },
+    {
+      "file": "env/environment/task_env.py",
+      "official_sha256": "ac816cf26efabbb8ac4276d2a2a09fbd557e3db805514db0c3dd7ac22b58e931",
+      "adapter_sha256": "2fbcf97fbba09dedc6448ab120210bd7afbfc5aa1959cea2fd6e5cc02fb5f6c3"
+    },
+    {
+      "file": "env/reward_manager/func_parser.py",
+      "official_sha256": "eb928a05c3eb6bae429a922c59e64272c2c3851c22d779143d45627e47b3a504",
+      "adapter_sha256": "4360d26ee51ff15aae0d1468e719b1196181475aff8e4234a2aedbe08b358baf"
+    },
+    {
+      "file": "env/scene_manager/objects/fluid.py",
+      "official_sha256": "12b183d4d798d6b7188fd42747ee1927747318c386a91135551d1fa0561c41b5",
+      "adapter_sha256": "f2d6daa8555fc5ae9b1c5c3ceb05d04f8a7425d688bf9d12acd524337de203ac"
+    },
+    {
+      "file": "env/scene_manager/objects/garment.py",
+      "official_sha256": "85f38bd85b52da8dd2ce34ce3692d45848016a9f0f14ecf13114705d4a1ff46a",
+      "adapter_sha256": "0c68983920163cf9f5cc533cb5f57908fde8d0147dbcd54bcc54bb00544d8761"
+    },
+    {
+      "file": "env/scene_manager/objects/ground.py",
+      "official_sha256": "12dd51addae6f5b7c6ad410b4ae7248231d216cf63513c564057d577a09a2972",
+      "adapter_sha256": "3f4fe398fe36e1764b052002dfe37af0feecaeaa5e9c2cb8be1115e2448e6fdc"
+    },
+    {
+      "file": "env/scene_manager/objects/rigid.py",
+      "official_sha256": "ac50a7792b43be99e2f4362b946e9319a6aeb9c26be2766ebca6b780296cfa9b",
+      "adapter_sha256": "9ed069af7d6a363e594ca67822b8fc69d23e76ee3c33a6bc46fde19a308224be"
+    },
+    {
+      "file": "env/scene_manager/objects/table.py",
+      "official_sha256": "c0e71396b0d53a250f74c75490e91086d67962237400a49f886a13ec07875308",
+      "adapter_sha256": "5ce4583178f48c54ce9c6648c3fd526478ba5ba6d310d7a8246b526e306e42fb"
+    },
+    {
+      "file": "env/scene_manager/scene_manager.py",
+      "official_sha256": "87776a7803ec5b1666dd3478295978986f8ecec7ef989aa45e697da9854556df",
+      "adapter_sha256": "2a70aa2da518fdd4c84bff84e4316d9578e13055cebadc6ddba84d17623051a4"
+    },
+    {
+      "file": "env/planner_manager/curobo_planner.py",
+      "official_sha256": "3cd830c002901959409ef6f64d54106d8106b48471b266409abc2199f3cb33e1",
+      "adapter_sha256": "0e8f80c83591db86f7263561a01ef96a097ffdc490bf91f7569f2dd26e3fadcd"
+    }
+  ]
+}

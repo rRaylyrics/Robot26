@@ -1,0 +1,48 @@
+# Standalone MCP configuration loaded by `bash start_robot.sh`.
+# This file belongs to the MCP process. It only describes remote
+# service addresses and the local MCP process; it contains no server model paths.
+# Conventional address environment variables override these values.
+
+version: 1
+
+mcp:
+  # stdio: launched directly by Codex/Claude; streamable-http: shared HTTP MCP.
+  transport: stdio
+  host: 127.0.0.1
+  port: 8000
+  artifact_dir: /tmp/cerebellum_robot
+  # Declarative, allowlisted MCP workflows. Files are metadata; Python files
+  # from this directory are never executed dynamically.
+  policy_dir: policies
+  # One start/end (or error) JSONL audit record for every MCP tool call.
+  log_path: /tmp/cerebellum_robot/mcp_calls.jsonl
+services:
+  sam3: 192.0.2.69:50051
+  object_pose: 192.0.2.69:50052
+  grasp: 192.0.2.69:50053
+  motion: 127.0.0.1:50054
+  vlm:
+    base_url: ""  # Set OPENAI_BASE_URL for a custom model service.
+    api_key_env: OPENAI_API_KEY
+    model: ""
+    chat_template_kwargs:
+      enable_thinking: false
+  # Robot subtask planning VLM (multipart HTTP, separate from OpenAI VLM).
+  # Keep WALLX_VLM_API_KEY in the MCP process environment only.
+  plan:
+    base_url: ""  # Set WALLX_VLM_BASE_URL for your deployment.
+    api_key_env: WALLX_VLM_API_KEY
+    model: ""  # Set WALLX_VLM_MODEL for your deployment.
+    timeout_s: 120
+    allowed_image_roots:
+      - /tmp/cerebellum_robot
+    max_concurrency: 1
+    max_pending: 4
+    # Copy every Plan query's input images into a call-id directory and record
+    # their paths, sizes and SHA-256 values in mcp_calls.jsonl.
+    log_input_images: true
+    log_image_dir: /tmp/cerebellum_robot/plan_query_inputs
+  vla:
+    # No default endpoint: point this at your own VLA serving instance
+    # (e.g. ws://<your-vla-host>:1145), or override via environment.
+    websocket_uri: ""

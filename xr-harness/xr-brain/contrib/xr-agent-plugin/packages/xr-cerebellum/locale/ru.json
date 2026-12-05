@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "title": "Робототехническая платформа XR",
+    "description": "Подключение к платформе, проверки, инструменты MCP и запуск задач."
+  },
+  "ui": {
+    "probe.action": "Проверить подключение",
+    "probe.running": "Проверка…",
+    "probe.ok": "Доступно",
+    "probe.unreachable": "Недоступно",
+    "probe.mcp": "MCP",
+    "probe.cerebellum": "Мозжечок",
+    "mcp.title": "Инструменты MCP платформы",
+    "mcp.refresh": "Обновить",
+    "mcp.loading": "Чтение…",
+    "mcp.empty": "Платформа не объявляет инструменты MCP.",
+    "mcp.unreachable": "Каталог недоступен",
+    "mcp.robotNote": "Здесь перечислены инструменты, объявленные подключённым сервером. Доступные задаче инструменты и операции определяются её профилем и правами.",
+    "conn.title": "Действующее подключение",
+    "conn.cerebellum": "Мозжечок",
+    "conn.control": "Управление",
+    "conn.sameAsCerebellum": "как у мозжечка",
+    "conn.mcp": "MCP",
+    "conn.mcpOff": "Адрес MCP не настроен",
+    "conn.tls": "TLS",
+    "conn.caSet": "Сертификат CA",
+    "conn.caUnset": "Хранилище доверия Node (NODE_EXTRA_CA_CERTS)",
+    "conn.lastProbe": "Последняя проверка",
+    "conn.never": "ещё не проверялось",
+    "conn.unconfigured": "Адрес платформы не настроен",
+    "mcp.filter": "Фильтр по имени, операции или аргументу",
+    "mcp.noMatches": "Подходящих инструментов нет.",
+    "mcp.operations": "Операции",
+    "mcp.parameters": "Аргументы",
+    "mcp.required": "Обязательно",
+    "mcp.example": "Состояние, контекст задачи и изображения с камер за один вызов"
+  }
+}

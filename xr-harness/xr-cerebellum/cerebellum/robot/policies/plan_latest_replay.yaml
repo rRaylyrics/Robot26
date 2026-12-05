@@ -1,0 +1,33 @@
+version: 1
+name: plan_latest_replay
+description: Fetch the latest synchronized three-camera Replay clip and request one advisory Wall-X Plan subtask.
+implementation: plan_latest_replay
+source_script: examples/plan_latest_replay.py
+parameters:
+  task:
+    type: string
+    default: Put all the objects on the table into the box.
+  previous_subtask:
+    type: string
+    default: ""
+  language:
+    type: string
+    enum: [en, zh]
+    default: en
+  duration_ms:
+    type: integer
+    minimum: 200
+    maximum: 30000
+    default: 1600
+  predict_time:
+    type: boolean
+    default: false
+  max_new_tokens:
+    type: integer
+    minimum: 1
+    maximum: 512
+    default: 256
+safety:
+  robot_motion: false
+  external_image_upload: true
+  advisory_only: true

@@ -1,0 +1,528 @@
+{
+  "source": "FakeWorker declarations only; no GPU/physical verification",
+  "package_version": "0.3.0.dev7",
+  "protocol_version": "3",
+  "devices": [
+    {
+      "instance_id": "robot",
+      "type": "robot",
+      "parent_id": "",
+      "capabilities": {
+        "operations": {
+          "profile": "rap://management/robot/operations/v3",
+          "kind": "service",
+          "access": "read",
+          "contract_id": "sha256:eb9f153bd510679245880ab013587eb5612c342b0b3d7ee35e885463ba4df4b8",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        },
+        "control": {
+          "profile": "rap://management/robot/control/v3",
+          "kind": "service",
+          "access": "write",
+          "contract_id": "sha256:387de2aa03c0c1c33811b106e685ca157aadd4571aa74512156158191d76d687",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        },
+        "plan": {
+          "profile": "rap://management/robot/plan/v3",
+          "kind": "service",
+          "access": "write",
+          "contract_id": "sha256:423c29e6ba39460860796535bfc9dc1e065e973dfb0c935831d8082072cd4227",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        }
+      }
+    },
+    {
+      "instance_id": "left",
+      "type": "arm",
+      "parent_id": "robot",
+      "capabilities": {
+        "move_joints": {
+          "profile": "rap://robodojo/move-joints/v3",
+          "kind": "action",
+          "access": "write",
+          "contract_id": "sha256:7bf5e26b0329be0fb570a601e574195d89bf9ea11089927eae2bd4b3b55d7880",
+          "dependencies": [
+            {
+              "instance_id": "left",
+              "capability": "state",
+              "reason": "Planning/timing and completion feedback require this device's measured state; the worker reads it directly, without a recursive State.Read call."
+            }
+          ],
+          "dependencies_complete": false,
+          "resources": [
+            "left",
+            "left.gripper"
+          ]
+        },
+        "move_eef": {
+          "profile": "rap://robodojo/move-eef/v3",
+          "kind": "action",
+          "access": "write",
+          "contract_id": "sha256:c2321b3849a76c7fce9e3048aa5b72d4690a33df504ca7c08164483b0acb629e",
+          "dependencies": [
+            {
+              "instance_id": "left",
+              "capability": "state",
+              "reason": "Planning/timing and completion feedback require this device's measured state; the worker reads it directly, without a recursive State.Read call."
+            }
+          ],
+          "dependencies_complete": false,
+          "resources": [
+            "left",
+            "left.gripper"
+          ]
+        },
+        "state": {
+          "profile": "rap://robodojo/arm-state/v2",
+          "kind": "state",
+          "access": "read",
+          "contract_id": "sha256:25bb3f4fe142c67fa079b42c45438fafe709d17b6dec93aa1b8354014acd7717",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        }
+      }
+    },
+    {
+      "instance_id": "right",
+      "type": "arm",
+      "parent_id": "robot",
+      "capabilities": {
+        "move_joints": {
+          "profile": "rap://robodojo/move-joints/v3",
+          "kind": "action",
+          "access": "write",
+          "contract_id": "sha256:956d1406fc7f04fbcafbea7498fd0346e228215dd1351317c707386edeb9eeb1",
+          "dependencies": [
+            {
+              "instance_id": "right",
+              "capability": "state",
+              "reason": "Planning/timing and completion feedback require this device's measured state; the worker reads it directly, without a recursive State.Read call."
+            }
+          ],
+          "dependencies_complete": false,
+          "resources": [
+            "right",
+            "right.gripper"
+          ]
+        },
+        "move_eef": {
+          "profile": "rap://robodojo/move-eef/v3",
+          "kind": "action",
+          "access": "write",
+          "contract_id": "sha256:118c626bb0e0a067c19ac2dd7af2ea32c2662dcfd03f206203511bc82595997e",
+          "dependencies": [
+            {
+              "instance_id": "right",
+              "capability": "state",
+              "reason": "Planning/timing and completion feedback require this device's measured state; the worker reads it directly, without a recursive State.Read call."
+            }
+          ],
+          "dependencies_complete": false,
+          "resources": [
+            "right",
+            "right.gripper"
+          ]
+        },
+        "state": {
+          "profile": "rap://robodojo/arm-state/v2",
+          "kind": "state",
+          "access": "read",
+          "contract_id": "sha256:effa1885a24d2c604b7a62f0779df97cd37368b98c824b8baec8a0c0774d31ae",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        }
+      }
+    },
+    {
+      "instance_id": "left.gripper",
+      "type": "gripper",
+      "parent_id": "left",
+      "capabilities": {
+        "set_gripper_position": {
+          "profile": "rap://robodojo/set-gripper/v3",
+          "kind": "action",
+          "access": "write",
+          "contract_id": "sha256:6acd5e1e4d1170cd9815159c92761b33ca1736f1cc7ceb82e3812195800bd165",
+          "dependencies": [
+            {
+              "instance_id": "left.gripper",
+              "capability": "state",
+              "reason": "Planning/timing and completion feedback require this device's measured state; the worker reads it directly, without a recursive State.Read call."
+            }
+          ],
+          "dependencies_complete": false,
+          "resources": [
+            "left.gripper"
+          ]
+        },
+        "state": {
+          "profile": "rap://robodojo/gripper-state/v2",
+          "kind": "state",
+          "access": "read",
+          "contract_id": "sha256:2e3a963a4273ff8ee2449842498a690e0dbe47fe4b716d6cd5d1e6247d5453cd",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        }
+      }
+    },
+    {
+      "instance_id": "right.gripper",
+      "type": "gripper",
+      "parent_id": "right",
+      "capabilities": {
+        "set_gripper_position": {
+          "profile": "rap://robodojo/set-gripper/v3",
+          "kind": "action",
+          "access": "write",
+          "contract_id": "sha256:c225f46cb05cbf0fca8f26f10e5bc48d16f9b737796d6a193cf1eed2af8ea566",
+          "dependencies": [
+            {
+              "instance_id": "right.gripper",
+              "capability": "state",
+              "reason": "Planning/timing and completion feedback require this device's measured state; the worker reads it directly, without a recursive State.Read call."
+            }
+          ],
+          "dependencies_complete": false,
+          "resources": [
+            "right.gripper"
+          ]
+        },
+        "state": {
+          "profile": "rap://robodojo/gripper-state/v2",
+          "kind": "state",
+          "access": "read",
+          "contract_id": "sha256:2e3a963a4273ff8ee2449842498a690e0dbe47fe4b716d6cd5d1e6247d5453cd",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        }
+      }
+    },
+    {
+      "instance_id": "cam",
+      "type": "camera_group",
+      "parent_id": "robot",
+      "capabilities": {
+        "rgb": {
+          "profile": "rap://robodojo/rgb-group/v2",
+          "kind": "observation",
+          "access": "read",
+          "contract_id": "sha256:4fa4c61a88669d0dbd1cf9555df69d280ec17fc2722af486636096740f51eb04",
+          "dependencies": [
+            {
+              "instance_id": "camera.front",
+              "capability": "rgb",
+              "reason": "One member of the synchronized RGB collection; reads the shared native capture, not a recursive RPC."
+            },
+            {
+              "instance_id": "camera.left_wrist",
+              "capability": "rgb",
+              "reason": "One member of the synchronized RGB collection; reads the shared native capture, not a recursive RPC."
+            },
+            {
+              "instance_id": "camera.right_wrist",
+              "capability": "rgb",
+              "reason": "One member of the synchronized RGB collection; reads the shared native capture, not a recursive RPC."
+            }
+          ],
+          "dependencies_complete": false,
+          "resources": []
+        }
+      }
+    },
+    {
+      "instance_id": "camera.front",
+      "type": "camera",
+      "parent_id": "cam",
+      "capabilities": {
+        "rgb": {
+          "profile": "rap://robodojo/rgb-image/v2",
+          "kind": "observation",
+          "access": "read",
+          "contract_id": "sha256:ad90c9daed34e36d66d46f14c8c3778e74944692924f95f0fb451865f833e8d8",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        },
+        "depth": {
+          "profile": "rap://robodojo/depth-image/v2",
+          "kind": "observation",
+          "access": "read",
+          "contract_id": "sha256:b3b1cee89c2effffc59cf4dccb46e1900e3005e2b8c25a973d69428ae906d72c",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        },
+        "camera_geometry": {
+          "profile": "rap://robodojo/camera-geometry/v2",
+          "kind": "state",
+          "access": "read",
+          "contract_id": "sha256:d50fb895f11e76992bd647ff1898257d0256aced4dd7a51eebdfbba9b201623a",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        }
+      }
+    },
+    {
+      "instance_id": "camera.left_wrist",
+      "type": "camera",
+      "parent_id": "cam",
+      "capabilities": {
+        "rgb": {
+          "profile": "rap://robodojo/rgb-image/v2",
+          "kind": "observation",
+          "access": "read",
+          "contract_id": "sha256:ad90c9daed34e36d66d46f14c8c3778e74944692924f95f0fb451865f833e8d8",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        },
+        "depth": {
+          "profile": "rap://robodojo/depth-image/v2",
+          "kind": "observation",
+          "access": "read",
+          "contract_id": "sha256:b3b1cee89c2effffc59cf4dccb46e1900e3005e2b8c25a973d69428ae906d72c",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        },
+        "camera_geometry": {
+          "profile": "rap://robodojo/camera-geometry/v2",
+          "kind": "state",
+          "access": "read",
+          "contract_id": "sha256:9329c8b1ee040a0cadb95793d07dab279e0e35e4997f63926744ba3025d5cf4f",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        }
+      }
+    },
+    {
+      "instance_id": "camera.right_wrist",
+      "type": "camera",
+      "parent_id": "cam",
+      "capabilities": {
+        "rgb": {
+          "profile": "rap://robodojo/rgb-image/v2",
+          "kind": "observation",
+          "access": "read",
+          "contract_id": "sha256:ad90c9daed34e36d66d46f14c8c3778e74944692924f95f0fb451865f833e8d8",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        },
+        "depth": {
+          "profile": "rap://robodojo/depth-image/v2",
+          "kind": "observation",
+          "access": "read",
+          "contract_id": "sha256:b3b1cee89c2effffc59cf4dccb46e1900e3005e2b8c25a973d69428ae906d72c",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        },
+        "camera_geometry": {
+          "profile": "rap://robodojo/camera-geometry/v2",
+          "kind": "state",
+          "access": "read",
+          "contract_id": "sha256:e59d84d30b77142f787c12591c39201723800e3a703dba52aef4c3c9d6103bab",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        }
+      }
+    },
+    {
+      "instance_id": "environment",
+      "type": "environment",
+      "parent_id": "",
+      "capabilities": {
+        "description": {
+          "profile": "rap://management/environment/description/v3",
+          "kind": "service",
+          "access": "read",
+          "contract_id": "sha256:f173110623b829b6e0be5669f68a05f11e81c6c10f213f1a5bec4c8c7076902e",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        },
+        "state": {
+          "profile": "rap://management/environment/state/v3",
+          "kind": "service",
+          "access": "read",
+          "contract_id": "sha256:67c5875334cfe0c3a3f83957436e446debef3eec209a34c30c81734b2cf9aed7",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        },
+        "reset": {
+          "profile": "rap://management/environment/reset/v3",
+          "kind": "service",
+          "access": "write",
+          "contract_id": "sha256:3e8537a9314ef9be58f43878c2c0063eb3b6b0b40379760020b91c023ff15111",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        },
+        "recording": {
+          "profile": "rap://management/environment/recording/v3",
+          "kind": "service",
+          "access": "write",
+          "contract_id": "sha256:ccf148861bb86063ee72b1d7bcca7d13dcf1efd909f23ad31734913d01d4ebf6",
+          "dependencies": [],
+          "dependencies_complete": false,
+          "resources": []
+        }
+      }
+    }
+  ],
+  "status": {
+    "healthy": true,
+    "capabilities": [
+      {
+        "instance_id": "left",
+        "availability": "available",
+        "capability": "move_joints"
+      },
+      {
+        "instance_id": "left",
+        "availability": "available",
+        "capability": "move_eef"
+      },
+      {
+        "instance_id": "left.gripper",
+        "availability": "available",
+        "capability": "set_gripper_position"
+      },
+      {
+        "instance_id": "left.gripper",
+        "availability": "available",
+        "capability": "state"
+      },
+      {
+        "instance_id": "left",
+        "availability": "available",
+        "capability": "state"
+      },
+      {
+        "instance_id": "right",
+        "availability": "available",
+        "capability": "move_joints"
+      },
+      {
+        "instance_id": "right",
+        "availability": "available",
+        "capability": "move_eef"
+      },
+      {
+        "instance_id": "right.gripper",
+        "availability": "available",
+        "capability": "set_gripper_position"
+      },
+      {
+        "instance_id": "right.gripper",
+        "availability": "available",
+        "capability": "state"
+      },
+      {
+        "instance_id": "right",
+        "availability": "available",
+        "capability": "state"
+      },
+      {
+        "instance_id": "camera.front",
+        "availability": "available",
+        "capability": "rgb"
+      },
+      {
+        "instance_id": "camera.front",
+        "availability": "available",
+        "capability": "depth"
+      },
+      {
+        "instance_id": "camera.front",
+        "availability": "available",
+        "capability": "camera_geometry"
+      },
+      {
+        "instance_id": "camera.left_wrist",
+        "availability": "available",
+        "capability": "rgb"
+      },
+      {
+        "instance_id": "camera.left_wrist",
+        "availability": "available",
+        "capability": "depth"
+      },
+      {
+        "instance_id": "camera.left_wrist",
+        "availability": "available",
+        "capability": "camera_geometry"
+      },
+      {
+        "instance_id": "camera.right_wrist",
+        "availability": "available",
+        "capability": "rgb"
+      },
+      {
+        "instance_id": "camera.right_wrist",
+        "availability": "available",
+        "capability": "depth"
+      },
+      {
+        "instance_id": "camera.right_wrist",
+        "availability": "available",
+        "capability": "camera_geometry"
+      },
+      {
+        "instance_id": "cam",
+        "availability": "available",
+        "capability": "rgb"
+      },
+      {
+        "instance_id": "robot",
+        "availability": "available",
+        "capability": "operations"
+      },
+      {
+        "instance_id": "robot",
+        "availability": "available",
+        "capability": "control"
+      },
+      {
+        "instance_id": "robot",
+        "availability": "available",
+        "capability": "plan"
+      },
+      {
+        "instance_id": "environment",
+        "availability": "available",
+        "capability": "description"
+      },
+      {
+        "instance_id": "environment",
+        "availability": "available",
+        "capability": "state"
+      },
+      {
+        "instance_id": "environment",
+        "availability": "available",
+        "capability": "reset"
+      },
+      {
+        "instance_id": "environment",
+        "availability": "available",
+        "capability": "recording"
+      }
+    ]
+  }
+}

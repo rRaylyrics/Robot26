@@ -1,0 +1,466 @@
+syntax = "proto3";
+
+// RAP v3: device-owned capabilities over Describe / Write / Read.
+// 服务端与客户端使用同一份生成绑定。
+package rap.v3;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/struct.proto";
+
+// One public service; all business operations are declared device capabilities.
+service RAP {
+  rpc Describe(DescribeRequest) returns (Description);
+  rpc Write(stream WriteInput) returns (stream WriteEvent);
+  rpc Read(ReadRequest) returns (stream DataFrame);
+}
+
+message WriteTarget {
+  string instance_id = 1;
+  string capability = 2;
+  oneof payload {
+    google.protobuf.Struct values = 3;
+    bytes data = 4;
+  }
+  string expected_binding_digest = 5;
+  string encoding = 6;
+  int64 timestamp_unix_ns = 7;
+  string clock_id = 8;
+  string timestamp_source = 9;
+  ContractRef expected_contract = 10;
+  // Optional admission requirement; a claimed pass is never a stop guarantee.
+  bool require_current_evidence = 11;
+}
+message WriteInput {
+  string request_id = 1;
+  uint64 sequence = 2; // Starts at 1 and increases per batch.
+  uint32 input_timeout_ms = 3; // 0 = 2000 ms; explicit range 100..60000.
+  repeated WriteTarget targets = 4;
+  // Exactly one of nonempty targets or control. A control Write has one message
+  // (sequence=1) and must half-close before execution; never mix it with batches.
+  OperationControl control = 5;
+  // Optional RTC, only on capabilities advertising rtc=true. Must be present
+  // on every message of an RTC Write. request_id already identifies the stream.
+  ActionChunk chunk = 6;
+}
+message ActionChunk {
+  // Discard queued chunks and supersede the current tail at a control tick.
+  bool replace_pending = 1;
+  // Planner metadata echoed in the ACK; does NOT trim or align input rows.
+  uint64 prefix_steps = 2;
+  uint64 origin_published_steps = 3;
+  // Negotiated dense-prefix extension. False retains upstream metadata-only RTC.
+  string stream_id = 4;
+  double control_dt_s = 5;
+  uint32 interpolation = 6;
+  bool dense_rtc = 7;
+}
+message OperationStatus {
+  string operation_id = 1;
+  string request_id = 2;
+  string status = 3; // running until cleanup ends; then succeeded / failed / cancelled.
+  bool pause_requested = 4;
+  uint64 accepted_sequence = 5;
+  uint64 executed_sequence = 6;
+  oneof outcome {
+    google.protobuf.Struct result = 7;
+    ControlResponse control = 10; // Result of a protocol control Write.
+  }
+  string error = 8;
+  repeated TargetRef targets = 9;
+  uint64 executing_sequence = 11; // 0 when idle/terminal.
+  uint32 queue_depth = 12;
+  uint64 published_steps = 13; // Cumulative command ticks, NOT measured arrival.
+  int64 published_unix_ms = 14;
+  int64 observation_unix_ms = 15; // 0 if no actual observation time is known.
+  uint64 accepted_prefix_steps = 16;
+  uint64 accepted_origin_published_steps = 17;
+  bool superseded = 19;
+  uint64 superseded_sequence = 18; // Last executing chunk interrupted by replacement.
+  OperationReceipt receipt = 20; // Optional native Write checkpoint.
+}
+
+message OperationReceipt {
+  string boot_id = 1; // Originating RAP process, not the stable runtime_id.
+  bool recovered = 2; // Returned from the journal rather than the live operation.
+  bool terminal_recorded = 3; // Terminal result was recorded after cleanup handling.
+  bool outcome_unknown = 4; // Interrupted before recording a terminal result.
+  bool cleanup_unconfirmed = 5; // Cleanup failed or was not observed before interruption.
+}
+message WriteEvent {
+  string type = 1; // accepted / chunk_accepted / chunk_loaded / chunk_window / progress / completed / failed / cancelled
+  OperationStatus operation = 2;
+}
+
+// ---------- 能力发现与设备身份 ----------
+
+// 能力由 (instance_id, capability) 唯一标识。
+// Describe、runtime 状态及事件筛选允许 capability 为空，表示整个设备。
+// 执行与读取要求完整标识；capability 不得包含点号。
+message TargetRef {
+  string instance_id = 1;
+  string capability = 2;
+}
+
+message CapabilityDefinition {
+  string profile = 1;
+  string summary = 2;
+  string kind = 3; // Business classification; access determines the RPC direction.
+  google.protobuf.Struct input = 4; // JSON Schema 2020-12。
+  google.protobuf.Struct output = 5;
+  string access = 7; // read or write; authoritative public interaction direction.
+  google.protobuf.Struct read_options = 8; // JSON Schema for ReadRequest.options.
+  google.protobuf.Struct semantics = 6; // 单位、坐标系、限位、同步/完成条件等。
+}
+
+message Channel {
+  string transport = 1;
+  string endpoint = 2; // 绝对 URI，或相对 runtime host 解析的 URI。
+  string encoding = 3;
+  uint32 port = 4; // 相对 endpoint 使用 runtime host 和此端口。
+}
+
+// Device identity within a runtime; topology is explicit, never parsed from IDs.
+// Roots have empty parent_id (e.g. robot and environment are peers).
+// Every nonempty parent must exist; no cycles.
+// type describes the device (robot, arm, camera, axis), not capability kind.
+message Device {
+  string instance_id = 1;
+  string type = 2;
+  string parent_id = 3;
+  // Persistent origin identity. instance_id is the current callable route.
+  Identity identity = 4;
+  google.protobuf.Struct semantics = 5;
+}
+
+message CapabilityInstance {
+  string instance_id = 1;
+  CapabilityDefinition definition = 2;
+  string verification = 3; // untested、simulated；不能由驱动存在推断验证成功。
+  repeated Channel channels = 4;
+  string capability = 5;
+  // Server-computed opaque fingerprint of definition and dependency/resource bindings.
+  string binding_digest = 6;
+  repeated CapabilityDependency dependencies = 7;
+  // false means the declared edges are not an exhaustive implementation graph.
+  bool dependencies_complete = 8;
+  // Explicit local ControlResource keys written by this capability. No tree expansion.
+  // Reads do not claim control. Empty on legacy actions means unspecified, not free.
+  repeated string resources = 9;
+  ContractRef contract = 10;
+  google.protobuf.Struct parameters = 11;
+  BindingIdentity binding = 12;
+  repeated VerificationEvidence evidence = 13;
+  Identity identity = 14;
+  // Recomputed on every Describe; excluded from the immutable binding pin.
+  VerificationStatus verification_status = 15;
+}
+
+message Identity { string scope = 1; string local_id = 2; }
+message ContractRef { string uri = 1; string digest = 2; }
+message BindingIdentity {
+  string implementation = 1;
+  string revision = 2;
+  // Server-resolved local graph, recomputed at registration, not adapter assertions.
+  repeated DependencyBinding dependencies = 3;
+  repeated ControlResource resources = 4;
+}
+message DependencyBinding {
+  TargetRef target = 1;
+  Identity identity = 2;
+  ContractRef contract = 3;
+  string binding_digest = 4; // Includes the dependency's own resolved graph.
+}
+message PublicContract {
+  ContractRef identity = 1;
+  // CapabilityDefinition JSON with explicit {"$parameter": "name"} leaves.
+  google.protobuf.Struct template = 2;
+  google.protobuf.Struct parameters_schema = 3;
+  string interaction = 4;
+  string conformance_suite = 5;
+  string maturity = 6; // draft until reviewed and independently implemented
+}
+message Relation { string kind = 1; Identity child = 2; Identity parent = 3; }
+message CoordinateFrame {
+  Identity identity = 1;
+  Identity owner = 2;
+  string convention = 3;
+  string length_unit = 4;
+}
+message TransformSource {
+  Identity parent_frame = 1;
+  Identity child_frame = 2;
+  // Exactly one source. Dynamic values inherit the sample clock/capture time.
+  oneof source {
+    google.protobuf.Struct fixed = 3; // matrix: row-major T_parent_child
+    DynamicTransform dynamic = 4;
+  }
+}
+message DynamicTransform { Identity capability = 1; string field = 2; }
+message ControlResource {
+  Identity identity = 1;
+  string key = 2; // local arbiter key used by CapabilityInstance.resources
+  string authority = 3;
+  string sharing = 4;
+}
+message VerificationEvidence {
+  string subject_digest = 1;
+  string suite = 2;
+  string verdict = 3;
+  string tested_at = 4;
+  google.protobuf.Struct conditions = 5;
+  // Observable triggers: binding / identity / implementation / revision /
+  // parameters. Firmware/calibration changes must update declared parameters.
+  // Unknown physical triggers cannot be evaluated as current.
+  repeated string invalidated_by = 6;
+  string valid_until = 7;
+  string artifact = 8;
+  string artifact_digest = 9;
+}
+
+message EvidenceAssessment {
+  uint32 index = 1;
+  string status = 2; // current / expired / invalidated / failed / invalid
+  repeated string reasons = 3;
+}
+message VerificationStatus {
+  // Freshness of the latest applicable declared-suite report, not certification
+  // of the report author, physical safety or cross-vendor semantic equivalence.
+  string status = 1; // unverified or an EvidenceAssessment status
+  string evaluated_at = 2;
+  repeated EvidenceAssessment assessments = 3;
+  string reason = 4;
+}
+
+message CapabilityDependency {
+  TargetRef target = 1; // Exact local device + capability; no remote resolution in v1.
+  string reason = 2; // Why this implementation requires the referenced capability.
+  // Optional adapter requirements, checked after public identities/contracts resolve.
+  Identity expected_identity = 3;
+  ContractRef expected_contract = 4;
+}
+
+message DescribeRequest {
+  reserved 1;
+  string profile = 2; // 可选，精确匹配；与 targets 条件取交集。
+  repeated TargetRef targets = 3; // 空 = 全部；拒绝重复或重叠选择。
+}
+
+message Description {
+  string protocol_version = 1; // 值为 "3"。
+  string runtime_id = 2;
+  repeated CapabilityInstance capabilities = 3;
+  // Always the complete forest, even when targets/profile filters capabilities.
+  // Every capability.instance_id must reference one device. Required, no fallback.
+  repeated Device devices = 4;
+  // Live service health/busy and capability availability; not a device capability.
+  // Global health is unfiltered; capability details match the returned capabilities.
+  RuntimeStatus status = 5;
+  repeated PublicContract contracts = 6;
+  repeated Relation relations = 7;
+  repeated CoordinateFrame frames = 8;
+  repeated TransformSource transforms = 9;
+  repeated ControlResource resources = 10;
+  // Operator-supplied provenance; strict shape is defined by catalogue.ENTRY_SCHEMA.
+  // Only entries for contract bodies served here are included. No entry means
+  // unregistered/vendor extension, not an unusable capability.
+  repeated google.protobuf.Struct catalogue_entries = 11;
+  ExecutionManagement execution = 12;
+  string boot_id = 13; // Changes on RAP process restart. Optional on older v3 servers.
+}
+
+// Protocol features, outside the device/capability tree. Clients must discover
+// these before sending new fields to older v3 servers (which ignore unknowns).
+message ExecutionManagement {
+  bool query = 1;
+  bool control = 2; // false on read-only deployments
+  bool native_write_receipts = 3; // Local persistent evidence is enabled.
+}
+
+message OperationControl {
+  oneof command {
+    OperationQuery cancel = 1;
+    OperationQuery pause = 2;
+    OperationQuery resume = 3;
+  }
+}
+
+// ---------- Typed backend capability payloads ----------
+// These are reusable business DTOs, NOT separate RPC entry points.
+// The only wire requests/responses are DescribeRequest/Description,
+// WriteInput/WriteEvent and ReadRequest/DataFrame.
+
+message PlanRequest {
+  repeated WriteTarget targets = 1;
+  string expected_episode_id = 2;
+}
+
+message OperationQuery {
+  // 必须设置且非空；request_id 指原 Write 的请求 ID。
+  // 不存在或已被历史缓存淘汰时返回 NOT_FOUND。
+  oneof identifier {
+    string operation_id = 1;
+    string request_id = 2;
+  }
+}
+
+message StopRequest {
+  // 固定作用于当前 runtime 的整个机器人控制资源。
+  // 当前协议不承诺局部设备停止。
+  reserved 1;
+  string reason = 2;
+}
+
+message ControlRequest {
+  // 必须且只能选择一种命令；缺失返回 INVALID_ARGUMENT。
+  // Control 通过另一次 Write发送，不排在动作输入批次后面。
+  oneof command {
+    // 等待目标动作执行及清理结束，返回最终 OperationStatus。
+    // 已结束动作返回原终态，不影响其他动作；清理失败返回 failed 和 error。
+    OperationQuery cancel = 1;
+
+    // 只允许活动动作，且其所有目标均声明 pausable=true。
+    // 后端处理请求后返回最新状态；重复设置相同意图不产生相反操作。
+    // 不支持返回 UNIMPLEMENTED；已结束返回 FAILED_PRECONDITION。
+    // pause_requested 不是物理静止保证；暂停不自动关闭输入超时检查。
+    OperationQuery pause = 2;
+    OperationQuery resume = 3;
+
+    // 无须动作 ID；即使没有活动动作也调用后端 stop。
+    // 停止期间拒绝新动作，完成后释放控制权；不建立持久停机锁。
+    // 成功响应必须意味着停止/清理成功；失败返回非 OK gRPC 状态，
+    // 保留 control_error 并拒绝新动作，后续成功 stop 才可清除该故障。
+    // reset 期间返回 RESOURCE_EXHAUSTED；不取消 reset。
+    StopRequest stop = 4;
+  }
+  // 外层 Write 按 request_id 去重。新的 stop 意图使用新的 request_id。
+}
+
+message ControlResponse {
+  // 成功响应必须设置与命令对应的结果。
+  oneof result {
+    OperationStatus operation = 1; // cancel / pause / resume。
+    google.protobuf.Empty stopped = 2; // stop；失败不能返回此分支。
+  }
+}
+
+// ---------- 运行状态与动作状态 ----------
+
+message CapabilityStatus {
+  string instance_id = 1;
+  string availability = 2; // available、degraded、unavailable。
+  string reason = 3;
+  string capability = 4;
+}
+
+message RuntimeStatus {
+  // 全局值，不受 targets 筛选影响：全部已声明能力 available，
+  // 且无 control_error、未 reset/关闭时为 true；正常执行动作不使其变 false。
+  bool healthy = 1;
+  bool busy = 2; // 全局值：存在活动动作、停止清理、reset 或关闭。
+  repeated CapabilityStatus capabilities = 3; // 按 targets 筛选的明细。
+  string control_error = 4; // 阻止新动作的控制/清理故障；空表示无此故障。
+  HealthDomains health = 5; // Unfiltered available/degraded/unavailable totals.
+}
+
+message HealthDomains {
+  HealthCounts control = 1;
+  HealthCounts state = 2;
+  HealthCounts observation = 3;
+  HealthCounts media = 4;
+}
+
+message HealthCounts {
+  uint32 available = 1;
+  uint32 degraded = 2;
+  uint32 unavailable = 3;
+}
+
+// ---------- 统一数据读取 ----------
+
+enum ReadMode {
+  ONCE = 0;
+  CONTINUOUS = 1;
+}
+
+message ReadRequest {
+  google.protobuf.Struct options = 7; // Capability-specific query options; default {}.
+  reserved 1;
+  ReadMode mode = 2;
+  double rate_hz = 3; // 连续读取：0 = 默认 5 Hz，校验每个目标的最大频率；ONCE 忽略。
+  uint32 max_age_ms = 4; // 0 = 不限制采样年龄；正数按源采样时间校验。
+  uint32 max_skew_ms = 5; // 0 = 默认 100；约束同帧所有样本的最大时间差。
+  // 必须是完整设备/能力对，不允许重复；只接受 access=read 能力。
+  // 空 = 原生后端全部 state 能力；没有匹配目标返回 NOT_FOUND。
+  // 多目标必须共享读取处理器；跨提供方不能拼成伪同步帧。
+  repeated TargetRef targets = 6;
+  // Mutually exclusive with targets, options, max_age_ms and max_skew_ms.
+  // ONCE or CONTINUOUS; changed snapshots only, ending after the terminal one.
+  OperationQuery operation = 8;
+  // 一帧必须包含全部所选目标；缺失、过期、时钟不可比较或偏差超限时
+  // 返回错误，不提供看似完整的部分帧。reset 会终止流，完成后重新订阅。
+}
+
+message Sample {
+  reserved 1;
+  int64 timestamp_unix_ns = 2; // 真实源采样时间，禁止将旧数据重新标为当前时间。
+  string clock_id = 3; // 同帧必须使用同一可比较时钟域。
+  string frame_id = 4;
+  string timestamp_source = 5; // sensor、header、fallback、read、simulated、computed。
+  string encoding = 6;
+  oneof payload {
+    google.protobuf.Struct values = 7;
+    bytes data = 8;
+  }
+  TargetRef target = 9;
+}
+
+message DataFrame {
+  uint64 sequence = 1; // 本次订阅内的投递序号，不是传感器序号。
+  int64 emitted_at_unix_ns = 2;
+  repeated Sample samples = 3;
+  double skew_ms = 4;
+  // An operation query returns this typed status and no device samples.
+  OperationStatus operation = 5;
+}
+
+// ---------- 可选环境与录像 ----------
+
+message EnvStateRequest {
+  bool include_score = 1; // 默认 false；true 且不支持评分时返回 UNIMPLEMENTED。
+}
+
+message EnvState {
+  string episode_id = 1; // 必填；state 与 score 均归属此 episode。
+  google.protobuf.Struct state = 2; // 任务、进度、success/done 等，字段由 Describe 声明。
+  // 仅在 include_score=true 时设置；未请求时缺失，不表示零分。
+  // state 与 score 必须来自同一逻辑快照；不能跨动作更新/reset 拼接。
+  google.protobuf.Struct score = 3;
+  // 支持录像时提供当前状态；不支持时缺失。
+  // 与 SetRecording 返回契约相同；可引用最近已结束录像的原 episode_id。
+  google.protobuf.Struct recording = 4;
+}
+
+message EnvResetRequest {
+  // 必填，1..128 字符；相同 ID 和参数复用原结果/错误，冲突 ALREADY_EXISTS。
+  // 有界进程内去重，不保证跨重启。RPC 超时后重试应复用相同 ID。
+  string request_id = 1;
+  optional int64 seed = 2; // 非负；省略保持当前配置，具体含义由 Describe 声明。
+  string task = 3; // 空 = 保持当前任务。
+  string expected_episode_id = 4; // 可选的乐观并发检查；不匹配时拒绝重置。
+  google.protobuf.Struct options = 5; // 按 Describe.reset_options 校验；省略 = {}。
+  // 参数验证失败不得改变环境；初始化失败不能返回可用的新回合。
+  // reset 必须先收尾录像；成功响应不包含 score，需要时另行 GetState。
+}
+
+message RecordingRequest {
+  // 必须显式设置；空请求返回 INVALID_ARGUMENT，避免误停止录像。
+  // true：已在录制则返回当前结果，否则启动一份录像。
+  // false：完成文件保存后返回；重复停止返回最近结果；从未开始则返回 idle。
+  optional bool enabled = 1;
+  // 不支持返回 UNIMPLEMENTED；reset/关闭或录像控制正在进行时拒绝变更。
+  // 响应 Struct 契约：status=idle/recording/saved/empty/failed；
+  // 有录像时包含 recording_id、episode_id；完成时包含 files，
+  // 每个文件含 path（服务器路径）、frames、duration_s、size_bytes；
+  // 失败含 error，不得报告 saved。扩展字段通过 Env.Describe 声明。
+  // 相同 enabled 在无中间相反操作时幂等；不是跨录制周期的请求去重。
+}

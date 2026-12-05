@@ -1,0 +1,49 @@
+{
+  "uri": "rap://conformance/camera-rgb-read/v1",
+  "contracts": [
+    "rap://draft/camera/rgb-collection/v2",
+    "rap://robodojo/rgb-group/v3"
+  ],
+  "scope": "Public RGB collection reads: output schema, member identity, decodable RGB, same-request leaf consistency, declared timestamp alignment, continuous cancellation, request rejection and binding stability.",
+  "excluded": [
+    "Physical exposure synchronization",
+    "Optical calibration accuracy",
+    "Camera disconnect/fault recovery",
+    "Server-side reader cleanup acknowledgement",
+    "No-physics-advance guarantee",
+    "Motion or actuator safety",
+    "Independent implementation or reviewer certification",
+    "Absolute sample freshness or physical sensor liveness"
+  ],
+  "max_valid_for_s": 3600,
+  "cases": [
+    {
+      "id": "group_and_leaf",
+      "kind": "positive"
+    },
+    {
+      "id": "continuous_cancel",
+      "kind": "positive"
+    },
+    {
+      "id": "invalid_options",
+      "kind": "negative"
+    },
+    {
+      "id": "duplicate_targets",
+      "kind": "negative"
+    },
+    {
+      "id": "invalid_rate",
+      "kind": "negative"
+    },
+    {
+      "id": "binding_stable",
+      "kind": "positive"
+    }
+  ],
+  "code": {
+    "conformance/core.py": "sha256:640875f7501bda952dc0875363dcd5cc4f28219dd3597a16d5ea5e914ac72a6a",
+    "conformance/camera.py": "sha256:f1c3ebaff08a2e9c7b94ad6150b80968460ae4a883c85768b4098fe1a7905432"
+  }
+}

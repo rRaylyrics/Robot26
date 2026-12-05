@@ -1,0 +1,514 @@
+{
+  "protocol_version": "2",
+  "runtime_id": "robodojo",
+  "capabilities": [
+    {
+      "instance_id": "left",
+      "definition": {
+        "profile": "rap://robodojo/move-eef/v2",
+        "summary": "move_eef",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "orientation_tolerance_rad": {
+              "exclusiveMinimum": 0.0,
+              "type": "number",
+              "maximum": 0.5
+            },
+            "position_tolerance_m": {
+              "exclusiveMinimum": 0.0,
+              "type": "number",
+              "maximum": 0.1
+            },
+            "steps": {
+              "minimum": 1.0,
+              "type": "integer",
+              "maximum": 1000.0
+            },
+            "completion": {
+              "enum": [
+                "target_reached",
+                "commands_sent"
+              ]
+            },
+            "gripper": {
+              "minimum": 0.0,
+              "type": "number",
+              "maximum": 1.0
+            },
+            "target_pose": {
+              "type": "array",
+              "minItems": 7.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 7.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "target_pose"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "type": "object",
+          "required": [
+            "episode_id",
+            "executed_steps",
+            "feedback",
+            "completion"
+          ]
+        },
+        "semantics": {
+          "omitted_arms": "hold measured joints and gripper",
+          "reference_frame": "environment_world",
+          "gripper_tolerance": 0.1,
+          "default_completion": "target_reached",
+          "pose_format": "xyz_xyzw",
+          "step_accounting": "one completed interpolation row = one official action",
+          "gripper_range": [
+            0.0,
+            1.0
+          ],
+          "tool_reference": "robot.ee_link_name",
+          "default_orientation_tolerance_rad": 0.1,
+          "synchronous_targets": true,
+          "default_steps": 10.0,
+          "pausable": false,
+          "control_dt_s": 0.05,
+          "default_position_tolerance_m": 0.02,
+          "trajectory": "native IK then joint interpolation; no Cartesian path guarantee",
+          "cancellation": "between_official_action_steps; IK and current step are not preempted",
+          "gripper_unit": "normalized_0_1",
+          "position_unit": "m"
+        }
+      },
+      "verification": "simulated",
+      "capability": "move_eef",
+      "channels": []
+    },
+    {
+      "instance_id": "left",
+      "definition": {
+        "profile": "rap://robodojo/set-gripper/v2",
+        "summary": "set_gripper_position",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "position": {
+              "minimum": 0.0,
+              "type": "number",
+              "maximum": 1.0
+            },
+            "completion": {
+              "enum": [
+                "target_reached",
+                "commands_sent"
+              ]
+            },
+            "steps": {
+              "minimum": 1.0,
+              "type": "integer",
+              "maximum": 1000.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "position"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "type": "object",
+          "required": [
+            "episode_id",
+            "executed_steps",
+            "feedback",
+            "completion"
+          ]
+        },
+        "semantics": {
+          "tool_reference": "robot.ee_link_name",
+          "reference_frame": "environment_world",
+          "gripper_range": [
+            0.0,
+            1.0
+          ],
+          "default_steps": 10.0,
+          "pausable": false,
+          "control_dt_s": 0.05,
+          "pose_format": "xyz_xyzw",
+          "gripper_unit": "normalized_0_1",
+          "position_unit": "m"
+        }
+      },
+      "verification": "simulated",
+      "capability": "set_gripper_position",
+      "channels": []
+    },
+    {
+      "instance_id": "left",
+      "definition": {
+        "profile": "rap://robodojo/arm-state/v2",
+        "summary": "state",
+        "kind": "state",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "simulation_step": {
+              "type": "integer"
+            },
+            "end_pose": {
+              "type": "array",
+              "minItems": 7.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 7.0
+            },
+            "joints_pos": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "gripper": {
+              "type": "number"
+            },
+            "episode_id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "end_pose",
+            "gripper",
+            "joints_pos",
+            "episode_id",
+            "simulation_step"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "tool_reference": "robot.ee_link_name",
+          "reference_frame": "environment_world",
+          "gripper_range": [
+            0.0,
+            1.0
+          ],
+          "timestamp_quality": "wall clock at simulation snapshot acquisition",
+          "max_rate_hz": 20.0,
+          "control_dt_s": 0.05,
+          "pose_format": "xyz_xyzw",
+          "gripper_unit": "normalized_0_1",
+          "position_unit": "m"
+        }
+      },
+      "verification": "simulated",
+      "capability": "state",
+      "channels": []
+    },
+    {
+      "instance_id": "right",
+      "definition": {
+        "profile": "rap://robodojo/move-eef/v2",
+        "summary": "move_eef",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "orientation_tolerance_rad": {
+              "exclusiveMinimum": 0.0,
+              "type": "number",
+              "maximum": 0.5
+            },
+            "position_tolerance_m": {
+              "exclusiveMinimum": 0.0,
+              "type": "number",
+              "maximum": 0.1
+            },
+            "steps": {
+              "minimum": 1.0,
+              "type": "integer",
+              "maximum": 1000.0
+            },
+            "completion": {
+              "enum": [
+                "target_reached",
+                "commands_sent"
+              ]
+            },
+            "gripper": {
+              "minimum": 0.0,
+              "type": "number",
+              "maximum": 1.0
+            },
+            "target_pose": {
+              "type": "array",
+              "minItems": 7.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 7.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "target_pose"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "type": "object",
+          "required": [
+            "episode_id",
+            "executed_steps",
+            "feedback",
+            "completion"
+          ]
+        },
+        "semantics": {
+          "omitted_arms": "hold measured joints and gripper",
+          "reference_frame": "environment_world",
+          "gripper_tolerance": 0.1,
+          "default_completion": "target_reached",
+          "pose_format": "xyz_xyzw",
+          "step_accounting": "one completed interpolation row = one official action",
+          "gripper_range": [
+            0.0,
+            1.0
+          ],
+          "tool_reference": "robot.ee_link_name",
+          "default_orientation_tolerance_rad": 0.1,
+          "synchronous_targets": true,
+          "default_steps": 10.0,
+          "pausable": false,
+          "control_dt_s": 0.05,
+          "default_position_tolerance_m": 0.02,
+          "trajectory": "native IK then joint interpolation; no Cartesian path guarantee",
+          "cancellation": "between_official_action_steps; IK and current step are not preempted",
+          "gripper_unit": "normalized_0_1",
+          "position_unit": "m"
+        }
+      },
+      "verification": "simulated",
+      "capability": "move_eef",
+      "channels": []
+    },
+    {
+      "instance_id": "right",
+      "definition": {
+        "profile": "rap://robodojo/set-gripper/v2",
+        "summary": "set_gripper_position",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "position": {
+              "minimum": 0.0,
+              "type": "number",
+              "maximum": 1.0
+            },
+            "completion": {
+              "enum": [
+                "target_reached",
+                "commands_sent"
+              ]
+            },
+            "steps": {
+              "minimum": 1.0,
+              "type": "integer",
+              "maximum": 1000.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "position"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "type": "object",
+          "required": [
+            "episode_id",
+            "executed_steps",
+            "feedback",
+            "completion"
+          ]
+        },
+        "semantics": {
+          "tool_reference": "robot.ee_link_name",
+          "reference_frame": "environment_world",
+          "gripper_range": [
+            0.0,
+            1.0
+          ],
+          "default_steps": 10.0,
+          "pausable": false,
+          "control_dt_s": 0.05,
+          "pose_format": "xyz_xyzw",
+          "gripper_unit": "normalized_0_1",
+          "position_unit": "m"
+        }
+      },
+      "verification": "simulated",
+      "capability": "set_gripper_position",
+      "channels": []
+    },
+    {
+      "instance_id": "right",
+      "definition": {
+        "profile": "rap://robodojo/arm-state/v2",
+        "summary": "state",
+        "kind": "state",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "simulation_step": {
+              "type": "integer"
+            },
+            "end_pose": {
+              "type": "array",
+              "minItems": 7.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 7.0
+            },
+            "joints_pos": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "gripper": {
+              "type": "number"
+            },
+            "episode_id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "end_pose",
+            "gripper",
+            "joints_pos",
+            "episode_id",
+            "simulation_step"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "tool_reference": "robot.ee_link_name",
+          "reference_frame": "environment_world",
+          "gripper_range": [
+            0.0,
+            1.0
+          ],
+          "timestamp_quality": "wall clock at simulation snapshot acquisition",
+          "max_rate_hz": 20.0,
+          "control_dt_s": 0.05,
+          "pose_format": "xyz_xyzw",
+          "gripper_unit": "normalized_0_1",
+          "position_unit": "m"
+        }
+      },
+      "verification": "simulated",
+      "capability": "state",
+      "channels": []
+    },
+    {
+      "instance_id": "camera.front",
+      "definition": {
+        "profile": "rap://robodojo/rgb-image/v2",
+        "summary": "rgb",
+        "kind": "observation",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "contentMediaType": "image/jpeg",
+          "contentEncoding": "binary",
+          "type": "string"
+        },
+        "semantics": {
+          "timestamp_quality": "wall clock at simulation snapshot acquisition",
+          "max_rate_hz": 20.0,
+          "encoding": "jpeg",
+          "color_space": "RGB"
+        }
+      },
+      "verification": "simulated",
+      "capability": "rgb",
+      "channels": []
+    },
+    {
+      "instance_id": "camera.left_wrist",
+      "definition": {
+        "profile": "rap://robodojo/rgb-image/v2",
+        "summary": "rgb",
+        "kind": "observation",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "contentMediaType": "image/jpeg",
+          "contentEncoding": "binary",
+          "type": "string"
+        },
+        "semantics": {
+          "timestamp_quality": "wall clock at simulation snapshot acquisition",
+          "max_rate_hz": 20.0,
+          "encoding": "jpeg",
+          "color_space": "RGB"
+        }
+      },
+      "verification": "simulated",
+      "capability": "rgb",
+      "channels": []
+    },
+    {
+      "instance_id": "camera.right_wrist",
+      "definition": {
+        "profile": "rap://robodojo/rgb-image/v2",
+        "summary": "rgb",
+        "kind": "observation",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "contentMediaType": "image/jpeg",
+          "contentEncoding": "binary",
+          "type": "string"
+        },
+        "semantics": {
+          "timestamp_quality": "wall clock at simulation snapshot acquisition",
+          "max_rate_hz": 20.0,
+          "encoding": "jpeg",
+          "color_space": "RGB"
+        }
+      },
+      "verification": "simulated",
+      "capability": "rgb",
+      "channels": []
+    }
+  ]
+}

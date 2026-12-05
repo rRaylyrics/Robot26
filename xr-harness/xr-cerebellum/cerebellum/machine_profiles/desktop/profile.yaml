@@ -1,0 +1,64 @@
+# machine_profiles/desktop/profile.yaml
+#
+# 一台机器的档案：这台机器由什么厂商栈支撑、用哪个执行适配器、绑定表在哪。
+# 「规范」（通道名/方向/schema/速率/唯一写者）不在这里，在 ../../system0_registry.yaml；
+# 「能力与自检项」M1 后半从 platform/system0.py 的 PROFILES 迁到各 System0 profile。
+#
+# 选择方式：环境变量 XR_HARNESS_MACHINE=<id>（默认 desktop）；未识别即启动报错并列可用 id。
+# 详见 docs/BINDINGS_MIGRATION.md。
+schema_version: 1
+
+id: desktop
+label: 桌面双机械臂（厂商桌面栈）
+system0_profile: dual-arm-master-slave
+
+# 《第一步：声明能力》——从 machine_profiles/capabilities.yaml 的菜单里挑。
+# 只写 declared（不支持的能力直接不写；菜单里 status: planned 的能力声明会报错）。
+# 声明之后，每个能力的每个通道都必须在 bindings.yaml 里有绑定（或列入其 planned）。
+capabilities:
+  arm.motion: declared
+  gripper.motion: declared
+  teleop.master_arm: declared
+  task.manager: declared
+  input.joystick: declared
+  video.wrist: declared
+  video.front: declared
+  video.depth: declared
+  record.bag: declared
+  log.bundle: declared
+  telemetry.host: declared
+
+# 《第二步：接能力》——见 bindings.yaml
+#
+# 《第三步：如实声明"这台机器没有的"》——真机审计（bindings/tools/graph_audit.py）
+# 发现：厂商当前 build 的 system_monitor 只发布 /system_monitor/system_report，
+# 另两条话题在 ROS2 图上**不存在**。规范里保留它们（厂商更新的 build 会发），
+# 但这台机器如实登记为 absent —— 于是：
+#   * 遥测解析不再给这两条话题（插件不会去订死话题）；
+#   * 真机审计把它们记成 absent 而不是 MISSING（不制造假告警）；
+#   * 声明与实测的差集本身成了可审的配置，而不是"没人知道为什么没数据"。
+absent_channels:
+  telemetry.host.process: "厂商当前 system_monitor build 未发布 process_load（只发 system_report）"
+  telemetry.host.storage: "厂商当前 system_monitor build 未发布 storage_capacity（只发 system_report）"
+
+# 该机型需要的厂商容器（部署清单 / 自检提示用；不是"启动器"，我们不起厂商栈）
+vendor_stack:
+  - desktop-desktop_app-1             # 控制器 + 从臂/主臂状态广播
+  - desktop-sdk_server-1              # 厂商 SDK gRPC :50051
+  - desktop-realtime_controller_manager-1   # 模式切换 IDLE/6/13/21
+  - desktop-application-1             # 任务管理器 TaskOperation
+  - desktop-data_bridge-1             # 遥操/接管数据桥 + /databridge/enable_control
+  - desktop-teleoperation-1           # 左右腕相机源（+RTSP 推流）
+  - desktop-head_camera-1             # 前视彩色源（+深度）
+  - desktop-hal-1                     # CAN / 手柄 / 设备
+  - desktop-mediamtx-1                # 相机墙（浏览器 WHEP，可选）
+  - desktop-webui-1                   # 厂商控制台 :80（对照/使用「遥操模式」时需要）
+
+# 执行适配器：M3 起 motion 按此加载 motion/backend/adapters/<adapter>/
+actuator:
+  adapter: vendor_sdk
+  # 接管执行通路。当前由 CEREBELLUM_MOTION_TAKEOVER_ACTUATOR=databridge|bridge 选择，
+  # M3 升级为 profile 字段（两个 profile 的差异点，M4 演练用）。
+  takeover_actuator: databridge
+
+bindings: bindings.yaml

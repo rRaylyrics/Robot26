@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "extensions": [
+    {
+      "kind": "human-input",
+      "id": "operator_sw4",
+      "version": "1.0.0",
+      "channel": "operator_input"
+    }
+  ]
+}

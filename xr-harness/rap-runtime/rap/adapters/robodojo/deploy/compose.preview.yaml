@@ -1,0 +1,8 @@
+# Optional override: docker compose -f rap/adapters/robodojo/deploy/compose.yaml -f rap/adapters/robodojo/deploy/compose.preview.yaml ...
+services:
+  simulator:
+    ports:
+      - "${PREVIEW_BIND_IP:-127.0.0.1}:${PREVIEW_PORT:?Choose an unused preview port}:50057"
+    environment:
+      RAP_RGB_STREAM_BIND: "0.0.0.0:50057"
+      RAP_RGB_STREAM_URL: "${RAP_RGB_STREAM_URL:?Set a client-reachable HTTP base URL}"

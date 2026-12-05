@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "title": "XR-Schnellflug",
+    "description": "Direkter Aufgabenversand mit Off/Low; der ursprüngliche Agent prüft während der Ausführung."
+  },
+  "ui": {
+    "busy": "Wird umgeschaltet…",
+    "unknown": "Schnellflug nicht verfügbar",
+    "loading": "Schnellflug wird geladen…",
+    "off": "Schnellflug aus",
+    "on": "Schnellflug an",
+    "noQueue": "Fast-fly ohne Warteschlangenzugriff",
+    "pending": "Schnellflug verbindet",
+    "readFailed": "Schnellflugstatus konnte nicht gelesen werden",
+    "switchFailed": "Schnellflug konnte nicht geändert werden",
+    "saveFailed": "Schnellflugeinstellungen konnten nicht gespeichert werden",
+    "failed": "Änderung fehlgeschlagen",
+    "aria": "Schnellflug: {state}",
+    "enabled": "an",
+    "disabled": "aus",
+    "masterOff": "Aktiviere zuerst den Schnellflug-Hauptschalter unter Plugins.",
+    "onHint": "Schnellflug ist für diesen Chat aktiviert. Aktuelle Beobachtungen und native Berechtigungen gelten. Bereits angenommene Warteschlangen laufen nach dem Ausschalten weiter.",
+    "offHint": "Schnellflug ist aus; die vollständige Planung ist aktiv. Zum Einschalten klicken.",
+    "reason.disabled": "Schnellflug ist aus",
+    "reason.unconfigured": "Plattformverbindung ist nicht konfiguriert",
+    "reason.queue_unavailable": "Diese Sitzung kann motion.run nicht verwenden. Die normale Planung ist aktiv.",
+    "reason.tools_pending": "Warten auf Plattformwerkzeuge",
+    "reason.loading": "Schnellflug wird geladen"
+  }
+}

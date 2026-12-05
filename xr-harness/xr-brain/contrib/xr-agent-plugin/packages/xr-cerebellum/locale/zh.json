@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "title": "XR具身联调平台",
+    "description": "小脑/具身平台的连接层：地址热切换、连接探测、平台 MCP 工具桥与一键任务入口。",
+    "detail": "README.zh.md"
+  },
+  "ui": {
+    "probe.action": "测试连接",
+    "probe.running": "探测中…",
+    "probe.ok": "可达",
+    "probe.unreachable": "不可达",
+    "probe.mcp": "MCP",
+    "probe.cerebellum": "小脑",
+    "mcp.title": "平台 MCP 工具",
+    "mcp.refresh": "刷新",
+    "mcp.loading": "读取中…",
+    "mcp.empty": "平台未声明任何 MCP 工具。",
+    "mcp.unreachable": "无法读取工具目录",
+    "mcp.robotNote": "这里列出当前服务器声明的工具。每个任务实际可用的工具和操作由任务配置与权限决定。",
+    "conn.title": "实际生效的连接",
+    "conn.cerebellum": "小脑",
+    "conn.control": "控制面",
+    "conn.sameAsCerebellum": "沿用小脑地址",
+    "conn.mcp": "MCP",
+    "conn.mcpOff": "未配置 MCP 地址",
+    "conn.tls": "TLS",
+    "conn.caSet": "CA 证书",
+    "conn.caUnset": "使用 Node 信任库（NODE_EXTRA_CA_CERTS）",
+    "conn.lastProbe": "上次探测",
+    "conn.never": "尚未探测",
+    "conn.unconfigured": "未配置平台地址",
+    "mcp.filter": "按工具名、操作或参数筛选",
+    "mcp.noMatches": "没有匹配的工具。",
+    "mcp.operations": "声明的操作",
+    "mcp.parameters": "输入参数",
+    "mcp.required": "必填",
+    "mcp.example": "一次读取平台状态、任务上下文和相机画面"
+  }
+}

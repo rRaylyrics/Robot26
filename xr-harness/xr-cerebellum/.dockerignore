@@ -1,0 +1,8 @@
+# Host metadata must never become a policy/configuration file in Linux images.
+**/._*
+**/.DS_Store
+**/.git
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+cerebellum/deploy/standard_bag.default.json

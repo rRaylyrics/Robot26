@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xr-cerebellum-robot"
+version = "0.2.0"
+description = "MCP server for robot_toolset gRPC services"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "grpcio>=1.78,<2",
+  "protobuf>=6.31.1,<7",
+  "numpy>=1.24,<3",
+  "Pillow>=9",
+  "PyYAML>=6,<7",
+  "mcp>=1.27,<2",
+  "msgpack>=1.0",
+  "msgpack-numpy>=0.4.8",
+  "websockets>=15",
+]
+
+[project.optional-dependencies]
+kinematics = ["pin==3.9.0", "cmeel-urdfdom>=4,<5", "cmeel-tinyxml2>=10,<11"]
+vla = [
+  "msgpack>=1.0",
+  "msgpack-numpy>=0.4.8",
+  "websockets>=15",
+]
+dev = [
+  "build>=1.2",
+]
+
+[project.scripts]
+robot-toolset-mcp = "cerebellum_robot.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = [
+  "cerebellum_robot*",
+]
+
+[tool.setuptools.package-data]
+"cerebellum_robot.rap_protocol" = ["*.proto", "SOURCE.md"]
+"cerebellum_robot.rap_v3_protocol" = ["*.proto", "SOURCE.md"]

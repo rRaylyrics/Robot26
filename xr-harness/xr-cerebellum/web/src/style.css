@@ -1,0 +1,599 @@
+@import './scrollbars.css';
+
+@import './sidebarSettings.css';
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+:root {
+  --xr-camera-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr);
+  --xr-camera-gap: 10px;
+  --xr-brand-coral: #ff5b5b;
+  --xr-brand-pink: #f154b1;
+  --xr-brand-purple: #6e5fe8;
+  --xr-brand-blue: #4aabff;
+  /* XR visual language: quiet neutrals with one interaction accent. Keep semantic red/amber/green states
+   * separate so a safety state never becomes a decorative accent. */
+  --xr-blue-950: #25242b;
+  --xr-blue-900: #39334e;
+  --xr-blue-700: var(--xr-action-strong);
+  --xr-blue-600: var(--xr-action);
+  --xr-blue-500: #aaa0df;
+  --xr-blue-100: var(--xr-selected-bg);
+  --xr-blue-050: var(--xr-selected-bg);
+  --xr-pink-700: #a93b7d;
+  --xr-pink-600: #c34091;
+  --xr-pink-500: #f154b1;
+  --xr-pink-100: #fdeaf3;
+  --xr-pink-050: #fff7fb;
+  --xr-ink: #302f36;
+  --xr-text: #39383f;
+  --xr-muted: #6e6a76;
+  --xr-caption: #736f7b;
+  --xr-bg: #f7f7f8;
+  --xr-surface: #ffffff;
+  --xr-surface-soft: #fafafa;
+  --xr-line: #e8e7eb;
+  /* --xr-line-strong 唯一取值见下方「线」分组（#d7dde7）——这里原先还有一份
+   * #d4ddec 被静默覆盖，删掉以免读 token 表时误判。 */
+  --xr-shadow-card: 0 1px 3px #20202a05;
+  --xr-shadow-float: 0 16px 48px #20202a1c;
+  /* 圆角档位：xs=行内小徽标/内联代码；sm=控件/输入框/小按钮；
+   * md=卡片/面板；lg=弹窗；pill=胶囊标签。 */
+  --xr-radius-xs: 4px;
+  --xr-radius-sm: 7px;
+  --xr-radius-md: 8px;
+  --xr-radius-lg: 12px;
+  --xr-radius-pill: 999px;
+  /* 字号档位：micro=最小元信息/徽标；caption=辅助说明、表格单位；
+   * body=正文与表单值；title=小节标题、页签名；heading=面板大标题；
+   * display=大号读数。 */
+  --xr-fs-micro: 10px;
+  --xr-fs-caption: 11px;
+  --xr-fs-body: 12px;
+  --xr-fs-title: 13px;
+  --xr-fs-heading: 15px;
+  --xr-fs-display: 18px;
+  /* ── 文字 ── */
+  --xr-text-2: #6b6873; /* 次级文字 */
+  --xr-text-3: #736f7b; /* 弱化文字/占位 */
+  --xr-text-soft: #55535d; /* 正文次要（--xr-text-2 的变体） */
+  --xr-text-strong: #302f36; /* 强正文 */
+  --xr-text-2b: #55535d; /* 中等正文（比 --xr-text-2 重、比 --xr-text-strong 轻） */
+  --xr-text-placeholder: #736f7b; /* 占位符 */
+  /* ── 线 ── */
+  --xr-line-soft: #e8e7eb; /* 分隔线 */
+  --xr-line-control: #d3d1d9; /* 控件描边 */
+  --xr-line-strong: #dddce2; /* 强分隔线（与组件内原先写死的 #d7dde7 对齐） */
+  /* ── 面 ── */
+  --xr-surface-2: #f7f7f8; /* 浅底 */
+  --xr-surface-3: #efedf2; /* 浅底 2 */
+  /* ── 语义状态 ── */
+  --xr-action: #6453d7; /* 主操作 */
+  --xr-action-strong: #5141ba; /* 主操作悬停 */
+  --xr-danger: #b4232a; /* 危险文字 */
+  --xr-danger-strong: #dc2626; /* 危险实心 */
+  --xr-danger-surface: #fff1f2; /* 危险浅底 */
+  --xr-danger-line: #f2b8bc; /* 危险描边 */
+  --xr-warn: #b45309; /* 警告文字 */
+  --xr-ok: #16a34a; /* 成功 */
+  --xr-ok-strong: #15803d; /* 成功（实心/强调）；原 #16803a 与 #15803d 两种色差在此收敛为 #15803d */
+  --xr-accent-teal: #0f766e; /* 强调青（标注） */
+  /* 图标用的「实体感」阴影（白底图标按钮在视频画面上也要立得住）：
+   * 一层贴边 + 两层扩散，自上而下打光——不是均匀发光的模糊圈。 */
+  --xr-shadow-chip: 0 0 0 1px rgba(21, 37, 75, 0.07), 0 1px 2px rgba(21, 37, 75, 0.1),
+    0 4px 10px rgba(21, 37, 75, 0.09);
+  --xr-shadow-chip-hover: 0 0 0 1px rgba(21, 37, 75, 0.1), 0 2px 4px rgba(21, 37, 75, 0.12),
+    0 8px 18px rgba(21, 37, 75, 0.12);
+  /* 动效：进（元素出现）与出（元素消失/切换）分开用，转场统一 standard。 */
+  --xr-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --xr-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --xr-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --xr-font-ui: -apple-system, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI',
+    Roboto, sans-serif;
+  --xr-font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+}
+
+body {
+  background: var(--xr-bg);
+  color: var(--xr-text);
+  font-family: var(--xr-font-ui);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: var(--xr-selected-bg);
+  color: var(--xr-ink);
+}
+
+/* -------------------------------------------------------------------------
+ * XR shell skin
+ * -------------------------------------------------------------------------
+ * The feature components intentionally keep their local styles (they are
+ * useful in isolation and in tests). This final skin establishes one shared
+ * surface rhythm across those components without changing their behavior.
+ */
+
+body,
+button,
+input,
+select,
+textarea {
+  accent-color: var(--xr-blue-600);
+}
+
+button,
+input,
+select,
+textarea {
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    color 140ms ease;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgba(47, 107, 255, 0.42);
+  outline-offset: 2px;
+}
+
+.xr-shell {
+  background: var(--xr-bg);
+  color: var(--xr-text);
+}
+
+.xr-shell .main {
+  background: var(--xr-bg);
+}
+
+.xr-shell .left {
+  background: var(--xr-surface-2);
+  border-right-color: var(--xr-line-strong) !important;
+}
+
+.xr-shell .right {
+  background: var(--xr-surface);
+  border-left: 1px solid var(--xr-line-soft);
+}
+
+/* Shared card geometry. */
+.xr-shell .card,
+.xr-shell .stepcard,
+.xr-shell .card-head,
+.xr-shell .scheme-panel,
+.xr-shell .table-wrap,
+.xr-shell .sum-card,
+.xr-shell .sum-row,
+.xr-shell .list,
+.xr-shell .lane,
+.xr-shell .hierarchy,
+.xr-shell .assist,
+.xr-shell .task-card-visual,
+.xr-shell .thread-card,
+.xr-shell .watcher-common-options,
+.xr-shell .watcher-core-options {
+  border-color: var(--xr-line) !important;
+  border-radius: var(--xr-radius-md) !important;
+  background: var(--xr-surface) !important;
+  box-shadow: var(--xr-shadow-card) !important;
+}
+
+.xr-shell .stepcard.locked,
+.xr-shell .watcher-common-options,
+.xr-shell .watcher-core-options,
+.xr-shell .list,
+.xr-shell .sum-row {
+  background: var(--xr-surface-soft) !important;
+}
+
+.xr-shell .sec-title {
+  color: var(--xr-ink) !important;
+  letter-spacing: 0;
+}
+
+.xr-shell .sec-title::after {
+  background: var(--xr-line) !important;
+}
+
+/* Top bar: quiet DSH chrome with a small XR gradient signal. */
+.xr-shell .bar {
+  position: relative;
+  z-index: 4;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 8px 16px;
+  border-bottom-color: var(--xr-line) !important;
+  background: color-mix(in srgb, var(--xr-surface) 96%, transparent) !important;
+  box-shadow: 0 1px 0 rgba(28, 55, 111, 0.03), 0 5px 18px rgba(28, 55, 111, 0.035);
+}
+
+.xr-shell .bar::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--xr-blue-600), var(--xr-pink-500));
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.xr-shell .brand .title {
+  color: var(--xr-ink);
+  letter-spacing: 0.01em;
+}
+
+.xr-shell .reach,
+.xr-shell .tabs {
+  gap: 1px;
+}
+
+.xr-shell .tab {
+  position: relative;
+  border-radius: 7px 7px 0 0;
+  color: var(--xr-muted) !important;
+}
+
+.xr-shell .tab:hover {
+  color: var(--xr-ink) !important;
+  background: var(--xr-blue-050);
+}
+
+.xr-shell .tab.active {
+  color: var(--xr-blue-700) !important;
+  border-bottom-color: transparent !important;
+  background: var(--xr-surface-2);
+}
+
+.xr-shell .tab.active::after {
+  height: 2px;
+  background: var(--xr-action) !important;
+}
+
+/* Mode switch and primary actions. */
+.xr-shell .mode-seg {
+  border-color: var(--xr-line-strong) !important;
+  border-radius: var(--xr-radius-md) !important;
+  background: var(--xr-surface);
+  box-shadow: 0 1px 2px rgba(21, 37, 75, 0.04);
+}
+
+.xr-shell .mode-seg button {
+  background: transparent !important;
+  color: var(--xr-muted) !important;
+}
+
+.xr-shell .mode-seg button.on {
+  background: var(--xr-blue-050) !important;
+  color: var(--xr-blue-700) !important;
+  box-shadow: inset 0 -2px 0 var(--xr-blue-600);
+}
+
+.xr-shell .run-btn,
+.xr-shell button.primary,
+.xr-shell .capture,
+.xr-shell .save-btn,
+.xr-shell .generate,
+.xr-shell .launch-btn {
+  border-color: var(--xr-blue-600) !important;
+  background: var(--xr-action-fill) !important;
+  color: #fff !important;
+  box-shadow: none;
+}
+
+.xr-shell .current-task .run-btn.terminate {
+  border-color: var(--xr-danger-line) !important;
+  background: var(--xr-danger-surface) !important;
+  color: var(--xr-danger) !important;
+  box-shadow: none !important;
+}
+
+.xr-shell .current-task .run-btn.terminate:hover:not(:disabled) {
+  background: var(--xr-danger-hover) !important;
+}
+
+.xr-shell .run-btn:hover:not(:disabled),
+.xr-shell button.primary:hover:not(:disabled),
+.xr-shell .capture:hover:not(:disabled),
+.xr-shell .save-btn:hover:not(:disabled),
+.xr-shell .generate:hover:not(:disabled),
+.xr-shell .launch-btn:hover:not(:disabled) {
+  background: var(--xr-action-fill-hover) !important;
+}
+
+.xr-shell .task-card-visual .purpose.debug {
+  background: var(--xr-pink-fill) !important;
+  border-color: var(--xr-pink-fill) !important;
+}
+
+.xr-shell .assist {
+  border-color: var(--xr-line) !important;
+  background: var(--xr-surface-soft) !important;
+}
+
+.xr-shell .assist-head,
+.xr-shell .assist-title,
+.xr-shell .spark {
+  color: var(--xr-text-soft) !important;
+}
+
+.xr-shell .apply {
+  background: var(--xr-action-fill) !important;
+  color: #fff !important;
+}
+
+:is(.xr-shell, .platform-dialog) .secondary,
+.xr-shell .ghost,
+.xr-shell .ghost-btn,
+.xr-shell .clear-grounding {
+  border-color: var(--xr-line-strong) !important;
+  color: var(--xr-text) !important;
+  background: var(--xr-surface) !important;
+}
+
+:is(.xr-shell, .platform-dialog) .secondary:hover:not(:disabled),
+.xr-shell .ghost:hover:not(:disabled),
+.xr-shell .ghost-btn:hover:not(:disabled),
+.xr-shell .clear-grounding:hover:not(:disabled) {
+  background: var(--xr-hover-bg) !important;
+}
+
+
+
+/* Run graph: blue spine, rose AI/agent signal, restrained state colors. */
+.xr-shell .hierarchy {
+  border-color: var(--xr-info-line) !important;
+  background: var(--xr-surface-soft) !important;
+}
+
+.xr-shell .hierarchy .eyebrow {
+  color: var(--xr-blue-600) !important;
+}
+
+.xr-shell .hierarchy .rail {
+  background: var(--xr-line-strong) !important;
+}
+
+.xr-shell .hierarchy-item:hover {
+  background: var(--xr-surface-3) !important;
+}
+
+.xr-shell .hierarchy-item .step-index {
+  border-color: var(--xr-info-line) !important;
+  background: var(--xr-blue-050) !important;
+  color: var(--xr-blue-700) !important;
+}
+
+.xr-shell .hierarchy-item.ready .step-index,
+.xr-shell .hierarchy-item.ready .step-state {
+  border-color: var(--xr-info-line) !important;
+  background: var(--xr-surface-soft) !important;
+  color: var(--xr-blue-700) !important;
+}
+
+.xr-shell .hierarchy-item.attention .step-index,
+.xr-shell .hierarchy-item.attention .step-state {
+  border-color: var(--xr-pink-100) !important;
+  background: var(--xr-pink-050) !important;
+  color: var(--xr-text-soft) !important;
+}
+
+.xr-shell .hierarchy-head strong,
+.xr-shell .step-top b {
+  color: var(--xr-ink) !important;
+}
+
+/* Camera / watcher surfaces. */
+.xr-shell .tile {
+  border-color: var(--xr-line-strong) !important;
+  border-radius: var(--xr-radius-md) !important;
+  background: var(--xr-surface) !important;
+  box-shadow: none;
+}
+
+.xr-shell .grounding-chip,
+.xr-shell .fps-chip:not(.idle) {
+  border-color: var(--xr-info-line) !important;
+  background: var(--xr-blue-050) !important;
+  color: var(--xr-blue-700) !important;
+}
+
+.xr-shell .brain-lamp.running {
+  color: var(--xr-text-soft) !important;
+  background: var(--xr-pink-100) !important;
+}
+
+/* Right-side embedded rail. The iframe owns its interior; this keeps the
+ * host chrome visually continuous with the XR theme without assuming which
+ * web application is loaded. */
+.xr-shell .brain-panel {
+  border-left-color: var(--xr-line-strong) !important;
+  background: var(--xr-surface) !important;
+}
+
+.xr-shell .brain-head {
+  min-height: 38px;
+  border-bottom-color: var(--xr-line) !important;
+  background: var(--xr-surface) !important;
+}
+
+.xr-shell .head-title {
+  color: var(--xr-ink) !important;
+}
+
+.xr-shell .fold-btn,
+.xr-shell .icon-btn,
+.xr-shell .session-btn,
+.xr-shell .status-label {
+  color: var(--xr-text-soft) !important;
+}
+
+.xr-shell .icon-btn:hover:not(:disabled),
+.xr-shell .session-btn:hover:not(:disabled),
+.xr-shell .fold-btn:hover {
+  background: var(--xr-hover-bg) !important;
+}
+
+/* Mail/task history use the same restrained rose-blue card accents. */
+.xr-shell .thread-card.info,
+.xr-shell .chip.group-open,
+.xr-shell .chip.mode.joint {
+  border-color: var(--xr-info-line) !important;
+  background: var(--xr-blue-050) !important;
+}
+
+.xr-shell .thread-card.ok,
+.xr-shell .chip.ok {
+  border-color: var(--xr-info-line) !important;
+}
+
+.xr-shell .thread-card.err,
+.xr-shell .chip.err {
+  border-color: var(--xr-pink-100) !important;
+}
+
+
+
+.xr-shell .task-card-visual .status,
+.xr-shell .task-card-visual .badge {
+  border-color: var(--xr-info-line) !important;
+  background: var(--xr-blue-050) !important;
+  color: var(--xr-blue-700) !important;
+}
+
+/* Teleported dialogs sit outside .xr-shell. */
+.dialog-mask,
+.backdrop,
+.jz-overlay {
+  background: var(--xr-dialog-backdrop) !important;
+}
+
+.dialog-card,
+.jz-modal,
+.dialog {
+  border-color: var(--xr-line-strong) !important;
+  border-radius: var(--xr-radius-lg) !important;
+  background: var(--xr-surface) !important;
+  box-shadow: var(--xr-shadow-float) !important;
+}
+
+@media (max-width: 1320px) {
+  .xr-shell .bar {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .xr-shell .brand {
+    flex-basis: min(100%, 420px);
+  }
+
+  .xr-shell .header-tools {
+    order: 4;
+    flex: 1 1 100%;
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+
+  .xr-shell .tabs {
+    flex: 1 1 auto;
+    justify-content: flex-start;
+  }
+
+  /* 安全操作永远保留完整宽度，窄屏时仍紧跟导航并保持可见。 */
+  .xr-shell .header-safety-actions {
+    flex: 0 0 auto;
+    justify-content: flex-end;
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Motion
+ * -------------------------------------------------------------------------
+ * 三条纪律：
+ *  1) 颜色/边框的过渡只在交互上（已有的 button/input 过渡），布局动效一律
+ *     transform/opacity——不打断数据驱动的重绘；
+ *  2) 「进场」用 --xr-ease-out（快起慢收），「离场」用 --xr-ease-in；
+ *  3) prefers-reduced-motion 一刀切——操作员里有人对闪动敏感，状态靠底色
+ *     照样读得出来，动效只是增强。
+ */
+@keyframes xr-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes xr-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 页签切换：面板内容自上而下轻落。keyframes 而非 transition——面板是
+ * v-show 常驻挂载，没有进出场钩子可用；重播靠下方 class 切换（displays
+ * 变化时浏览器会重跑动画）。 */
+.tabpane > * {
+  animation: xr-rise-in 220ms var(--xr-ease-out) both;
+}
+
+/* 弹出层（延迟详情 / 原因弹窗 / 卡片选择器）：淡入 + 起浮。 */
+.latency-popover,
+.dialog-mask .dialog-card,
+.dialog-card,
+.jz-modal {
+  animation: xr-rise-in 180ms var(--xr-ease-out) both;
+}
+
+/* 顶栏的实时读数（RTT / 流量）是数字：等宽字形，跳动时不抖宽度。 */
+.xr-shell .reach,
+.xr-shell .rec-clock,
+.xr-shell .fps-chip,
+.xr-shell .flow-chip {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabpane > *,
+  .latency-popover,
+  .dialog-card,
+  .jz-modal {
+    animation: none;
+  }
+  .xr-shell .brain-lamp.running::before,
+  .xr-shell .rec-timer.recording .rec-dot,
+  .xr-shell .flow-chip.pulse .flow-dot {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+  }
+}

@@ -1,0 +1,53 @@
+# machine_profiles/desktop/bindings.yaml
+#
+# 这一台机器（厂商桌面栈）的「规范通道 → 厂商接口」绑定表。
+# 本文件由 system0_registry.yaml 机械抽取（M1 第一片，2026-09-17）：
+#   - 规范（通道名/方向/schema/速率/唯一写者）仍在 ../system0_registry.yaml；
+#   - 本文件只回答"这台机器这个通道走哪个厂商 topic/service"；
+#   - 迁移期 registry 里仍保留内联 binding 作回退（见 docs/BINDINGS_MIGRATION.md D2）。
+#
+# 纪律：厂商字面量只允许出现在 machine_profiles/ 与 bindings/（迁移期由 deploy/gate.sh 守门，2026-10-08 拆除，此后靠 review）。
+schema_version: 1
+machine: desktop
+system0_profile: dual-arm-master-slave
+channels:
+  camera.left.rgb: {owner: vendor, topic: /camera1/usb_cam1/image_raw/image_compressed, type: sensor_msgs/msg/CompressedImage}
+  camera.right.rgb: {owner: vendor, topic: /camera3/usb_cam3/image_raw/image_compressed, type: sensor_msgs/msg/CompressedImage}
+  camera.face.rgb: {owner: vendor, topic: /camera_head_front/color/image_raw/compressed, type: sensor_msgs/msg/CompressedImage}
+  camera.face.depth: {owner: vendor, topic: /camera_head_front/depth/image_raw/compressedDepth, type: sensor_msgs/msg/CompressedImage}
+  arm.left.pose: {owner: vendor, topic: /left_arm/end_pose, type: geometry_msgs/msg/PoseStamped}
+  arm.right.pose: {owner: vendor, topic: /right_arm/end_pose, type: geometry_msgs/msg/PoseStamped}
+  arm.left.joints: {owner: vendor, topic: /left_arm/joint_states, type: sensor_msgs/msg/JointState}
+  arm.right.joints: {owner: vendor, topic: /right_arm/joint_states, type: sensor_msgs/msg/JointState}
+  arm.left.wrench: {owner: vendor, topic: /left_arm/wrench_ext_local, type: geometry_msgs/msg/WrenchStamped}
+  arm.right.wrench: {owner: vendor, topic: /right_arm/wrench_ext_local, type: geometry_msgs/msg/WrenchStamped}
+  gripper.left.opening: {owner: vendor, topic: /left_gripper/joint_states, type: sensor_msgs/msg/JointState}
+  gripper.right.opening: {owner: vendor, topic: /right_gripper/joint_states, type: sensor_msgs/msg/JointState}
+  master_arm.left.pose: {owner: vendor, topic: /master_left_arm/end_pose, type: geometry_msgs/msg/PoseStamped}
+  master_arm.right.pose: {owner: vendor, topic: /master_right_arm/end_pose, type: geometry_msgs/msg/PoseStamped}
+  master_gripper.left.trigger: {owner: vendor, topic: /master_left_gripper/joint_states, type: sensor_msgs/msg/JointState}
+  master_gripper.right.trigger: {owner: vendor, topic: /master_right_gripper/joint_states, type: sensor_msgs/msg/JointState}
+  input.joystick.left: {owner: vendor, topic: /left_joystick/input, type: x2robot_msgs/msg/Joystick}
+  input.joystick.right: {owner: vendor, topic: /right_joystick/input, type: x2robot_msgs/msg/Joystick}
+  arm.left.pose_cmd: {owner: vendor, topic: /left_arm_cartesian_controller/pose_cmd, type: geometry_msgs/msg/PoseStamped}
+  arm.right.pose_cmd: {owner: vendor, topic: /right_arm_cartesian_controller/pose_cmd, type: geometry_msgs/msg/PoseStamped}
+  gripper.left.cmd: {owner: vendor, topic: /left_gripper_controller/commands, type: std_msgs/msg/Float64MultiArray}
+  gripper.right.cmd: {owner: vendor, topic: /right_gripper_controller/commands, type: std_msgs/msg/Float64MultiArray}
+  master_arm.left.pose_cmd: {owner: vendor, topic: /master_left_arm_cartesian_controller/pose_cmd}
+  telemetry.host: {owner: vendor, topic: /system_monitor/system_report}
+  diagnostic.system: {owner: vendor, topic: /diagnostics}
+  network.rate: {owner: vendor, topic: /network_manager/net_rate}
+  log.bundle: {owner: vendor, tool: robot_log (log_base_path/pack_file_save_path)}
+  task.vendor: {owner: vendor, service: /application/request/task_operation}
+  task.current_info: {owner: vendor, service: /application/request/get_current_task_info}
+  teleop.databridge_control: {owner: vendor, service: /databridge/enable_control}
+  teleop.session: {owner: vendor, service: Teleoperation}
+  calibration.gripper_zero: {owner: vendor, service: /gripper_auto_zero/start}
+  record.bag:
+    owner: vendor
+    service_prefix: /bag_recorder
+    services: {act: recorder_act, upload: recorder_upload, upload_batch: upload_bags_batch, inventory: recorder_bag_inventory, check: recorder_bag_check, delete: recorder_bag_delete}
+    status_topic: /recorder/bag_record_status
+
+# 接口未到：先占位（status: planned + binding: null），到位只改一行
+planned: [power.voltage, thermal.motor, base.odom, estop.state]

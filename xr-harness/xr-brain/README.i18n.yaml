@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write README.md
+/xr-brain:
+  en: 9542cfbc34ea3d5c
+  zh: 00341f1254a6f6b7
+/xr-brain/architecture:
+  en: d109b2c320221ae9
+  zh: f75421a00871f72b
+/xr-brain/core-responsibilities:
+  en: a0a2fa50ab92bbd0
+  zh: 8156a288b42b6913
+/xr-brain/install-and-configure:
+  en: 918debc50743847e
+  zh: 8eedefc473365e5d
+/xr-brain/install-and-configure/run-from-source:
+  en: 9ff68c649f187b8a
+  zh: c79ac1d0fdc9a3a1
+/xr-brain/develop-xr-brain:
+  en: ae87831d06477d03
+  zh: cea09ea3ed70a9a9
+/xr-brain/upstream-and-third-party-licenses:
+  en: 74a4eaa50f28d0af
+  zh: 427dca17b123753a

@@ -1,0 +1,27 @@
+[Unit]
+Description=XR Harness host watchdog (1Hz host telemetry + incident forensics)
+Documentation=file:///opt/xr-harness/host_watchdog/README.md
+After=local-fs.target
+ConditionPathIsDirectory=/var/log
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/xr-harness/host_watchdog/xr-harness-watchdog.py --root /var/log/xr-harness/watchdog --incident-dir /var/log/xr-harness/incident --interval 1.0 --retention-days 7
+Restart=always
+RestartSec=5
+# 取证设施要尽量活到最后：低优先级、可被 OOM 先杀也没关系（重启即回来），
+# 但绝不抢占控制面。Nice 10 / idle IO 与厂商 log exporter 同档。
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/log/xr-harness
+# 只读 /proc /sys 全量；不申请任何 capability。
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

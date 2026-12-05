@@ -1,0 +1,17 @@
+node_modules/
+/reference/
+
+# AI 会话产物 / 一次性部署临时物 / 稳定化备份，不入库
+.codex/
+ssh-deploy-tmp/
+stabilization-backups/
+toolbox
+__pycache__/
+
+# Machine configuration, credentials, build environments and deployment evidence
+var/
+.env
+.venv/
+*.pyc
+
+.DS_Store

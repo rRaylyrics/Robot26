@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "id": "shadow-watchers",
+  "slot": "sysmon.after-header",
+  "version": "0.1.0",
+  "protocol": "panel-manifest-v1",
+  "enabled": true
+}

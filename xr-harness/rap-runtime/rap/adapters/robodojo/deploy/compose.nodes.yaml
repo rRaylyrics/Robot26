@@ -1,0 +1,6 @@
+services:
+  simulator:
+    environment:
+      RAP_NODE_HTTP_BIND: 0.0.0.0:50058
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${NODE_HTTP_PORT:?Choose an unused node HTTP port}:50058"

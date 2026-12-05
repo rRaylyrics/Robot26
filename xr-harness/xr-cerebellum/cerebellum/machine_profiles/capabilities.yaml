@@ -1,0 +1,401 @@
+# machine_profiles/capabilities.yaml —— XR Harness 能力规范（Capability Spec v2）
+#
+# 这是**能力菜单 + 接口契约**：新机器接进来的第一步是"声明我有哪些能力"（profile.yaml），
+# 第二步是"按本文件声明的契约把我这台的通道接上"（bindings.yaml）。
+#
+# 命名与结构参照（不自造语言）：
+#   - W3C WoT Thing Description 的 Interaction Affordances：
+#     properties（可读状态）/ actions（可调用命令）/ events（事件）→ 本文件 provides / requires / actions / events；
+#   - Matter / Zigbee cluster 与 SmartThings capability：
+#     capability = 一组带类型/单位/范围的 attribute + command → 本文件 type / data / unit / range / rate_hz；
+#   - AsyncAPI / JSON Schema / ROS 2 .msg：
+#     消息载荷与 wire 类型（geometry_msgs/msg/PoseStamped 等）→ 本文件 type 引用
+#     system0_registry.yaml 的 kind/schema，wire 类型见 bindings.yaml 的 binding.type；
+#   - OPC UA Companion Spec / VDA 5050 的"状态+错误码"口径 → 本文件 actions.semantics / actions.errors。
+#
+# 三方职责（唯一事实源，禁止互相复制）：
+#   1. ../system0_registry.yaml —— **通道规范**：方向/schema/速率/writer/consumers（机器事实）；
+#   2. 本文件 —— **能力契约**：能力由哪些通道构成、每条通道在能力里扮演什么角色、
+#      载荷字段/单位/范围/语义（桥接实现与人读的契约）；
+#   3. machine_profiles/<id>/ —— **某台机器的声明与绑定**（profile.yaml 声明能力，bindings.yaml 接通道）。
+#
+# 纪律（由 bindings/registry.py 校验；曾由 deploy/gate.sh 守门，2026-10-08 拆除）：
+#   * name 必须等于键名；version/summary/description 必填；
+#   * 每条 provides/requires/actions 的 channel 必须在规范里登记，且 type 必须等于规范的 kind；
+#   * provides = 厂商→XR Harness（我们读，规范 direction: in）；requires = XR Harness→厂商（我们写，direction: out）；
+#   * rate_hz（若填）= 能力要求的**最低**速率，必须 ≤ 规范里的通道速率（不许要求超过硬件能给）；
+#   * status: planned 的能力规范里已占位、实现未到 —— profile 声明它会直接报错。
+schema_version: 2
+
+capabilities:
+  # ────────────────────────────────────────────────────────────────────────
+  arm.motion:
+    name: arm.motion
+    version: 1
+    summary: 双臂运动（末端位姿 / 关节 / 腕部力）状态回读与指令下发
+    description: |
+      XR Harness 的运动环（模型 chunk）、接管桥与回放都通过本能力与执行臂交互：
+      读从臂末端位姿/关节/腕部六维力，写末端位姿指令。控制器模式切换、回零、
+      急停与关节限位属于机型执行层的安全面（见 profile.yaml 的 actuator 段），
+      不在本能力的通道契约内。
+    provides:
+      - channel: arm.left.pose
+        title: 左从臂末端位姿
+        type: pose
+        data: {fields: [x, y, z, qx, qy, qz, qw], dtype: float64, unit: "m + 四元数(xyzw)"}
+        rate_hz: 200
+        notes: 状态年龄 > 2000ms 视为链路死（platform/system0.py 状态新鲜度闸）
+      - channel: arm.right.pose
+        title: 右从臂末端位姿
+        type: pose
+        data: {fields: [x, y, z, qx, qy, qz, qw], dtype: float64, unit: "m + 四元数(xyzw)"}
+        rate_hz: 200
+      - channel: arm.left.joints
+        title: 左从臂关节
+        type: joints
+        data: {fields: [pos, vel, cur], dtype: float64, unit: "rad / rad·s⁻¹ / A", effort_semantics: 关节电流}
+        rate_hz: 200
+      - channel: arm.right.joints
+        title: 右从臂关节
+        type: joints
+        data: {fields: [pos, vel, cur], dtype: float64, unit: "rad / rad·s⁻¹ / A", effort_semantics: 关节电流}
+        rate_hz: 200
+      - channel: arm.left.wrench
+        title: 左从臂腕部六维力（局部系）
+        type: wrench
+        data: {fields: [fx, fy, fz, tx, ty, tz], dtype: float64, unit: "N / N·m"}
+        rate_hz: 200
+      - channel: arm.right.wrench
+        title: 右从臂腕部六维力（局部系）
+        type: wrench
+        data: {fields: [fx, fy, fz, tx, ty, tz], dtype: float64, unit: "N / N·m"}
+        rate_hz: 200
+    requires:
+      - channel: arm.left.pose_cmd
+        title: 左从臂末端位姿指令
+        type: pose_cmd
+        data: {fields: [x, y, z, qx, qy, qz, qw], dtype: float64, unit: "m + 四元数(xyzw)"}
+        rate_hz: 160
+        notes: 逐拍直通；队列只留最新一帧（深队列会被控制器消费成滞后）
+      - channel: arm.right.pose_cmd
+        title: 右从臂末端位姿指令
+        type: pose_cmd
+        data: {fields: [x, y, z, qx, qy, qz, qw], dtype: float64, unit: "m + 四元数(xyzw)"}
+        rate_hz: 160
+        notes: 逐拍直通；队列只留最新一帧
+    constraints:
+      - 唯一写者：同一时刻只允许一个 writer（模型环 / 接管桥 / 回放，靠执行权账本切换）
+      - 指令与状态必须同域（笛卡尔），跨域换算会引入跟踪饱和
+    probe: slave_arms
+    status: available
+
+  # ────────────────────────────────────────────────────────────────────────
+  gripper.motion:
+    name: gripper.motion
+    version: 1
+    summary: 夹爪开合（指令下发 + 开度反馈）
+    description: |
+      夹爪的位置指令与开度回读。开度量纲沿用厂商 G 夹爪的 [0, 1.53]
+      （0=闭合、1.53=全开）；方向语义由 System0 的 gripper_reverse 开关决定
+      （接管/纯遥操路径生效；厂商 databridge 原始直通路径不生效，见 RUN_API）。
+    provides:
+      - channel: gripper.left.opening
+        title: 左夹爪开度
+        type: gripper_opening
+        data: {dtype: float64, range: [0.0, 1.53], unit: "归一化开度（0=闭合）"}
+        rate_hz: 400
+      - channel: gripper.right.opening
+        title: 右夹爪开度
+        type: gripper_opening
+        data: {dtype: float64, range: [0.0, 1.53], unit: "归一化开度（0=闭合）"}
+        rate_hz: 400
+    requires:
+      - channel: gripper.left.cmd
+        title: 左夹爪位置指令
+        type: gripper_cmd
+        data: {dtype: float64, range: [0.0, 1.53], unit: "归一化开度（0=闭合）"}
+        rate_hz: 16
+        notes: 低速率指令；软离合期间保持接管前开度不变
+      - channel: gripper.right.cmd
+        title: 右夹爪位置指令
+        type: gripper_cmd
+        data: {dtype: float64, range: [0.0, 1.53], unit: "归一化开度（0=闭合）"}
+        rate_hz: 16
+    probe: slave_arms
+    status: available
+
+  # ────────────────────────────────────────────────────────────────────────
+  teleop.master_arm:
+    name: teleop.master_arm
+    version: 1
+    summary: 主臂人工遥操 / 模型运行中的接管（主臂位姿 + 扳机 + 主臂镜像 + 遥操会话）
+    description: |
+      操作员用主臂接管机器人的整条契约：主臂末端位姿与夹爪扳机是输入，
+      主臂镜像位姿是我们在"对齐/跟随"阶段写回主臂的指令，遥操会话是启停开关。
+      接管相位机、软离合与执行通路选择属于 XR Harness 侧编排（L3），不在本能力内；
+      本能力只保证"厂商能把主臂数据给我们、能接受我们写回主臂"。
+    provides:
+      - channel: master_arm.left.pose
+        title: 左主臂末端位姿
+        type: pose
+        data: {fields: [x, y, z, qx, qy, qz, qw], dtype: float64, unit: "m + 四元数(xyzw)"}
+        rate_hz: 100
+        notes: 实测约 100Hz；桥的看门狗窗口按实测周期自适应，不要写死 200Hz
+      - channel: master_arm.right.pose
+        title: 右主臂末端位姿
+        type: pose
+        data: {fields: [x, y, z, qx, qy, qz, qw], dtype: float64, unit: "m + 四元数(xyzw)"}
+        rate_hz: 100
+      - channel: master_gripper.left.trigger
+        title: 左主臂夹爪扳机
+        type: trigger_value
+        data: {dtype: float64, range: [0.0, 1.53], semantics: "1.53=松开, 0=扣下"}
+        notes: 订阅必须只留最新一帧（积压旧样本＝"快速扣扳机不跟手"的直接来源）
+      - channel: master_gripper.right.trigger
+        title: 右主臂夹爪扳机
+        type: trigger_value
+        data: {dtype: float64, range: [0.0, 1.53], semantics: "1.53=松开, 0=扣下"}
+    requires:
+      - channel: master_arm.left.pose_cmd
+        title: 左主臂镜像位姿指令（对齐/跟随阶段写回主臂）
+        type: pose_cmd
+        data: {fields: [x, y, z, qx, qy, qz, qw], dtype: float64, unit: "m + 四元数(xyzw)"}
+        rate_hz: 50
+        notes: 仅在主从跟随/回放跟随窗口内写；停写前必须有 hold，防主臂失保持回落
+    actions:
+      - channel: teleop.session
+        title: 遥操会话启停/查询
+        type: teleop_session
+        call: {transport: ros2_service}
+        request: {operation: "1=START / 2=STOP / 3=QUERY", tele_mode: int, teleoperator_type: int, takeover: bool}
+        response: {ok: bool, task_type: int, task_status: int, error: str}
+        semantics: START 幂等；被拒要带 error_code（厂商任务管理器在位时不静默）
+    probe: teleop_link
+    status: available
+
+  # ────────────────────────────────────────────────────────────────────────
+  task.manager:
+    name: task.manager
+    version: 1
+    summary: 厂商任务管理器（遥操/数采/回零/接管任务的 START/STOP/QUERY）
+    description: |
+      XR Harness 只能通过厂商任务管理器申请"独占机器"的任务（SDK 会话、遥操任务、
+      回零、接管），不能绕过去直接写运动指令——绕开会被模式切换/急停链路视为异常。
+      抓夹零点校准（独立维护操作，平台设置页按钮触发）与任务操作同属
+      "要调用的厂商服务"，一并登记在本能力。
+    actions:
+      - channel: task.vendor
+        title: 任务操作
+        type: vendor_task
+        call: {transport: ros2_service}
+        request: {operation_type: "1=START / 2=STOP", task_type: int, tele_operation_task_request: object, need_homing: bool}
+        response: {res: bool, error_code: int}
+        semantics: 幂等；SDK 心跳会话在位时新任务会被拒，需先释放（settle 窗口重试）
+        errors: [error_code≠0 = 被拒（带原因）]
+      - channel: calibration.gripper_zero
+        title: 夹爪零点校准
+        type: vendor_calibration
+        call: {transport: ros2_service}
+        request: {}
+        response: {success: bool, message: str}
+        semantics: 幂等（std_srvs/Trigger）；维护时由 motion 调一次，成败如实带 message 回报
+    constraints:
+      - 同一时刻只允许一个任务持有执行权（厂商侧仲裁）
+    probe: sdk_gateway
+    status: available
+
+  # ────────────────────────────────────────────────────────────────────────
+  input.joystick:
+    name: input.joystick
+    version: 1
+    summary: 手柄输入（按键 / 摇杆），支撑实体键接管、判定打点与回放轴
+    description: |
+      左右手柄的按键与摇杆原始输入。键位语义（哪个键=接管/完成/错误/回放轴）
+      由 XR Harness 侧 platform/domains/input_buttons.py 决定，不在本能力内；
+      平台与接管都依赖 0.1s 防抖 + 上升沿（入口去抖，双侧重复计数是历史事故）。
+    provides:
+      - channel: input.joystick.left
+        title: 左手柄状态
+        type: joystick
+        data: {fields: [joy_button, sw1, sw2, sw3, sw4, joystick_x], dtype: "bool + float64", unit: "摇杆归一化 [-1,1]"}
+        notes: QoS depth 10；按 0.1s 防抖窗合并双击
+      - channel: input.joystick.right
+        title: 右手柄状态
+        type: joystick
+        data: {fields: [joy_button, sw1, sw2, sw3, sw4, joystick_x], dtype: "bool + float64", unit: "摇杆归一化 [-1,1]"}
+        notes: 右键 sw2 = 接管键（单击/上升沿），语义在 XR Harness 侧
+    probe: null
+    status: available
+
+  # ────────────────────────────────────────────────────────────────────────
+  video.wrist:
+    name: video.wrist
+    version: 1
+    summary: 左右腕相机 RGB（VLA 三视角中的两路 + 浏览器预览源）
+    description: |
+      左右腕相机画面。XR Harness 消费压缩 JPEG 话题（保真、可复现，给 VLA/判定/录制），
+      浏览器预览走 MediaMTX WHEP（带宽优先流）——同一批帧两种编码是既定分工。
+    provides:
+      - channel: camera.left.rgb
+        title: 左腕相机
+        type: video.rgb
+        data: {media_type: image/jpeg, transport: compressed, resolution: "640x480", fps: 30}
+        rate_hz: 30
+        notes: 三视角对齐契约要求与 front 在 80ms 内（motion/camera_hub.py）
+      - channel: camera.right.rgb
+        title: 右腕相机
+        type: video.rgb
+        data: {media_type: image/jpeg, transport: compressed, resolution: "640x480", fps: 30}
+        rate_hz: 30
+    probe: camera_feed
+    status: available
+
+  # ────────────────────────────────────────────────────────────────────────
+  video.front:
+    name: video.front
+    version: 1
+    summary: 前视相机 RGB（VLA 三视角中的主视角，同时是判定锚点流）
+    description: |
+      前视彩色画面。它是三视角同步的锚点流（camera_hub 以内侧 front 帧为基准
+      找左右腕与深度），时间戳语义与丢帧会直接影响判定与录制对齐。
+    provides:
+      - channel: camera.face.rgb
+        title: 前视相机
+        type: video.rgb
+        data: {media_type: image/jpeg, transport: compressed, resolution: "1280x720", fps: 30}
+        rate_hz: 30
+        notes: 锚点流；时间戳缺失时必须如实标 timestamp_source=fallback，不静默顶替
+    probe: camera_feed
+    status: available
+
+  # ────────────────────────────────────────────────────────────────────────
+  video.depth:
+    name: video.depth
+    version: 1
+    summary: 前视深度（默认不消费；VLA 线包不含 depth）
+    description: |
+      前视深度用于物体位姿/抓取估计等按需工作流。2026-09-17 起默认口径不取
+      （motion 侧 rgb_only），需要时显式 with_depth=True 或设
+      CEREBELLUM_ROBOT_OBS_DEPTH=1；因此本能力声明为 available 但非必需。
+    provides:
+      - channel: camera.face.depth
+        title: 前视深度
+        type: video.depth
+        data: {media_type: image/png, transport: compressedDepth, encoding: 16UC1, resolution: "1280x720", fps: 30}
+        rate_hz: 30
+        notes: 取深度会让 motion 走四路对齐（100ms 容差）并每拍落一张 depth 产物，按需开启
+    probe: null
+    status: available
+
+  # ────────────────────────────────────────────────────────────────────────
+  record.bag:
+    name: record.bag
+    version: 1
+    summary: 厂商包录制通道（legacy；生产用自研 native 录制与 standard_bag）
+    description: |
+      厂商 recorder 的录包服务。XR Harness 生产路径使用自研 native 录制（不依赖它），
+      本能力保留用于对照与 legacy 兼容。
+    requires:
+      - channel: record.bag
+        title: 录包启停/状态
+        type: recording
+        call: {transport: ros2_service}
+        request: {action: "start/stop/status", bag_name: str, topics: list}
+        response: {status: int, bag_num: int, recording_duration_sec: int, error: str}
+        semantics: 幂等；停录后收尾编码不得抢占运动线程（历史上收尾风暴拖垮整机）
+    probe: null
+    status: available
+
+  # ────────────────────────────────────────────────────────────────────────
+  log.bundle:
+    name: log.bundle
+    version: 1
+    summary: 厂商日志打包上云（自研 jsonl + OSS 不依赖它）
+    description: 厂商 robot_log 的日志打包与上传入口；XR Harness 自己的产物走本地 jsonl + OSS。
+    requires:
+      - channel: log.bundle
+        title: 日志打包
+        type: log_artifact
+        call: {transport: cli, entry: "robot_log(log_base_path/pack_file_save_path)"}
+        semantics: 只写它的采集根；不复用厂商密钥
+    probe: null
+    status: available
+
+  # ────────────────────────────────────────────────────────────────────────
+  telemetry.host:
+    name: telemetry.host
+    version: 1
+    summary: 整机遥测 / 诊断 / 网络速率（只读消费，供看门狗与操作台）
+    description: |
+      厂商系统监控、诊断与网络速率话题的只读消费面。host_watchdog 与操作台
+      依赖它做水位告警与归因；缺失时降级但不停机。
+    provides:
+      - channel: telemetry.host
+        title: 整机遥测（CPU/RAM/进程/温度/磁盘）
+        type: host_telemetry
+        data: {dtype: object, unit: "按厂商 schema（见 plugins/system_monitor）"}
+        notes: 厂商 schema 有版本断层（monitor_config → hwinfo_monitor_config），按 pin 评估
+      - channel: diagnostic.system
+        title: 系统诊断
+        type: diagnostics
+        data: {dtype: object}
+      - channel: network.rate
+        title: 网络速率
+        type: network_rate
+        data: {dtype: float64, unit: "B/s 或厂商口径"}
+        notes: desktop 配置默认关；缺失时自研探针兜底
+    probe: null
+    status: available
+
+  # ── 以下能力：规范已占位、实现未到（profile 声明会报错）────────────────────
+  safety.estop:
+    name: safety.estop
+    version: 1
+    summary: 急停状态回读（planned）
+    description: 急停链路当前只在厂商固件/任务管理器内部可见；待接口到位后登记。
+    provides:
+      - channel: estop.state
+        title: 急停状态
+        type: safety_state
+        data: {dtype: bool, semantics: "true=急停触发"}
+    probe: null
+    status: planned
+
+  power.battery:
+    name: power.battery
+    version: 1
+    summary: 电池/电压遥测（planned）
+    description: 缺失硬件接口（电压/电池零采集），待厂商提供。
+    provides:
+      - channel: power.voltage
+        title: 电池电压
+        type: power.voltage
+        data: {dtype: float64, unit: V}
+    probe: null
+    status: planned
+
+  thermal.motor:
+    name: thermal.motor
+    version: 1
+    summary: 电机温度（planned）
+    description: 现只有厂商 system_monitor 的整机温度（93°C 热节流事故），无逐电机温度。
+    provides:
+      - channel: thermal.motor
+        title: 电机温度
+        type: thermal
+        data: {dtype: float64, unit: "°C"}
+    probe: null
+    status: planned
+
+  base.odom:
+    name: base.odom
+    version: 1
+    summary: 底盘里程计（planned，无臂机型用）
+    description: 桌面机型无底盘；humanoid/mobile 机型接入时启用。
+    provides:
+      - channel: base.odom
+        title: 底盘里程计
+        type: odom
+        data: {fields: [x, y, yaw, vx, vy, wz], dtype: float64, unit: "m / rad / m·s⁻¹ / rad·s⁻¹"}
+    probe: null
+    status: planned

@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "kind": "monitor",
+  "id": "wide_monitor",
+  "version": "1",
+  "protocol": "launch-provider-v1",
+  "base": "mid_term",
+  "label": "Wide monitor example",
+  "description": "Example provider package: delegates to the shipped mid-term monitor with a longer window and panel layout. Only monitor behaviour parameters are settable.",
+  "overrides": {
+    "mid_term_s": 20,
+    "monitor_params": {
+      "interval_s": 20,
+      "window_s": 40,
+      "layout": "panels",
+      "details": 6
+    }
+  }
+}

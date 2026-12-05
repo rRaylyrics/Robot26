@@ -1,0 +1,37 @@
+{
+  "media": {
+    "sources": {
+      "live/0": "rtsp://127.0.0.1:25924/live/0",
+      "live/1": "rtsp://127.0.0.1:25924/live/1",
+      "live/2": "rtsp://127.0.0.1:25924/live/2"
+    }
+  },
+  "inputs": {
+    "driver": "ros_joystick",
+    "bindings": [
+      {
+        "topic": "/right_joystick/input",
+        "buttons": {
+          "joy_button": "joy_button",
+          "sw2": "sw2",
+          "sw1": "sw1",
+          "sw3": "sw3"
+        },
+        "device_id": "right_joystick",
+        "axes": {
+          "x": "joystick_x"
+        }
+      },
+      {
+        "topic": "/left_joystick/input",
+        "buttons": {
+          "sw2": "sw2",
+          "sw1": "sw1"
+        },
+        "device_id": "left_joystick",
+        "axes": {}
+      }
+    ]
+  },
+  "teleop_diagnostics": true
+}

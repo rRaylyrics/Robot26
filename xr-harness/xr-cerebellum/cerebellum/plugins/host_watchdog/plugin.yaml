@@ -1,0 +1,33 @@
+# 插件清单 —— discovery 只读本文件，不 import plugin.py。
+schema: 1
+name: host_watchdog
+version: "1.0.0"
+kind: host-agent-observer
+enabled: true
+entry: plugin:create
+description: >-
+  宿主看门狗（本插件目录 host/，systemd 常驻，容器外）的观察面：读取
+  /var/log/xr-harness 下的样本/事故包/失联记录/崩溃取证，接进平台 plugins 快照。
+
+channels:
+  - telemetry.host.guard
+
+# 零依赖：只读 /var/log/xr-harness（宿主目录 ro 挂载），不 import 宿主代码。
+requires:
+  python: []
+  ros: false
+
+runtime:
+  state_dir: /var/log/xr-harness
+  stale_after_s: 6.0
+  tail_bytes: 65536
+
+# 宿主侧实现（本插件不启动它；由 xr-harness 元仓 deploy/xr-harness-deploy.sh 1b 步安装 systemd 单元）
+host_agent:
+  systemd_units:
+    - xr-harness-watchdog.service
+    - xr-crash-collector.service
+    - xr-crash-collector.timer
+  install: host/install.sh
+  writes: /var/log/xr-harness
+  must_outlive_container: true

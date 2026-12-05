@@ -1,0 +1,751 @@
+{
+  "protocol_version": "2",
+  "runtime_id": "x-msi-ex001-10",
+  "capabilities": [
+    {
+      "instance_id": "arm.left",
+      "definition": {
+        "profile": "rap://motion/arm-native-eef/v1",
+        "summary": "EX001 arm.left move_eef",
+        "kind": "action",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "end_pose": {
+              "minItems": 7.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 7.0,
+              "type": "array"
+            },
+            "frame_id": {
+              "minLength": 1.0,
+              "type": "string"
+            }
+          },
+          "required": [
+            "end_pose",
+            "frame_id"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "additionalProperties": false,
+          "properties": {
+            "feedback": {
+              "type": "object"
+            },
+            "completion": {
+              "const": "commands_sent"
+            }
+          },
+          "required": [
+            "completion",
+            "feedback"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "reference_frame": "must match this arm state.frame_id; no frame conversion",
+          "vendor_method": "LeftArmController/SetEndPose",
+          "side": "left",
+          "synchronization": "one RAP batch; native calls are not hardware-atomic",
+          "angle_unit": "rad",
+          "position_unit": "m",
+          "pose_format": "xyz_xyzw",
+          "implementation": "vendor_sdk",
+          "pausable": false,
+          "control_scope": "robot",
+          "completion": "SDK accepted / ROS published; not proof of physical arrival"
+        }
+      },
+      "verification": "untested",
+      "capability": "move_eef",
+      "channels": []
+    },
+    {
+      "instance_id": "arm.left",
+      "definition": {
+        "profile": "rap://state/arm/v1",
+        "summary": "EX001 arm.left state",
+        "kind": "state",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "additionalProperties": false,
+          "properties": {
+            "joints_effort": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "joints_vel": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "joint_names": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "joints_pos": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "end_pose": {
+              "minItems": 7.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 7.0,
+              "type": "array"
+            }
+          },
+          "required": [
+            "end_pose",
+            "joint_names",
+            "joints_pos"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "angle_unit": "rad",
+          "synchronization": "oldest source stamp; up to 250 ms skew",
+          "side": "left",
+          "position_unit": "m",
+          "implementation": "vendor_sdk",
+          "pose_format": "xyz_xyzw",
+          "max_rate_hz": 10.0
+        }
+      },
+      "verification": "untested",
+      "capability": "state",
+      "channels": []
+    },
+    {
+      "instance_id": "gripper.left",
+      "definition": {
+        "profile": "rap://motion/gripper-position/v1",
+        "summary": "EX001 gripper.left set_position",
+        "kind": "action",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "position": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "position"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "additionalProperties": false,
+          "properties": {
+            "feedback": {
+              "type": "object"
+            },
+            "completion": {
+              "const": "commands_sent"
+            }
+          },
+          "required": [
+            "completion",
+            "feedback"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "pausable": false,
+          "control_scope": "robot",
+          "synchronization": "one RAP batch; native calls are not hardware-atomic",
+          "position_unit": "rad",
+          "vendor_topic": "/left_gripper_controller/commands",
+          "completion": "SDK accepted / ROS published; not proof of physical arrival",
+          "implementation": "vendor_ros"
+        }
+      },
+      "verification": "untested",
+      "capability": "set_position",
+      "channels": []
+    },
+    {
+      "instance_id": "gripper.left",
+      "definition": {
+        "profile": "rap://state/gripper/v1",
+        "summary": "EX001 gripper.left state",
+        "kind": "state",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "additionalProperties": false,
+          "properties": {
+            "effort": {
+              "type": "number"
+            },
+            "velocity": {
+              "type": "number"
+            },
+            "position": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "position"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "position_unit": "rad",
+          "implementation": "vendor_ros",
+          "max_rate_hz": 30.0
+        }
+      },
+      "verification": "untested",
+      "capability": "state",
+      "channels": []
+    },
+    {
+      "instance_id": "arm.right",
+      "definition": {
+        "profile": "rap://motion/arm-native-eef/v1",
+        "summary": "EX001 arm.right move_eef",
+        "kind": "action",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "end_pose": {
+              "minItems": 7.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 7.0,
+              "type": "array"
+            },
+            "frame_id": {
+              "minLength": 1.0,
+              "type": "string"
+            }
+          },
+          "required": [
+            "end_pose",
+            "frame_id"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "additionalProperties": false,
+          "properties": {
+            "feedback": {
+              "type": "object"
+            },
+            "completion": {
+              "const": "commands_sent"
+            }
+          },
+          "required": [
+            "completion",
+            "feedback"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "reference_frame": "must match this arm state.frame_id; no frame conversion",
+          "vendor_method": "RightArmController/SetEndPose",
+          "side": "right",
+          "synchronization": "one RAP batch; native calls are not hardware-atomic",
+          "angle_unit": "rad",
+          "position_unit": "m",
+          "pose_format": "xyz_xyzw",
+          "implementation": "vendor_sdk",
+          "pausable": false,
+          "control_scope": "robot",
+          "completion": "SDK accepted / ROS published; not proof of physical arrival"
+        }
+      },
+      "verification": "untested",
+      "capability": "move_eef",
+      "channels": []
+    },
+    {
+      "instance_id": "arm.right",
+      "definition": {
+        "profile": "rap://state/arm/v1",
+        "summary": "EX001 arm.right state",
+        "kind": "state",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "additionalProperties": false,
+          "properties": {
+            "joints_effort": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "joints_vel": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "joint_names": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "joints_pos": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "end_pose": {
+              "minItems": 7.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 7.0,
+              "type": "array"
+            }
+          },
+          "required": [
+            "end_pose",
+            "joint_names",
+            "joints_pos"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "angle_unit": "rad",
+          "synchronization": "oldest source stamp; up to 250 ms skew",
+          "side": "right",
+          "position_unit": "m",
+          "implementation": "vendor_sdk",
+          "pose_format": "xyz_xyzw",
+          "max_rate_hz": 10.0
+        }
+      },
+      "verification": "untested",
+      "capability": "state",
+      "channels": []
+    },
+    {
+      "instance_id": "gripper.right",
+      "definition": {
+        "profile": "rap://motion/gripper-position/v1",
+        "summary": "EX001 gripper.right set_position",
+        "kind": "action",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "position": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "position"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "additionalProperties": false,
+          "properties": {
+            "feedback": {
+              "type": "object"
+            },
+            "completion": {
+              "const": "commands_sent"
+            }
+          },
+          "required": [
+            "completion",
+            "feedback"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "pausable": false,
+          "control_scope": "robot",
+          "synchronization": "one RAP batch; native calls are not hardware-atomic",
+          "position_unit": "rad",
+          "vendor_topic": "/right_gripper_controller/commands",
+          "completion": "SDK accepted / ROS published; not proof of physical arrival",
+          "implementation": "vendor_ros"
+        }
+      },
+      "verification": "untested",
+      "capability": "set_position",
+      "channels": []
+    },
+    {
+      "instance_id": "gripper.right",
+      "definition": {
+        "profile": "rap://state/gripper/v1",
+        "summary": "EX001 gripper.right state",
+        "kind": "state",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "additionalProperties": false,
+          "properties": {
+            "effort": {
+              "type": "number"
+            },
+            "velocity": {
+              "type": "number"
+            },
+            "position": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "position"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "position_unit": "rad",
+          "implementation": "vendor_ros",
+          "max_rate_hz": 30.0
+        }
+      },
+      "verification": "untested",
+      "capability": "state",
+      "channels": []
+    },
+    {
+      "instance_id": "base",
+      "definition": {
+        "profile": "rap://motion/differential-base-velocity/v1",
+        "summary": "EX001 base move_velocity",
+        "kind": "action",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "vx": {
+              "type": "number"
+            },
+            "wz": {
+              "type": "number"
+            },
+            "duration_s": {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            }
+          },
+          "required": [
+            "vx",
+            "wz",
+            "duration_s"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "additionalProperties": false,
+          "properties": {
+            "feedback": {
+              "type": "object"
+            },
+            "completion": {
+              "const": "commands_sent"
+            }
+          },
+          "required": [
+            "completion",
+            "feedback"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "reference_frame": "base_link",
+          "synchronization": "one RAP batch; native calls are not hardware-atomic",
+          "stop": "publish zero velocity at completion/cancellation; abort on external tasks or HAL stop",
+          "linear_unit": "m/s",
+          "implementation": "vendor_ros",
+          "angular_unit": "rad/s",
+          "pausable": false,
+          "control_scope": "robot",
+          "concurrent_arm_motion": false,
+          "limits": "native HAL/controller",
+          "topic": "/chassis/cmd_vel",
+          "completion": "SDK accepted / ROS published; not proof of physical arrival",
+          "navigation": false
+        }
+      },
+      "verification": "untested",
+      "capability": "move_velocity",
+      "channels": []
+    },
+    {
+      "instance_id": "base",
+      "definition": {
+        "profile": "rap://state/odometry/v1",
+        "summary": "EX001 base state",
+        "kind": "state",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "additionalProperties": false,
+          "properties": {
+            "orientation": {
+              "minItems": 4.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 4.0,
+              "type": "array"
+            },
+            "angular_velocity": {
+              "minItems": 3.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3.0,
+              "type": "array"
+            },
+            "position": {
+              "minItems": 3.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3.0,
+              "type": "array"
+            },
+            "linear_velocity": {
+              "minItems": 3.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3.0,
+              "type": "array"
+            },
+            "child_frame_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "position",
+            "orientation",
+            "linear_velocity",
+            "angular_velocity",
+            "child_frame_id"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "angular_velocity_unit": "rad/s",
+          "linear_velocity_unit": "m/s",
+          "position_unit": "m",
+          "implementation": "vendor_sdk",
+          "max_rate_hz": 10.0
+        }
+      },
+      "verification": "untested",
+      "capability": "state",
+      "channels": []
+    },
+    {
+      "instance_id": "camera.front",
+      "definition": {
+        "profile": "rap://state/rgb-image/v1",
+        "summary": "EX001 camera.front rgb",
+        "kind": "observation",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "contentMediaType": "image/jpeg",
+          "contentEncoding": "binary",
+          "type": "string"
+        },
+        "semantics": {
+          "encoding": "jpeg",
+          "implementation": "vendor_ros",
+          "vendor_topic": "/camera_head_front/color/image_raw/compressed",
+          "max_rate_hz": 30.0
+        }
+      },
+      "verification": "untested",
+      "channels": [
+        {
+          "transport": "webrtc",
+          "endpoint": "/live/1/whep",
+          "encoding": "h265",
+          "port": 25938
+        }
+      ],
+      "capability": "rgb"
+    },
+    {
+      "instance_id": "camera.left_wrist",
+      "definition": {
+        "profile": "rap://state/rgb-image/v1",
+        "summary": "EX001 camera.left_wrist rgb",
+        "kind": "observation",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "contentMediaType": "image/jpeg",
+          "contentEncoding": "binary",
+          "type": "string"
+        },
+        "semantics": {
+          "encoding": "jpeg",
+          "implementation": "vendor_ros",
+          "vendor_topic": "/camera1/usb_cam1/image_raw/image_compressed",
+          "max_rate_hz": 30.0
+        }
+      },
+      "verification": "untested",
+      "channels": [
+        {
+          "transport": "webrtc",
+          "endpoint": "/live/0/whep",
+          "encoding": "h265",
+          "port": 25938
+        }
+      ],
+      "capability": "rgb"
+    },
+    {
+      "instance_id": "camera.right_wrist",
+      "definition": {
+        "profile": "rap://state/rgb-image/v1",
+        "summary": "EX001 camera.right_wrist rgb",
+        "kind": "observation",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "contentMediaType": "image/jpeg",
+          "contentEncoding": "binary",
+          "type": "string"
+        },
+        "semantics": {
+          "encoding": "jpeg",
+          "implementation": "vendor_ros",
+          "vendor_topic": "/camera3/usb_cam3/image_raw/image_compressed",
+          "max_rate_hz": 30.0
+        }
+      },
+      "verification": "untested",
+      "channels": [
+        {
+          "transport": "webrtc",
+          "endpoint": "/live/2/whep",
+          "encoding": "h265",
+          "port": 25938
+        }
+      ],
+      "capability": "rgb"
+    }
+  ],
+  "devices": [
+    {
+      "instance_id": "robot",
+      "type": "robot",
+      "parent_id": ""
+    },
+    {
+      "instance_id": "base",
+      "type": "base",
+      "parent_id": "robot"
+    },
+    {
+      "instance_id": "arm.left",
+      "type": "arm",
+      "parent_id": "robot"
+    },
+    {
+      "instance_id": "gripper.left",
+      "type": "gripper",
+      "parent_id": "arm.left"
+    },
+    {
+      "instance_id": "arm.right",
+      "type": "arm",
+      "parent_id": "robot"
+    },
+    {
+      "instance_id": "gripper.right",
+      "type": "gripper",
+      "parent_id": "arm.right"
+    },
+    {
+      "instance_id": "camera.front",
+      "type": "camera",
+      "parent_id": "robot"
+    },
+    {
+      "instance_id": "camera.left_wrist",
+      "type": "camera",
+      "parent_id": "arm.left"
+    },
+    {
+      "instance_id": "camera.right_wrist",
+      "type": "camera",
+      "parent_id": "arm.right"
+    },
+    {
+      "instance_id": "camera.left_shoulder",
+      "type": "camera",
+      "parent_id": "robot"
+    },
+    {
+      "instance_id": "camera.right_shoulder",
+      "type": "camera",
+      "parent_id": "robot"
+    },
+    {
+      "instance_id": "camera.chest",
+      "type": "camera",
+      "parent_id": "robot"
+    },
+    {
+      "instance_id": "camera.base_front",
+      "type": "camera",
+      "parent_id": "base"
+    }
+  ]
+}

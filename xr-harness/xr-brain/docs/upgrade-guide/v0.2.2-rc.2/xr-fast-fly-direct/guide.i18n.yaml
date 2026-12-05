@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.2-rc.2/xr-fast-fly-direct/guide.md
+/:
+  en: 99fc2aad6e4fe46d
+  zh: 43926e964adb1d77
+/xr-fast-fly-direct-dispatch:
+  en: 41cdf4a466160361
+  zh: d92cb97e83b37f26
+/xr-fast-fly-direct-dispatch/change:
+  en: 2dffdb8004b98628
+  zh: 1908bd87a48ce997
+/xr-fast-fly-direct-dispatch/migration:
+  en: 4264bc7585b15b62
+  zh: 05a971db21df059f

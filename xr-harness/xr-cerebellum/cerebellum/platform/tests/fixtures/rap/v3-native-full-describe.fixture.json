@@ -1,0 +1,3527 @@
+{
+  "protocol_version": "3",
+  "runtime_id": "runtime-anonymous",
+  "capabilities": [
+    {
+      "instance_id": "robot",
+      "definition": {
+        "profile": "rap://roboverse/state/v1",
+        "summary": "RoboVerse state",
+        "kind": "state",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "output": {
+          "properties": {
+            "effort_target": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "position_targets": {
+              "oneOf": [
+                {
+                  "additionalProperties": {
+                    "type": "number"
+                  },
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "velocities": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "simulation_step": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "episode_id": {
+              "minLength": 1.0,
+              "type": "string"
+            },
+            "qfrc_actuator": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "joint_order": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "root_angular_velocity_rad_s": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "T_world_root": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "root_pose_xyz_xyzw": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "positions": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "root_linear_velocity_m_s": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "positions",
+            "velocities",
+            "position_targets",
+            "joint_order",
+            "episode_id",
+            "simulation_step"
+          ]
+        },
+        "semantics": {
+          "joint_order": [
+            "joint1",
+            "joint2",
+            "joint3",
+            "joint4",
+            "joint5",
+            "joint6",
+            "joint7",
+            "gripper0_finger_joint1",
+            "gripper0_finger_joint2"
+          ],
+          "model_identity": {
+            "native_mode": "direct_official_native_bundle",
+            "configuration_name": "robot",
+            "model_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "configuration_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "asset_version": "sanitized",
+            "backend": "mujoco",
+            "assets_revision": "0000000000000000000000000000000000000000",
+            "configuration_sha256_source": "official native_libero.py source file; not model XML",
+            "source_file": "sanitized",
+            "configuration_class": "example.NativeEnv",
+            "wrapper_instantiated": false,
+            "compiled_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "init_npz_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "upstream_revision": "0000000000000000000000000000000000000000"
+          },
+          "joint_metadata_source": "loaded MuJoCo model: jnt_type/range/limited; actuator_trntype/trnid/gaintype/biastype/gear/ctrlrange",
+          "capture": "last completed owner-native step; Read never renders, resets or steps",
+          "joint_facts": [
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint1",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -1.7628,
+                1.7628
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint2",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint3",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -3.0718,
+                -0.0698
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint4",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint5",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -0.0175,
+                3.7525
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint6",
+              "effort_range": [
+                -12.0,
+                12.0
+              ],
+              "type": "hinge",
+              "effort_limit": 12.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint7",
+              "effort_range": [
+                -12.0,
+                12.0
+              ],
+              "type": "hinge",
+              "effort_limit": 12.0
+            },
+            {
+              "velocity_unit": "m_s",
+              "position_unit": "m",
+              "limits": [
+                0.0,
+                0.04
+              ],
+              "control_type": "position",
+              "type": "slide",
+              "name": "gripper0_finger_joint1"
+            },
+            {
+              "velocity_unit": "m_s",
+              "position_unit": "m",
+              "limits": [
+                -0.04,
+                0.0
+              ],
+              "control_type": "position",
+              "type": "slide",
+              "name": "gripper0_finger_joint2"
+            }
+          ]
+        },
+        "access": "read"
+      },
+      "verification": "untested",
+      "capability": "state",
+      "binding_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "contract": {
+        "uri": "rap://roboverse/state/v1",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "parameters": {
+        "model_identity": {
+          "native_mode": "direct_official_native_bundle",
+          "configuration_name": "robot",
+          "model_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "configuration_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "asset_version": "sanitized",
+          "backend": "mujoco",
+          "assets_revision": "0000000000000000000000000000000000000000",
+          "configuration_sha256_source": "official native_libero.py source file; not model XML",
+          "source_file": "sanitized",
+          "configuration_class": "example.NativeEnv",
+          "wrapper_instantiated": false,
+          "compiled_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "init_npz_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "upstream_revision": "0000000000000000000000000000000000000000"
+        },
+        "joint_metadata_source": "loaded MuJoCo model: jnt_type/range/limited; actuator_trntype/trnid/gaintype/biastype/gear/ctrlrange",
+        "joint_order": [
+          "joint1",
+          "joint2",
+          "joint3",
+          "joint4",
+          "joint5",
+          "joint6",
+          "joint7",
+          "gripper0_finger_joint1",
+          "gripper0_finger_joint2"
+        ],
+        "joint_facts": [
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -2.8973,
+              2.8973
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint1",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -1.7628,
+              1.7628
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint2",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -2.8973,
+              2.8973
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint3",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -3.0718,
+              -0.0698
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint4",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -2.8973,
+              2.8973
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint5",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -0.0175,
+              3.7525
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint6",
+            "effort_range": [
+              -12.0,
+              12.0
+            ],
+            "type": "hinge",
+            "effort_limit": 12.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -2.8973,
+              2.8973
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint7",
+            "effort_range": [
+              -12.0,
+              12.0
+            ],
+            "type": "hinge",
+            "effort_limit": 12.0
+          },
+          {
+            "velocity_unit": "m_s",
+            "position_unit": "m",
+            "limits": [
+              0.0,
+              0.04
+            ],
+            "control_type": "position",
+            "type": "slide",
+            "name": "gripper0_finger_joint1"
+          },
+          {
+            "velocity_unit": "m_s",
+            "position_unit": "m",
+            "limits": [
+              -0.04,
+              0.0
+            ],
+            "control_type": "position",
+            "type": "slide",
+            "name": "gripper0_finger_joint2"
+          }
+        ]
+      },
+      "binding": {
+        "implementation": "example.adapter",
+        "revision": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot/capability/state"
+      },
+      "verification_status": {
+        "status": "unverified",
+        "evaluated_at": "1970-01-01T00:00:00+00:00",
+        "reason": "developer structural fixture; not live evidence"
+      }
+    },
+    {
+      "instance_id": "robot",
+      "definition": {
+        "profile": "rap://roboverse/move_joints/v1",
+        "summary": "RoboVerse move_joints",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "targets": {
+              "properties": {
+                "gripper0_finger_joint2": {
+                  "properties": {
+                    "target": {
+                      "type": "number"
+                    },
+                    "steps": {
+                      "minimum": 1.0,
+                      "maximum": 10000.0,
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "target",
+                    "steps"
+                  ]
+                },
+                "gripper0_finger_joint1": {
+                  "properties": {
+                    "target": {
+                      "type": "number"
+                    },
+                    "steps": {
+                      "minimum": 1.0,
+                      "maximum": 10000.0,
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "target",
+                    "steps"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "gripper0_finger_joint1",
+                "gripper0_finger_joint2"
+              ]
+            },
+            "tolerance": {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            "completion": {
+              "enum": [
+                "commands_sent",
+                "target_reached"
+              ],
+              "default": "commands_sent"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "targets"
+          ]
+        },
+        "output": {
+          "type": "object"
+        },
+        "semantics": {
+          "native_mode": "position",
+          "commanded_joint_order": [
+            "gripper0_finger_joint1",
+            "gripper0_finger_joint2"
+          ],
+          "joint_facts": [
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint1",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -1.7628,
+                1.7628
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint2",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint3",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -3.0718,
+                -0.0698
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint4",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint5",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -0.0175,
+                3.7525
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint6",
+              "effort_range": [
+                -12.0,
+                12.0
+              ],
+              "type": "hinge",
+              "effort_limit": 12.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint7",
+              "effort_range": [
+                -12.0,
+                12.0
+              ],
+              "type": "hinge",
+              "effort_limit": 12.0
+            },
+            {
+              "velocity_unit": "m_s",
+              "position_unit": "m",
+              "limits": [
+                0.0,
+                0.04
+              ],
+              "control_type": "position",
+              "type": "slide",
+              "name": "gripper0_finger_joint1"
+            },
+            {
+              "velocity_unit": "m_s",
+              "position_unit": "m",
+              "limits": [
+                -0.04,
+                0.0
+              ],
+              "control_type": "position",
+              "type": "slide",
+              "name": "gripper0_finger_joint2"
+            }
+          ],
+          "model_identity": {
+            "native_mode": "direct_official_native_bundle",
+            "configuration_name": "robot",
+            "model_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "configuration_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "asset_version": "sanitized",
+            "backend": "mujoco",
+            "assets_revision": "0000000000000000000000000000000000000000",
+            "configuration_sha256_source": "official native_libero.py source file; not model XML",
+            "source_file": "sanitized",
+            "configuration_class": "example.NativeEnv",
+            "wrapper_instantiated": false,
+            "compiled_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "init_npz_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "upstream_revision": "0000000000000000000000000000000000000000"
+          },
+          "joint_order": [
+            "joint1",
+            "joint2",
+            "joint3",
+            "joint4",
+            "joint5",
+            "joint6",
+            "joint7",
+            "gripper0_finger_joint1",
+            "gripper0_finger_joint2"
+          ],
+          "stop": "command the measured current joint target after the completed native step; not an emergency stop and not an environment reset",
+          "completion": "commands_sent is not arrival; target_reached measures the published state"
+        },
+        "access": "write"
+      },
+      "verification": "untested",
+      "capability": "move_joints",
+      "binding_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "dependencies": [
+        {
+          "target": {
+            "instance_id": "robot",
+            "capability": "state"
+          },
+          "reason": "developer structural fixture; not live evidence"
+        }
+      ],
+      "resources": [
+        "robot"
+      ],
+      "contract": {
+        "uri": "rap://roboverse/move_joints/v1",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "parameters": {
+        "commanded_joint_order": [
+          "gripper0_finger_joint1",
+          "gripper0_finger_joint2"
+        ],
+        "target_schema": {
+          "properties": {
+            "gripper0_finger_joint2": {
+              "properties": {
+                "target": {
+                  "type": "number"
+                },
+                "steps": {
+                  "minimum": 1.0,
+                  "maximum": 10000.0,
+                  "type": "integer"
+                }
+              },
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "target",
+                "steps"
+              ]
+            },
+            "gripper0_finger_joint1": {
+              "properties": {
+                "target": {
+                  "type": "number"
+                },
+                "steps": {
+                  "minimum": 1.0,
+                  "maximum": 10000.0,
+                  "type": "integer"
+                }
+              },
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "target",
+                "steps"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "gripper0_finger_joint1",
+            "gripper0_finger_joint2"
+          ]
+        },
+        "model_identity": {
+          "native_mode": "direct_official_native_bundle",
+          "configuration_name": "robot",
+          "model_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "configuration_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "asset_version": "sanitized",
+          "backend": "mujoco",
+          "assets_revision": "0000000000000000000000000000000000000000",
+          "configuration_sha256_source": "official native_libero.py source file; not model XML",
+          "source_file": "sanitized",
+          "configuration_class": "example.NativeEnv",
+          "wrapper_instantiated": false,
+          "compiled_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "init_npz_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "upstream_revision": "0000000000000000000000000000000000000000"
+        },
+        "joint_order": [
+          "joint1",
+          "joint2",
+          "joint3",
+          "joint4",
+          "joint5",
+          "joint6",
+          "joint7",
+          "gripper0_finger_joint1",
+          "gripper0_finger_joint2"
+        ],
+        "joint_facts": [
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -2.8973,
+              2.8973
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint1",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -1.7628,
+              1.7628
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint2",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -2.8973,
+              2.8973
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint3",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -3.0718,
+              -0.0698
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint4",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -2.8973,
+              2.8973
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint5",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -0.0175,
+              3.7525
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint6",
+            "effort_range": [
+              -12.0,
+              12.0
+            ],
+            "type": "hinge",
+            "effort_limit": 12.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -2.8973,
+              2.8973
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint7",
+            "effort_range": [
+              -12.0,
+              12.0
+            ],
+            "type": "hinge",
+            "effort_limit": 12.0
+          },
+          {
+            "velocity_unit": "m_s",
+            "position_unit": "m",
+            "limits": [
+              0.0,
+              0.04
+            ],
+            "control_type": "position",
+            "type": "slide",
+            "name": "gripper0_finger_joint1"
+          },
+          {
+            "velocity_unit": "m_s",
+            "position_unit": "m",
+            "limits": [
+              -0.04,
+              0.0
+            ],
+            "control_type": "position",
+            "type": "slide",
+            "name": "gripper0_finger_joint2"
+          }
+        ]
+      },
+      "binding": {
+        "implementation": "example.adapter",
+        "revision": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "dependencies": [
+          {
+            "target": {
+              "instance_id": "robot",
+              "capability": "state"
+            },
+            "identity": {
+              "scope": "runtime-anonymous",
+              "local_id": "robot/capability/state"
+            },
+            "contract": {
+              "uri": "rap://roboverse/state/v1",
+              "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "binding_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "resources": [
+          {
+            "identity": {
+              "scope": "runtime-anonymous",
+              "local_id": "resource/robot"
+            },
+            "key": "robot",
+            "authority": "runtime-anonymous",
+            "sharing": "exclusive"
+          }
+        ]
+      },
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot/capability/move_joints"
+      },
+      "verification_status": {
+        "status": "unverified",
+        "evaluated_at": "1970-01-01T00:00:00+00:00",
+        "reason": "developer structural fixture; not live evidence"
+      }
+    },
+    {
+      "instance_id": "robot",
+      "definition": {
+        "profile": "rap://roboverse/effort/v1",
+        "summary": "RoboVerse effort",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "steps": {
+              "minimum": 1.0,
+              "maximum": 10000.0,
+              "type": "integer"
+            },
+            "targets": {
+              "properties": {
+                "robot0_joint4": {
+                  "type": "number"
+                },
+                "robot0_joint2": {
+                  "type": "number"
+                },
+                "robot0_joint1": {
+                  "type": "number"
+                },
+                "robot0_joint6": {
+                  "type": "number"
+                },
+                "robot0_joint7": {
+                  "type": "number"
+                },
+                "robot0_joint5": {
+                  "type": "number"
+                },
+                "robot0_joint3": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "joint1",
+                "joint2",
+                "joint3",
+                "joint4",
+                "joint5",
+                "joint6",
+                "joint7"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "targets"
+          ]
+        },
+        "output": {
+          "type": "object"
+        },
+        "semantics": {
+          "native_mode": "effort",
+          "joint_order": [
+            "joint1",
+            "joint2",
+            "joint3",
+            "joint4",
+            "joint5",
+            "joint6",
+            "joint7",
+            "gripper0_finger_joint1",
+            "gripper0_finger_joint2"
+          ],
+          "joint_facts": [
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint1",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -1.7628,
+                1.7628
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint2",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint3",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -3.0718,
+                -0.0698
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint4",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint5",
+              "effort_range": [
+                -80.0,
+                80.0
+              ],
+              "type": "hinge",
+              "effort_limit": 80.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -0.0175,
+                3.7525
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint6",
+              "effort_range": [
+                -12.0,
+                12.0
+              ],
+              "type": "hinge",
+              "effort_limit": 12.0
+            },
+            {
+              "effort_unit": "N*m",
+              "position_unit": "rad",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "effort",
+              "velocity_unit": "rad_s",
+              "name": "joint7",
+              "effort_range": [
+                -12.0,
+                12.0
+              ],
+              "type": "hinge",
+              "effort_limit": 12.0
+            },
+            {
+              "velocity_unit": "m_s",
+              "position_unit": "m",
+              "limits": [
+                0.0,
+                0.04
+              ],
+              "control_type": "position",
+              "type": "slide",
+              "name": "gripper0_finger_joint1"
+            },
+            {
+              "velocity_unit": "m_s",
+              "position_unit": "m",
+              "limits": [
+                -0.04,
+                0.0
+              ],
+              "control_type": "position",
+              "type": "slide",
+              "name": "gripper0_finger_joint2"
+            }
+          ],
+          "stop": "zero effort after the completed native step; not stationary under gravity or contact and not a hardware emergency stop",
+          "commanded_joint_order": [
+            "joint1",
+            "joint2",
+            "joint3",
+            "joint4",
+            "joint5",
+            "joint6",
+            "joint7"
+          ],
+          "model_identity": {
+            "native_mode": "direct_official_native_bundle",
+            "configuration_name": "robot",
+            "model_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "configuration_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "asset_version": "sanitized",
+            "backend": "mujoco",
+            "assets_revision": "0000000000000000000000000000000000000000",
+            "configuration_sha256_source": "official native_libero.py source file; not model XML",
+            "source_file": "sanitized",
+            "configuration_class": "example.NativeEnv",
+            "wrapper_instantiated": false,
+            "compiled_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "init_npz_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "upstream_revision": "0000000000000000000000000000000000000000"
+          },
+          "measurement": "actual native setter/physics-step window only; not stream lifetime and not a position-at-rest claim",
+          "effort_ranges": {
+            "robot0_joint4": [
+              -80.0,
+              80.0
+            ],
+            "robot0_joint2": [
+              -80.0,
+              80.0
+            ],
+            "robot0_joint1": [
+              -80.0,
+              80.0
+            ],
+            "robot0_joint6": [
+              -12.0,
+              12.0
+            ],
+            "robot0_joint7": [
+              -12.0,
+              12.0
+            ],
+            "robot0_joint5": [
+              -80.0,
+              80.0
+            ],
+            "robot0_joint3": [
+              -80.0,
+              80.0
+            ]
+          },
+          "effort_units": {
+            "robot0_joint4": "N*m",
+            "robot0_joint2": "N*m",
+            "robot0_joint1": "N*m",
+            "robot0_joint6": "N*m",
+            "robot0_joint7": "N*m",
+            "robot0_joint5": "N*m",
+            "robot0_joint3": "N*m"
+          }
+        },
+        "access": "write"
+      },
+      "verification": "untested",
+      "capability": "effort",
+      "binding_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "dependencies": [
+        {
+          "target": {
+            "instance_id": "robot",
+            "capability": "state"
+          },
+          "reason": "developer structural fixture; not live evidence"
+        }
+      ],
+      "resources": [
+        "robot"
+      ],
+      "contract": {
+        "uri": "rap://roboverse/effort/v1",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "parameters": {
+        "target_schema": {
+          "properties": {
+            "robot0_joint4": {
+              "type": "number"
+            },
+            "robot0_joint2": {
+              "type": "number"
+            },
+            "robot0_joint1": {
+              "type": "number"
+            },
+            "robot0_joint6": {
+              "type": "number"
+            },
+            "robot0_joint7": {
+              "type": "number"
+            },
+            "robot0_joint5": {
+              "type": "number"
+            },
+            "robot0_joint3": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "joint1",
+            "joint2",
+            "joint3",
+            "joint4",
+            "joint5",
+            "joint6",
+            "joint7"
+          ]
+        },
+        "step_limit": 10000.0,
+        "joint_order": [
+          "joint1",
+          "joint2",
+          "joint3",
+          "joint4",
+          "joint5",
+          "joint6",
+          "joint7",
+          "gripper0_finger_joint1",
+          "gripper0_finger_joint2"
+        ],
+        "joint_facts": [
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -2.8973,
+              2.8973
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint1",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -1.7628,
+              1.7628
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint2",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -2.8973,
+              2.8973
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint3",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -3.0718,
+              -0.0698
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint4",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -2.8973,
+              2.8973
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint5",
+            "effort_range": [
+              -80.0,
+              80.0
+            ],
+            "type": "hinge",
+            "effort_limit": 80.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -0.0175,
+              3.7525
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint6",
+            "effort_range": [
+              -12.0,
+              12.0
+            ],
+            "type": "hinge",
+            "effort_limit": 12.0
+          },
+          {
+            "effort_unit": "N*m",
+            "position_unit": "rad",
+            "limits": [
+              -2.8973,
+              2.8973
+            ],
+            "control_type": "effort",
+            "velocity_unit": "rad_s",
+            "name": "joint7",
+            "effort_range": [
+              -12.0,
+              12.0
+            ],
+            "type": "hinge",
+            "effort_limit": 12.0
+          },
+          {
+            "velocity_unit": "m_s",
+            "position_unit": "m",
+            "limits": [
+              0.0,
+              0.04
+            ],
+            "control_type": "position",
+            "type": "slide",
+            "name": "gripper0_finger_joint1"
+          },
+          {
+            "velocity_unit": "m_s",
+            "position_unit": "m",
+            "limits": [
+              -0.04,
+              0.0
+            ],
+            "control_type": "position",
+            "type": "slide",
+            "name": "gripper0_finger_joint2"
+          }
+        ],
+        "commanded_joint_order": [
+          "joint1",
+          "joint2",
+          "joint3",
+          "joint4",
+          "joint5",
+          "joint6",
+          "joint7"
+        ],
+        "model_identity": {
+          "native_mode": "direct_official_native_bundle",
+          "configuration_name": "robot",
+          "model_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "configuration_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "asset_version": "sanitized",
+          "backend": "mujoco",
+          "assets_revision": "0000000000000000000000000000000000000000",
+          "configuration_sha256_source": "official native_libero.py source file; not model XML",
+          "source_file": "sanitized",
+          "configuration_class": "example.NativeEnv",
+          "wrapper_instantiated": false,
+          "compiled_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "init_npz_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "upstream_revision": "0000000000000000000000000000000000000000"
+        },
+        "effort_ranges": {
+          "robot0_joint4": [
+            -80.0,
+            80.0
+          ],
+          "robot0_joint2": [
+            -80.0,
+            80.0
+          ],
+          "robot0_joint1": [
+            -80.0,
+            80.0
+          ],
+          "robot0_joint6": [
+            -12.0,
+            12.0
+          ],
+          "robot0_joint7": [
+            -12.0,
+            12.0
+          ],
+          "robot0_joint5": [
+            -80.0,
+            80.0
+          ],
+          "robot0_joint3": [
+            -80.0,
+            80.0
+          ]
+        },
+        "effort_units": {
+          "robot0_joint4": "N*m",
+          "robot0_joint2": "N*m",
+          "robot0_joint1": "N*m",
+          "robot0_joint6": "N*m",
+          "robot0_joint7": "N*m",
+          "robot0_joint5": "N*m",
+          "robot0_joint3": "N*m"
+        }
+      },
+      "binding": {
+        "implementation": "example.adapter",
+        "revision": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "dependencies": [
+          {
+            "target": {
+              "instance_id": "robot",
+              "capability": "state"
+            },
+            "identity": {
+              "scope": "runtime-anonymous",
+              "local_id": "robot/capability/state"
+            },
+            "contract": {
+              "uri": "rap://roboverse/state/v1",
+              "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "binding_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "resources": [
+          {
+            "identity": {
+              "scope": "runtime-anonymous",
+              "local_id": "resource/robot"
+            },
+            "key": "robot",
+            "authority": "runtime-anonymous",
+            "sharing": "exclusive"
+          }
+        ]
+      },
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot/capability/effort"
+      },
+      "verification_status": {
+        "status": "unverified",
+        "evaluated_at": "1970-01-01T00:00:00+00:00",
+        "reason": "developer structural fixture; not live evidence"
+      }
+    },
+    {
+      "instance_id": "camera.front",
+      "definition": {
+        "profile": "rap://roboverse/rgb/v1",
+        "summary": "RoboVerse rgb",
+        "kind": "observation",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "output": {
+          "type": "object"
+        },
+        "semantics": {
+          "source": "last published owner-native frame; callback returns None when no ready frame",
+          "encoding": "jpeg",
+          "no_native_capture_on_read": true,
+          "height": 256.0,
+          "geometry_source": "loaded MuJoCo model camera; no calibration claimed",
+          "cache_only": true,
+          "width": 256.0,
+          "role": "scene",
+          "camera_identity": "camera.front"
+        },
+        "access": "read"
+      },
+      "verification": "untested",
+      "capability": "rgb",
+      "binding_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "contract": {
+        "uri": "rap://roboverse/rgb/v1",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "parameters": {
+        "camera_width": 256.0,
+        "camera_height": 256.0,
+        "geometry_source": "loaded MuJoCo model camera; no calibration claimed",
+        "camera_identity": "camera.front",
+        "camera_role": "scene"
+      },
+      "binding": {
+        "implementation": "example.adapter",
+        "revision": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "camera.front/capability/rgb"
+      },
+      "verification_status": {
+        "status": "unverified",
+        "evaluated_at": "1970-01-01T00:00:00+00:00",
+        "reason": "developer structural fixture; not live evidence"
+      }
+    },
+    {
+      "instance_id": "robot",
+      "definition": {
+        "profile": "rap://management/robot/stop/v3",
+        "summary": "robot stop",
+        "kind": "service",
+        "input": {
+          "properties": {
+            "reason": "developer structural fixture; not live evidence"
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "output": {
+          "type": "object"
+        },
+        "semantics": {
+          "admission": "existing Runtime guards; control requests must reach active operations",
+          "interaction": "request_reply",
+          "retry": "same request_id returns original result; a new stop intent needs a new request_id",
+          "max_rate_hz": 20.0,
+          "result": "stopped: {}; returns only after backend stop and cleanup",
+          "scope": "whole primary robot actuator backend; not a hardware emergency stop"
+        },
+        "access": "write",
+        "read_options": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        }
+      },
+      "verification": "software",
+      "capability": "stop",
+      "binding_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "contract": {
+        "uri": "rap://management/robot/stop/v3",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "parameters": {
+        "label": "robot stop"
+      },
+      "binding": {
+        "implementation": "example.adapter",
+        "revision": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot/capability/stop"
+      },
+      "verification_status": {
+        "status": "unverified",
+        "evaluated_at": "1970-01-01T00:00:00+00:00",
+        "reason": "developer structural fixture; not live evidence"
+      }
+    },
+    {
+      "instance_id": "environment",
+      "definition": {
+        "profile": "rap://management/environment/description/v3",
+        "summary": "environment description",
+        "kind": "service",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "output": {
+          "type": "object"
+        },
+        "semantics": {
+          "admission": "existing Runtime guards; control requests must reach active operations",
+          "interaction": "state",
+          "max_rate_hz": 20.0
+        },
+        "access": "read",
+        "read_options": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        }
+      },
+      "verification": "software",
+      "capability": "description",
+      "binding_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "contract": {
+        "uri": "rap://management/environment/description/v3",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "parameters": {
+        "label": "environment description"
+      },
+      "binding": {
+        "implementation": "example.adapter",
+        "revision": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "environment/capability/description"
+      },
+      "verification_status": {
+        "status": "unverified",
+        "evaluated_at": "1970-01-01T00:00:00+00:00",
+        "reason": "developer structural fixture; not live evidence"
+      }
+    },
+    {
+      "instance_id": "environment",
+      "definition": {
+        "profile": "rap://management/environment/state/v3",
+        "summary": "environment state",
+        "kind": "service",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "output": {
+          "type": "object"
+        },
+        "semantics": {
+          "admission": "existing Runtime guards; control requests must reach active operations",
+          "interaction": "state",
+          "max_rate_hz": 20.0
+        },
+        "access": "read",
+        "read_options": {
+          "properties": {
+            "include_score": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        }
+      },
+      "verification": "software",
+      "capability": "state",
+      "binding_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "contract": {
+        "uri": "rap://management/environment/state/v3",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "parameters": {
+        "label": "environment state"
+      },
+      "binding": {
+        "implementation": "example.adapter",
+        "revision": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "environment/capability/state"
+      },
+      "verification_status": {
+        "status": "unverified",
+        "evaluated_at": "1970-01-01T00:00:00+00:00",
+        "reason": "developer structural fixture; not live evidence"
+      }
+    },
+    {
+      "instance_id": "environment",
+      "definition": {
+        "profile": "rap://management/environment/reset/v3",
+        "summary": "environment reset",
+        "kind": "service",
+        "input": {
+          "properties": {
+            "seed": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "task": {
+              "type": "string"
+            },
+            "expected_episode_id": {
+              "type": "string"
+            },
+            "options": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "output": {
+          "type": "object"
+        },
+        "semantics": {
+          "disconnect": "continues to completion; retry same request_id for the original result",
+          "admission": "existing Runtime guards; control requests must reach active operations",
+          "options_contract": "environment.description returns reset_options; backend validates before mutation",
+          "interaction": "request_reply",
+          "max_rate_hz": 20.0
+        },
+        "access": "write",
+        "read_options": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        }
+      },
+      "verification": "software",
+      "capability": "reset",
+      "binding_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "contract": {
+        "uri": "rap://management/environment/reset/v3",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "parameters": {
+        "label": "environment reset"
+      },
+      "binding": {
+        "implementation": "example.adapter",
+        "revision": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "environment/capability/reset"
+      },
+      "verification_status": {
+        "status": "unverified",
+        "evaluated_at": "1970-01-01T00:00:00+00:00",
+        "reason": "developer structural fixture; not live evidence"
+      }
+    }
+  ],
+  "devices": [
+    {
+      "instance_id": "robot",
+      "type": "robot",
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot"
+      },
+      "semantics": {
+        "native_mode": "direct_official_native_bundle",
+        "configuration_name": "robot",
+        "model_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "configuration_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "asset_version": "sanitized",
+        "backend": "mujoco",
+        "assets_revision": "0000000000000000000000000000000000000000",
+        "configuration_sha256_source": "official native_libero.py source file; not model XML",
+        "source_file": "sanitized",
+        "configuration_class": "example.NativeEnv",
+        "wrapper_instantiated": false,
+        "compiled_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "init_npz_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "upstream_revision": "0000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "instance_id": "robot.joint1",
+      "type": "joint",
+      "parent_id": "robot",
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint1"
+      },
+      "semantics": {
+        "effort_unit": "N*m",
+        "position_unit": "rad",
+        "limits": [
+          -2.8973,
+          2.8973
+        ],
+        "control_type": "effort",
+        "velocity_unit": "rad_s",
+        "name": "joint1",
+        "effort_range": [
+          -80.0,
+          80.0
+        ],
+        "type": "hinge",
+        "effort_limit": 80.0
+      }
+    },
+    {
+      "instance_id": "robot.joint2",
+      "type": "joint",
+      "parent_id": "robot",
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint2"
+      },
+      "semantics": {
+        "effort_unit": "N*m",
+        "position_unit": "rad",
+        "limits": [
+          -1.7628,
+          1.7628
+        ],
+        "control_type": "effort",
+        "velocity_unit": "rad_s",
+        "name": "joint2",
+        "effort_range": [
+          -80.0,
+          80.0
+        ],
+        "type": "hinge",
+        "effort_limit": 80.0
+      }
+    },
+    {
+      "instance_id": "robot.joint3",
+      "type": "joint",
+      "parent_id": "robot",
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint3"
+      },
+      "semantics": {
+        "effort_unit": "N*m",
+        "position_unit": "rad",
+        "limits": [
+          -2.8973,
+          2.8973
+        ],
+        "control_type": "effort",
+        "velocity_unit": "rad_s",
+        "name": "joint3",
+        "effort_range": [
+          -80.0,
+          80.0
+        ],
+        "type": "hinge",
+        "effort_limit": 80.0
+      }
+    },
+    {
+      "instance_id": "robot.joint4",
+      "type": "joint",
+      "parent_id": "robot",
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint4"
+      },
+      "semantics": {
+        "effort_unit": "N*m",
+        "position_unit": "rad",
+        "limits": [
+          -3.0718,
+          -0.0698
+        ],
+        "control_type": "effort",
+        "velocity_unit": "rad_s",
+        "name": "joint4",
+        "effort_range": [
+          -80.0,
+          80.0
+        ],
+        "type": "hinge",
+        "effort_limit": 80.0
+      }
+    },
+    {
+      "instance_id": "robot.joint5",
+      "type": "joint",
+      "parent_id": "robot",
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint5"
+      },
+      "semantics": {
+        "effort_unit": "N*m",
+        "position_unit": "rad",
+        "limits": [
+          -2.8973,
+          2.8973
+        ],
+        "control_type": "effort",
+        "velocity_unit": "rad_s",
+        "name": "joint5",
+        "effort_range": [
+          -80.0,
+          80.0
+        ],
+        "type": "hinge",
+        "effort_limit": 80.0
+      }
+    },
+    {
+      "instance_id": "robot.joint6",
+      "type": "joint",
+      "parent_id": "robot",
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint6"
+      },
+      "semantics": {
+        "effort_unit": "N*m",
+        "position_unit": "rad",
+        "limits": [
+          -0.0175,
+          3.7525
+        ],
+        "control_type": "effort",
+        "velocity_unit": "rad_s",
+        "name": "joint6",
+        "effort_range": [
+          -12.0,
+          12.0
+        ],
+        "type": "hinge",
+        "effort_limit": 12.0
+      }
+    },
+    {
+      "instance_id": "robot.joint7",
+      "type": "joint",
+      "parent_id": "robot",
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint7"
+      },
+      "semantics": {
+        "effort_unit": "N*m",
+        "position_unit": "rad",
+        "limits": [
+          -2.8973,
+          2.8973
+        ],
+        "control_type": "effort",
+        "velocity_unit": "rad_s",
+        "name": "joint7",
+        "effort_range": [
+          -12.0,
+          12.0
+        ],
+        "type": "hinge",
+        "effort_limit": 12.0
+      }
+    },
+    {
+      "instance_id": "robot.gripper0_finger_joint1",
+      "type": "joint",
+      "parent_id": "robot",
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.gripper0_finger_joint1"
+      },
+      "semantics": {
+        "velocity_unit": "m_s",
+        "position_unit": "m",
+        "limits": [
+          0.0,
+          0.04
+        ],
+        "control_type": "position",
+        "type": "slide",
+        "name": "gripper0_finger_joint1"
+      }
+    },
+    {
+      "instance_id": "robot.gripper0_finger_joint2",
+      "type": "joint",
+      "parent_id": "robot",
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.gripper0_finger_joint2"
+      },
+      "semantics": {
+        "velocity_unit": "m_s",
+        "position_unit": "m",
+        "limits": [
+          -0.04,
+          0.0
+        ],
+        "control_type": "position",
+        "type": "slide",
+        "name": "gripper0_finger_joint2"
+      }
+    },
+    {
+      "instance_id": "camera.front",
+      "type": "camera",
+      "parent_id": "robot",
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "camera.front"
+      },
+      "semantics": {
+        "native_id": 2.0,
+        "geometry_source": "loaded MuJoCo model camera; no calibration claimed",
+        "height": 256.0,
+        "data_types": [
+          "rgb"
+        ],
+        "name": "camera.front",
+        "width": 256.0,
+        "role": "scene",
+        "geometry_verified": false
+      }
+    },
+    {
+      "instance_id": "environment",
+      "type": "environment",
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "environment"
+      }
+    }
+  ],
+  "status": {
+    "healthy": true,
+    "capabilities": [
+      {
+        "instance_id": "robot",
+        "availability": "available",
+        "capability": "state"
+      },
+      {
+        "instance_id": "robot",
+        "availability": "available",
+        "capability": "move_joints"
+      },
+      {
+        "instance_id": "robot",
+        "availability": "available",
+        "capability": "effort"
+      },
+      {
+        "instance_id": "camera.front",
+        "availability": "available",
+        "capability": "rgb"
+      },
+      {
+        "instance_id": "robot",
+        "availability": "available",
+        "capability": "stop"
+      },
+      {
+        "instance_id": "environment",
+        "availability": "available",
+        "capability": "description"
+      },
+      {
+        "instance_id": "environment",
+        "availability": "available",
+        "capability": "state"
+      },
+      {
+        "instance_id": "environment",
+        "availability": "available",
+        "capability": "reset"
+      }
+    ]
+  },
+  "contracts": [
+    {
+      "identity": {
+        "uri": "rap://roboverse/state/v1",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "template": {
+        "output": {
+          "properties": {
+            "effort_target": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "position_targets": {
+              "oneOf": [
+                {
+                  "additionalProperties": {
+                    "type": "number"
+                  },
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "velocities": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "simulation_step": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "episode_id": {
+              "minLength": 1.0,
+              "type": "string"
+            },
+            "qfrc_actuator": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "joint_order": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "root_angular_velocity_rad_s": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "T_world_root": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "root_pose_xyz_xyzw": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "positions": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "root_linear_velocity_m_s": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "positions",
+            "velocities",
+            "position_targets",
+            "joint_order",
+            "episode_id",
+            "simulation_step"
+          ]
+        },
+        "summary": "RoboVerse state",
+        "profile": "rap://roboverse/state/v1",
+        "access": "read",
+        "kind": "state",
+        "semantics": {
+          "joint_order": {
+            "$parameter": "joint_order"
+          },
+          "model_identity": {
+            "$parameter": "model_identity"
+          },
+          "joint_metadata_source": {
+            "$parameter": "joint_metadata_source"
+          },
+          "capture": "last completed owner-native step; Read never renders, resets or steps",
+          "joint_facts": {
+            "$parameter": "joint_facts"
+          }
+        },
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        }
+      },
+      "parameters_schema": {
+        "properties": {
+          "model_identity": {
+            "properties": {
+              "asset_version": "sanitized",
+              "configuration_class": "example.NativeEnv",
+              "configuration_name": "robot",
+              "source_file": "sanitized",
+              "backend": {
+                "minLength": 1.0,
+                "type": "string"
+              },
+              "upstream_revision": "0000000000000000000000000000000000000000",
+              "configuration_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "configuration_class",
+              "configuration_name",
+              "backend",
+              "asset_version",
+              "upstream_revision",
+              "configuration_sha256",
+              "source_file"
+            ]
+          },
+          "joint_metadata_source": {
+            "minLength": 1.0,
+            "type": "string"
+          },
+          "joint_order": {
+            "uniqueItems": true,
+            "minItems": 1.0,
+            "type": "array",
+            "items": {
+              "minLength": 1.0,
+              "type": "string"
+            }
+          },
+          "joint_facts": {
+            "minItems": 1.0,
+            "type": "array",
+            "items": {
+              "properties": {
+                "effort_unit": {
+                  "enum": [
+                    "N*m",
+                    "N"
+                  ]
+                },
+                "position_unit": {
+                  "enum": [
+                    "rad",
+                    "m"
+                  ]
+                },
+                "limits": {
+                  "maxItems": 2.0,
+                  "minItems": 2.0,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "control_type": {
+                  "enum": [
+                    "position",
+                    "effort"
+                  ]
+                },
+                "velocity_unit": {
+                  "enum": [
+                    "rad_s",
+                    "m_s"
+                  ]
+                },
+                "name": {
+                  "minLength": 1.0,
+                  "type": "string"
+                },
+                "effort_range": {
+                  "maxItems": 2.0,
+                  "minItems": 2.0,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "type": {
+                  "enum": [
+                    "hinge",
+                    "slide"
+                  ]
+                },
+                "effort_limit": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                }
+              },
+              "allOf": [
+                {
+                  "then": {
+                    "required": [
+                      "effort_unit",
+                      "effort_limit"
+                    ]
+                  },
+                  "if": {
+                    "properties": {
+                      "control_type": {
+                        "const": "effort"
+                      }
+                    },
+                    "required": [
+                      "control_type"
+                    ]
+                  }
+                }
+              ],
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "name",
+                "type",
+                "position_unit",
+                "velocity_unit",
+                "limits",
+                "control_type"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "joint_order",
+          "joint_facts",
+          "model_identity",
+          "joint_metadata_source"
+        ]
+      },
+      "interaction": "state",
+      "maturity": "draft"
+    },
+    {
+      "identity": {
+        "uri": "rap://roboverse/move_joints/v1",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "template": {
+        "output": {
+          "type": "object"
+        },
+        "summary": "RoboVerse move_joints",
+        "profile": "rap://roboverse/move_joints/v1",
+        "access": "write",
+        "kind": "action",
+        "semantics": {
+          "native_mode": "position",
+          "commanded_joint_order": {
+            "$parameter": "commanded_joint_order"
+          },
+          "completion": "commands_sent is not arrival; target_reached measures the published state",
+          "model_identity": {
+            "$parameter": "model_identity"
+          },
+          "joint_order": {
+            "$parameter": "joint_order"
+          },
+          "stop": "command the measured current joint target after the completed native step; not an emergency stop and not an environment reset",
+          "joint_facts": {
+            "$parameter": "joint_facts"
+          }
+        },
+        "input": {
+          "properties": {
+            "targets": {
+              "$parameter": "target_schema"
+            },
+            "tolerance": {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            "completion": {
+              "enum": [
+                "commands_sent",
+                "target_reached"
+              ],
+              "default": "commands_sent"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "targets"
+          ]
+        }
+      },
+      "parameters_schema": {
+        "properties": {
+          "commanded_joint_order": {
+            "uniqueItems": true,
+            "minItems": 1.0,
+            "type": "array",
+            "items": {
+              "minLength": 1.0,
+              "type": "string"
+            }
+          },
+          "target_schema": {
+            "type": "object"
+          },
+          "model_identity": {
+            "properties": {
+              "asset_version": "sanitized",
+              "configuration_class": "example.NativeEnv",
+              "configuration_name": "robot",
+              "source_file": "sanitized",
+              "backend": {
+                "minLength": 1.0,
+                "type": "string"
+              },
+              "upstream_revision": "0000000000000000000000000000000000000000",
+              "configuration_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "configuration_class",
+              "configuration_name",
+              "backend",
+              "asset_version",
+              "upstream_revision",
+              "configuration_sha256",
+              "source_file"
+            ]
+          },
+          "joint_order": {
+            "uniqueItems": true,
+            "minItems": 1.0,
+            "type": "array",
+            "items": {
+              "minLength": 1.0,
+              "type": "string"
+            }
+          },
+          "joint_facts": {
+            "minItems": 1.0,
+            "type": "array",
+            "items": {
+              "properties": {
+                "effort_unit": {
+                  "enum": [
+                    "N*m",
+                    "N"
+                  ]
+                },
+                "position_unit": {
+                  "enum": [
+                    "rad",
+                    "m"
+                  ]
+                },
+                "limits": {
+                  "maxItems": 2.0,
+                  "minItems": 2.0,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "control_type": {
+                  "enum": [
+                    "position",
+                    "effort"
+                  ]
+                },
+                "velocity_unit": {
+                  "enum": [
+                    "rad_s",
+                    "m_s"
+                  ]
+                },
+                "name": {
+                  "minLength": 1.0,
+                  "type": "string"
+                },
+                "effort_range": {
+                  "maxItems": 2.0,
+                  "minItems": 2.0,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "type": {
+                  "enum": [
+                    "hinge",
+                    "slide"
+                  ]
+                },
+                "effort_limit": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                }
+              },
+              "allOf": [
+                {
+                  "then": {
+                    "required": [
+                      "effort_unit",
+                      "effort_limit"
+                    ]
+                  },
+                  "if": {
+                    "properties": {
+                      "control_type": {
+                        "const": "effort"
+                      }
+                    },
+                    "required": [
+                      "control_type"
+                    ]
+                  }
+                }
+              ],
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "name",
+                "type",
+                "position_unit",
+                "velocity_unit",
+                "limits",
+                "control_type"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "joint_order",
+          "joint_facts",
+          "commanded_joint_order",
+          "model_identity",
+          "target_schema"
+        ]
+      },
+      "interaction": "operation",
+      "maturity": "draft"
+    },
+    {
+      "identity": {
+        "uri": "rap://roboverse/effort/v1",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "template": {
+        "output": {
+          "type": "object"
+        },
+        "summary": "RoboVerse effort",
+        "profile": "rap://roboverse/effort/v1",
+        "access": "write",
+        "kind": "action",
+        "semantics": {
+          "native_mode": "effort",
+          "joint_order": {
+            "$parameter": "joint_order"
+          },
+          "joint_facts": {
+            "$parameter": "joint_facts"
+          },
+          "stop": "zero effort after the completed native step; not stationary under gravity or contact and not a hardware emergency stop",
+          "commanded_joint_order": {
+            "$parameter": "commanded_joint_order"
+          },
+          "model_identity": {
+            "$parameter": "model_identity"
+          },
+          "measurement": "actual native setter/physics-step window only; not stream lifetime and not a position-at-rest claim",
+          "effort_ranges": {
+            "$parameter": "effort_ranges"
+          },
+          "effort_units": {
+            "$parameter": "effort_units"
+          }
+        },
+        "input": {
+          "properties": {
+            "steps": {
+              "minimum": 1.0,
+              "maximum": {
+                "$parameter": "step_limit"
+              },
+              "type": "integer"
+            },
+            "targets": {
+              "$parameter": "target_schema"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "targets"
+          ]
+        }
+      },
+      "parameters_schema": {
+        "properties": {
+          "target_schema": {
+            "type": "object"
+          },
+          "step_limit": {
+            "minimum": 1.0,
+            "maximum": 100000.0,
+            "type": "integer"
+          },
+          "joint_order": {
+            "uniqueItems": true,
+            "minItems": 1.0,
+            "type": "array",
+            "items": {
+              "minLength": 1.0,
+              "type": "string"
+            }
+          },
+          "joint_facts": {
+            "minItems": 1.0,
+            "type": "array",
+            "items": {
+              "properties": {
+                "effort_unit": {
+                  "enum": [
+                    "N*m",
+                    "N"
+                  ]
+                },
+                "position_unit": {
+                  "enum": [
+                    "rad",
+                    "m"
+                  ]
+                },
+                "limits": {
+                  "maxItems": 2.0,
+                  "minItems": 2.0,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "control_type": {
+                  "enum": [
+                    "position",
+                    "effort"
+                  ]
+                },
+                "velocity_unit": {
+                  "enum": [
+                    "rad_s",
+                    "m_s"
+                  ]
+                },
+                "name": {
+                  "minLength": 1.0,
+                  "type": "string"
+                },
+                "effort_range": {
+                  "maxItems": 2.0,
+                  "minItems": 2.0,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "type": {
+                  "enum": [
+                    "hinge",
+                    "slide"
+                  ]
+                },
+                "effort_limit": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                }
+              },
+              "allOf": [
+                {
+                  "then": {
+                    "required": [
+                      "effort_unit",
+                      "effort_limit"
+                    ]
+                  },
+                  "if": {
+                    "properties": {
+                      "control_type": {
+                        "const": "effort"
+                      }
+                    },
+                    "required": [
+                      "control_type"
+                    ]
+                  }
+                }
+              ],
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "name",
+                "type",
+                "position_unit",
+                "velocity_unit",
+                "limits",
+                "control_type"
+              ]
+            }
+          },
+          "commanded_joint_order": {
+            "uniqueItems": true,
+            "minItems": 1.0,
+            "type": "array",
+            "items": {
+              "minLength": 1.0,
+              "type": "string"
+            }
+          },
+          "model_identity": {
+            "properties": {
+              "asset_version": "sanitized",
+              "configuration_class": "example.NativeEnv",
+              "configuration_name": "robot",
+              "source_file": "sanitized",
+              "backend": {
+                "minLength": 1.0,
+                "type": "string"
+              },
+              "upstream_revision": "0000000000000000000000000000000000000000",
+              "configuration_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "configuration_class",
+              "configuration_name",
+              "backend",
+              "asset_version",
+              "upstream_revision",
+              "configuration_sha256",
+              "source_file"
+            ]
+          },
+          "effort_ranges": {
+            "minProperties": 1.0,
+            "additionalProperties": {
+              "maxItems": 2.0,
+              "minItems": 2.0,
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "effort_units": {
+            "minProperties": 1.0,
+            "additionalProperties": {
+              "enum": [
+                "N*m",
+                "N"
+              ]
+            },
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "joint_order",
+          "joint_facts",
+          "commanded_joint_order",
+          "model_identity",
+          "effort_units",
+          "effort_ranges",
+          "target_schema",
+          "step_limit"
+        ]
+      },
+      "interaction": "operation",
+      "maturity": "draft"
+    },
+    {
+      "identity": {
+        "uri": "rap://roboverse/rgb/v1",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "template": {
+        "output": {
+          "type": "object"
+        },
+        "summary": "RoboVerse rgb",
+        "profile": "rap://roboverse/rgb/v1",
+        "access": "read",
+        "kind": "observation",
+        "semantics": {
+          "source": "last published owner-native frame; callback returns None when no ready frame",
+          "encoding": "jpeg",
+          "no_native_capture_on_read": true,
+          "height": {
+            "$parameter": "camera_height"
+          },
+          "geometry_source": {
+            "$parameter": "geometry_source"
+          },
+          "cache_only": true,
+          "width": {
+            "$parameter": "camera_width"
+          },
+          "role": {
+            "$parameter": "camera_role"
+          },
+          "camera_identity": {
+            "$parameter": "camera_identity"
+          }
+        },
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        }
+      },
+      "parameters_schema": {
+        "properties": {
+          "camera_width": {
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "camera_height": {
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "geometry_source": {
+            "minLength": 1.0,
+            "type": "string"
+          },
+          "camera_identity": {
+            "minLength": 1.0,
+            "type": "string"
+          },
+          "camera_role": {
+            "minLength": 1.0,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "camera_identity",
+          "camera_role",
+          "geometry_source",
+          "camera_width",
+          "camera_height"
+        ]
+      },
+      "interaction": "state",
+      "maturity": "draft"
+    },
+    {
+      "identity": {
+        "uri": "rap://management/robot/stop/v3",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "template": {
+        "output": {
+          "type": "object"
+        },
+        "profile": "rap://management/robot/stop/v3",
+        "kind": "service",
+        "read_options": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "semantics": {
+          "retry": "same request_id returns original result; a new stop intent needs a new request_id",
+          "interaction": "request_reply",
+          "admission": "existing Runtime guards; control requests must reach active operations",
+          "max_rate_hz": 20.0,
+          "result": "stopped: {}; returns only after backend stop and cleanup",
+          "scope": "whole primary robot actuator backend; not a hardware emergency stop"
+        },
+        "input": {
+          "properties": {
+            "reason": "developer structural fixture; not live evidence"
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "summary": {
+          "$parameter": "label"
+        },
+        "access": "write"
+      },
+      "parameters_schema": {
+        "properties": {
+          "label": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label"
+        ]
+      },
+      "interaction": "operation",
+      "maturity": "draft"
+    },
+    {
+      "identity": {
+        "uri": "rap://management/environment/description/v3",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "template": {
+        "output": {
+          "type": "object"
+        },
+        "profile": "rap://management/environment/description/v3",
+        "kind": "service",
+        "read_options": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "semantics": {
+          "admission": "existing Runtime guards; control requests must reach active operations",
+          "interaction": "state",
+          "max_rate_hz": 20.0
+        },
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "summary": {
+          "$parameter": "label"
+        },
+        "access": "read"
+      },
+      "parameters_schema": {
+        "properties": {
+          "label": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label"
+        ]
+      },
+      "interaction": "state",
+      "maturity": "draft"
+    },
+    {
+      "identity": {
+        "uri": "rap://management/environment/state/v3",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "template": {
+        "output": {
+          "type": "object"
+        },
+        "profile": "rap://management/environment/state/v3",
+        "kind": "service",
+        "read_options": {
+          "properties": {
+            "include_score": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "semantics": {
+          "admission": "existing Runtime guards; control requests must reach active operations",
+          "interaction": "state",
+          "max_rate_hz": 20.0
+        },
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "summary": {
+          "$parameter": "label"
+        },
+        "access": "read"
+      },
+      "parameters_schema": {
+        "properties": {
+          "label": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label"
+        ]
+      },
+      "interaction": "state",
+      "maturity": "draft"
+    },
+    {
+      "identity": {
+        "uri": "rap://management/environment/reset/v3",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "template": {
+        "output": {
+          "type": "object"
+        },
+        "profile": "rap://management/environment/reset/v3",
+        "kind": "service",
+        "read_options": {
+          "properties": {},
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "semantics": {
+          "disconnect": "continues to completion; retry same request_id for the original result",
+          "admission": "existing Runtime guards; control requests must reach active operations",
+          "options_contract": "environment.description returns reset_options; backend validates before mutation",
+          "interaction": "request_reply",
+          "max_rate_hz": 20.0
+        },
+        "input": {
+          "properties": {
+            "seed": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "task": {
+              "type": "string"
+            },
+            "expected_episode_id": {
+              "type": "string"
+            },
+            "options": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": []
+        },
+        "summary": {
+          "$parameter": "label"
+        },
+        "access": "write"
+      },
+      "parameters_schema": {
+        "properties": {
+          "label": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label"
+        ]
+      },
+      "interaction": "operation",
+      "maturity": "draft"
+    }
+  ],
+  "relations": [
+    {
+      "kind": "part_of",
+      "child": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint1"
+      },
+      "parent": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot"
+      }
+    },
+    {
+      "kind": "part_of",
+      "child": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint2"
+      },
+      "parent": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot"
+      }
+    },
+    {
+      "kind": "part_of",
+      "child": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint3"
+      },
+      "parent": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot"
+      }
+    },
+    {
+      "kind": "part_of",
+      "child": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint4"
+      },
+      "parent": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot"
+      }
+    },
+    {
+      "kind": "part_of",
+      "child": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint5"
+      },
+      "parent": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot"
+      }
+    },
+    {
+      "kind": "part_of",
+      "child": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint6"
+      },
+      "parent": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot"
+      }
+    },
+    {
+      "kind": "part_of",
+      "child": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.joint7"
+      },
+      "parent": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot"
+      }
+    },
+    {
+      "kind": "part_of",
+      "child": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.gripper0_finger_joint1"
+      },
+      "parent": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot"
+      }
+    },
+    {
+      "kind": "part_of",
+      "child": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot.gripper0_finger_joint2"
+      },
+      "parent": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot"
+      }
+    },
+    {
+      "kind": "part_of",
+      "child": {
+        "scope": "runtime-anonymous",
+        "local_id": "camera.front"
+      },
+      "parent": {
+        "scope": "runtime-anonymous",
+        "local_id": "robot"
+      }
+    }
+  ],
+  "resources": [
+    {
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "resource/robot"
+      },
+      "key": "robot",
+      "authority": "runtime-anonymous",
+      "sharing": "exclusive"
+    },
+    {
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "resource/robot.joint1"
+      },
+      "key": "robot.joint1",
+      "authority": "runtime-anonymous",
+      "sharing": "exclusive"
+    },
+    {
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "resource/robot.joint2"
+      },
+      "key": "robot.joint2",
+      "authority": "runtime-anonymous",
+      "sharing": "exclusive"
+    },
+    {
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "resource/robot.joint3"
+      },
+      "key": "robot.joint3",
+      "authority": "runtime-anonymous",
+      "sharing": "exclusive"
+    },
+    {
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "resource/robot.joint4"
+      },
+      "key": "robot.joint4",
+      "authority": "runtime-anonymous",
+      "sharing": "exclusive"
+    },
+    {
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "resource/robot.joint5"
+      },
+      "key": "robot.joint5",
+      "authority": "runtime-anonymous",
+      "sharing": "exclusive"
+    },
+    {
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "resource/robot.joint6"
+      },
+      "key": "robot.joint6",
+      "authority": "runtime-anonymous",
+      "sharing": "exclusive"
+    },
+    {
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "resource/robot.joint7"
+      },
+      "key": "robot.joint7",
+      "authority": "runtime-anonymous",
+      "sharing": "exclusive"
+    },
+    {
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "resource/robot.gripper0_finger_joint1"
+      },
+      "key": "robot.gripper0_finger_joint1",
+      "authority": "runtime-anonymous",
+      "sharing": "exclusive"
+    },
+    {
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "resource/robot.gripper0_finger_joint2"
+      },
+      "key": "robot.gripper0_finger_joint2",
+      "authority": "runtime-anonymous",
+      "sharing": "exclusive"
+    },
+    {
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "resource/camera.front"
+      },
+      "key": "camera.front",
+      "authority": "runtime-anonymous",
+      "sharing": "exclusive"
+    },
+    {
+      "identity": {
+        "scope": "runtime-anonymous",
+        "local_id": "resource/environment"
+      },
+      "key": "environment",
+      "authority": "runtime-anonymous",
+      "sharing": "exclusive"
+    }
+  ],
+  "execution": {
+    "query": true,
+    "control": true
+  }
+}

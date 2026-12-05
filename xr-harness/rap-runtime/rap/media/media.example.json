@@ -1,0 +1,8 @@
+{
+  "enabled": false,
+  "fps": 15,
+  "rtsp_base_url": "rtsp://127.0.0.1:19520",
+  "mediamtx_api_url": "http://127.0.0.1:19620",
+  "whep_base_url": "http://127.0.0.1:19580",
+  "ffmpeg_path": "ffmpeg"
+}

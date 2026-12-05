@@ -1,0 +1,35 @@
+# machine_profiles/gateway-http/profile.yaml
+#
+# **第二台 System0 的档案**（演练机，非当前部署机）：演示"换机器 = 换桥接配置"。
+#
+# 这台机器和当前的厂商桌面栈**没有任何共同接口**：它不跑 ROS2/DDS，只有一个
+# HTTP 网关（自家 API）。同一套 XR Harness 内部实现（通道名、能力契约、总线读口、
+# 帧契约）不改一行，只换 `bindings.yaml` 里的服务形式：`topic:` → `url:`。
+#
+# 声明方式与真机一致：先声明能力，再把能力的通道接进来。
+#
+# ⚠️ 边界说明（不吹）：本档案用于**通道层演练**——证明"服务形式换了、内部实现不改"。
+# 这台机器要真正运动，还需要一个实现 `RobotBackend` 的 **actuator 适配器**
+# （`actuator.adapter: http_gateway` 是 M3 的交付物，尚未实现）。因此：
+#   - `platform/tests/test_system0_profiles.py` 的载入校验会校验它（可载入、能力覆盖完整）；
+#   - `POST /system0/selftest` 在真机上会因缺适配器而报出来，**不会假装通过**。
+schema_version: 1
+
+id: gateway-http
+label: HTTP 网关机（演练：换服务形式不换内部实现）
+system0_profile: dual-arm-single-gateway
+
+capabilities:
+  arm.motion: declared
+  gripper.motion: declared
+  video.front: declared
+
+actuator:
+  # M3 交付物：把网关的指令接口实现成 RobotBackend。
+  # adapter_status: planned 是**声明**（不是注释）：起 motion 服务时解析到
+  # planned 会明确报错"这台机器的适配器还没实现"，不会被悄悄换成别的适配器。
+  adapter: http_gateway
+  adapter_status: planned
+  takeover_actuator: bridge
+
+bindings: bindings.yaml

@@ -1,0 +1,61 @@
+version: 1
+calibration_date: "2026-08-10 16h5 live RGB verification"
+robot_sn: XRZM11ZE2603230037
+
+# Frame convention: p_target = T_target_from_source @ p_source.
+# The wrist hand-eye values come from the robot calibration restored under
+# /opt/xr/config/calibration/XRZM11ZE2603230037/external_params.yaml and were
+# checked by projecting the same physical tag16h5 board into Head and Right RGB.
+tag:
+  family: tag16h5
+  size_m: 0.0525
+  preferred_ids: [8, 29]
+  allow_other_common_ids: false
+  minimum_common_tags: 1
+  max_reprojection_rms_px: 3.0
+  max_translation_spread_m: 0.025
+  max_rotation_spread_deg: 3.0
+
+head_camera:
+  frame_id: camera_head_front_color_optical_frame
+  distortion_model: pinhole
+  intrinsic:
+    - [716.7147827148438, 0.0, 641.5491333007812]
+    - [0.0, 716.3026733398438, 358.712890625]
+    - [0.0, 0.0, 1.0]
+  distortion:
+    - -0.01949981600046158
+    - 0.00679774908348918
+    - -0.0005026041762903333
+    - -0.0003009021747857332
+    - 0.0
+
+right_camera:
+  frame_id: camera_right_color_optical_frame
+  distortion_model: fisheye
+  intrinsic:
+    - [280.43719482421875, 0.0, 321.1875915527344]
+    - [0.0, 280.4251708984375, 247.8540802001953]
+    - [0.0, 0.0, 1.0]
+  distortion:
+    - -0.020901430398225784
+    - 0.008132773451507092
+    - -0.01693667843937874
+    - 0.006875071208924055
+
+right_hand_eye:
+  convention: p_right_camera = T_right_camera_from_flange @ p_flange
+  transform_right_camera_from_flange:
+    - [0.012267383171651991, -0.9997962930805, 0.016027590355711496, 0.00003235544119281662]
+    - [-0.42990263221146413, -0.019745256405631184, -0.9026593220407853, 0.11941151072697817]
+    - [0.9027919129720725, 0.004182964495010655, -0.43005728069672206, -0.034949201755002324]
+    - [0.0, 0.0, 0.0, 1.0]
+
+grasp_mapping:
+  # Robocontrol end_pose is the flange pose. TCP is +162 mm along flange +X.
+  tcp_offset_from_flange_m: [0.162, 0.0, 0.0]
+  # Verified robot TCP convention differs from AnyGrasp by Rx(pi).
+  rotation_grasp_from_tcp:
+    - [1.0, 0.0, 0.0]
+    - [0.0, -1.0, 0.0]
+    - [0.0, 0.0, -1.0]

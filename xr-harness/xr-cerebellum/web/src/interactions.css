@@ -1,0 +1,237 @@
+/* Interaction roles shared with xr-brand's XR_INTERACTION_CSS. Keep status
+   colors independent: selected is a choice, not a device/runtime state. */
+:root {
+  --xr-hover-bg: #e9e8ee;
+  --xr-pressed-bg: #e6e4eb;
+  --xr-selected-bg: #eeebfb;
+  --xr-selected-hover-bg: #e5e0f7;
+  --xr-selected-text: #5141ba;
+  --xr-selected-line: #c9c1eb;
+  --xr-focus: #8b82ae;
+  --xr-control-bg: #fff;
+  --xr-control-hover-line: #b8b4c2;
+  --xr-disabled-bg: #f2f1f4;
+  --xr-disabled-text: #9c98a4;
+  --xr-menu-radius: 10px;
+  --xr-menu-shadow: 0 8px 28px #2423291a, 0 2px 6px #24232908;
+}
+
+/* This document owns teleported dialogs as well as the main shell. */
+body :is(button, input, textarea, select, summary, a) {
+  accent-color: var(--xr-action);
+}
+body :is(button, summary, a, input, textarea, select):focus:not(:focus-visible) { outline: none; }
+body :is(button, summary, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--xr-focus) !important;
+  outline-offset: 2px;
+}
+body :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), textarea, select) {
+  border-color: var(--xr-line-control) !important;
+  border-radius: var(--xr-radius-sm) !important;
+  color: var(--xr-text) !important;
+  background-color: var(--xr-control-bg) !important;
+  box-shadow: none !important;
+}
+body :is(input, textarea, select):hover:not(:disabled) { border-color: var(--xr-control-hover-line) !important; }
+body :is(input, textarea, select):focus { border-color: var(--xr-focus) !important; box-shadow: none !important; }
+body :is(input, textarea, select):disabled {
+  background-color: var(--xr-disabled-bg) !important;
+  color: var(--xr-disabled-text) !important;
+  cursor: not-allowed;
+}
+
+/* Neutral controls share soft-fill feedback; navigation and underline tabs
+   own their fill geometry. Hover never adds a ring or a new border. */
+body :is(.mode-switch button, .mode-seg button, .ps-choice-btn,
+  .lane-tabs button, .lane-action, .secondary, .ghost, .ghost-btn, .ctl,
+  .close-btn, .close, .icon-btn, .text-button, .panel-layout-button, .row-action-log,
+  .choose-card, .quick-tag, .import-toggle, .plan-op, .card-load,
+  .device-picker > button, .device-menu button, .clear-grounding, .add-connection,
+  .cancel, .back, .edit-connection, .missing-item, .tool-row summary,
+  .available-cards button, .vla-edit-btn, .quick-edit-btn, .plan-drop-end, .address-clear-btn):not(:where(.debug-monitoring .lanes-view *)) {
+  color: var(--xr-text);
+  box-shadow: none;
+}
+body :is(.mode-switch button, .mode-seg button, .ps-choice-btn,
+  .lane-tabs button, .lane-action, .secondary, .ghost, .ghost-btn, .ctl,
+  .close-btn, .close, .icon-btn, .text-button, .panel-layout-button, .row-action-log,
+  .choose-card, .quick-tag, .import-toggle, .plan-op, .card-load,
+  .device-picker > button, .device-menu button, .clear-grounding, .add-connection,
+  .cancel, .back, .edit-connection, .missing-item, .tool-row summary,
+  .available-cards button, .vla-edit-btn, .quick-edit-btn, .plan-drop-end, .address-clear-btn):not(:where(.debug-monitoring .lanes-view *)):hover:where(:not(:disabled):not(.danger):not(.del)) {
+  background-color: var(--xr-hover-bg) !important;
+  color: var(--xr-text-strong) !important;
+}
+body :is(.secondary, .ghost, .ghost-btn, .ctl, .icon-btn, .close-btn, .device-menu button):active:not(:disabled) {
+  background-color: var(--xr-pressed-bg) !important;
+}
+
+/* Navigation, segmented choices, menu selections and selected cards share a role. */
+body :is(.mode-switch button.on, .mode-seg button.on,
+  .ps-choice-btn.on,
+  .lane-tabs button[aria-selected='true'], .lane-action[aria-pressed='true'],
+  .device-option[aria-pressed='true'], .quick-tag.selected, .import-toggle.on,
+  .device-picker > button[aria-expanded='true']):not(:where(.debug-monitoring .lanes-view *)) {
+  background: var(--xr-selected-bg) !important;
+  color: var(--xr-selected-text) !important;
+  box-shadow: none !important;
+}
+body :is(.mode-switch button.on, .mode-seg button.on,
+  .ps-choice-btn.on,
+  .lane-tabs button[aria-selected='true'], .lane-action[aria-pressed='true'],
+  .device-option[aria-pressed='true'], .quick-tag.selected, .import-toggle.on):not(:where(.debug-monitoring .lanes-view *)):hover:not(:disabled) {
+  background: var(--xr-selected-hover-bg) !important;
+  color: var(--xr-selected-text) !important;
+}
+body :is(.workspace-tabs button.selected, .settings-categories button[aria-current]) {
+  color: var(--xr-selected-text) !important;
+}
+
+.xr-segmented {
+  display: inline-flex;
+  flex: none;
+  width: fit-content;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--xr-radius-md);
+  background: var(--xr-surface-soft);
+  white-space: nowrap;
+}
+.xr-segmented > button {
+  border: 0;
+  border-radius: var(--xr-radius-sm);
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--xr-text-2);
+  font-size: var(--xr-fs-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+.xr-segmented > button:hover:enabled { background: var(--xr-hover-bg); }
+.xr-segmented > button[aria-pressed='true']:enabled {
+  background: var(--xr-selected-bg);
+  color: var(--xr-selected-text);
+}
+.xr-segmented > button[aria-pressed='true']:hover:enabled { background: var(--xr-selected-hover-bg); }
+.xr-segmented:has(> button:disabled):not(:has(> button:enabled)) { background: var(--xr-disabled-bg); }
+.xr-segmented > button:disabled { color: var(--xr-disabled-text); }
+
+:is(.xr-switch-input, .check-row input[type='checkbox']) {
+  --xr-switch-width: 38px;
+  --xr-switch-height: 22px;
+  appearance: none;
+  flex: none;
+  width: var(--xr-switch-width);
+  height: var(--xr-switch-height);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--xr-radius-pill);
+  background: var(--xr-line-control);
+  position: relative;
+  cursor: pointer;
+}
+input.xr-switch-input.compact {
+  --xr-switch-width: 28px;
+  --xr-switch-height: 16px;
+}
+:is(.xr-switch-input, .check-row input[type='checkbox'])::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  width: calc(var(--xr-switch-height) - 4px);
+  height: calc(var(--xr-switch-height) - 4px);
+  border-radius: 50%;
+  background: var(--xr-control-bg);
+  box-shadow: var(--xr-shadow-card);
+  transition: inset-inline-start 140ms ease;
+}
+:is(.xr-switch-input, .check-row input[type='checkbox']):checked { background: var(--xr-action); }
+:is(.xr-switch-input, .check-row input[type='checkbox']):checked::after {
+  inset-inline-start: calc(var(--xr-switch-width) - var(--xr-switch-height) + 2px);
+}
+:is(.xr-switch-input, .check-row input[type='checkbox']):disabled::after {
+  background: var(--xr-disabled-text);
+  box-shadow: none;
+}
+
+body :is(.task-card-visual, .model-card, .signal-panel):hover {
+  background-color: var(--xr-hover-bg);
+  box-shadow: none !important;
+}
+body :is(.task-card-visual.selected, .model-card.current, .signal-panel.selected, .service-card.active) {
+  border-color: var(--xr-selected-line) !important;
+  box-shadow: none !important;
+}
+body .service-card.active .connection-option { background: var(--xr-selected-bg); }
+body .service-card.active .connection-option:hover { background: var(--xr-selected-hover-bg); }
+body .connection-option:hover { background: var(--xr-hover-bg); }
+body .table-wrap tbody tr:hover { background: var(--xr-hover-bg); }
+
+body :is(.run-btn:not(.terminate), button.primary, .primary-action-btn:not(.terminate),
+  .save-btn, .generate, .launch-btn, .capture, .apply, .ai-btn, .load-btn, .confirm, .xrcf-save) {
+  color: #fff !important;
+  background: var(--xr-action-fill) !important;
+  border-color: var(--xr-action) !important;
+  box-shadow: none !important;
+}
+body :is(.run-btn:not(.terminate), button.primary, .primary-action-btn:not(.terminate),
+  .save-btn, .generate, .launch-btn, .capture, .apply, .ai-btn, .load-btn, .confirm, .xrcf-save):hover:not(:disabled) {
+  background: var(--xr-action-fill-hover) !important;
+  border-color: var(--xr-action-strong) !important;
+}
+body :is(.ps-switch.on .ps-knob, .teleop-switch.on .knob) { background: var(--xr-action) !important; }
+body .ps-switch.on { color: var(--xr-action) !important; border-color: var(--xr-action) !important; }
+body button:disabled { cursor: not-allowed; box-shadow: none !important; }
+body :is(.run-btn, button.primary, :where(.platform-dialog) button.secondary, .primary-action-btn, .save-btn, .generate, .launch-btn, .capture, .apply, .ai-btn, .load-btn, .confirm):disabled {
+  background: var(--xr-disabled-bg) !important;
+  color: var(--xr-disabled-text) !important;
+  border-color: var(--xr-line) !important;
+  opacity: 1 !important;
+}
+
+body .xr-shell :is(.device-menu, .latency-popover, [role='menu'], [role='listbox']) {
+  background: var(--xr-control-bg);
+  border: 1px solid var(--xr-line);
+  border-radius: var(--xr-menu-radius);
+  box-shadow: var(--xr-menu-shadow);
+}
+body :is(.device-menu, [role='menu'], [role='listbox']) :is(button, [role='menuitem'], [role='option']) { border-radius: 6px; }
+
+/* Native select semantics and keyboard behavior remain intact. Browsers without
+   customizable select support retain their native picker. */
+@supports (appearance: base-select) {
+  body select:not([multiple]):not([size]),
+  body select:not([multiple]):not([size])::picker(select) { appearance: base-select; }
+  body select:not([multiple]):not([size]) {
+    display: inline-flex; align-items: center; gap: 8px; min-width: 0;
+    box-sizing: border-box; min-height: 30px; padding: 6px 10px;
+    background-image: none !important;
+  }
+  body select::picker-icon { color: var(--xr-muted); margin-left: auto; }
+  body select:open::picker-icon { rotate: 180deg; }
+  body select:not([multiple]):not([size])::picker(select) {
+    background: var(--xr-control-bg); color: var(--xr-text);
+    border: 1px solid var(--xr-line); border-radius: var(--xr-menu-radius);
+    padding: 4px; margin-block: 4px; box-shadow: var(--xr-menu-shadow);
+    max-height: min(320px, 50dvh); min-width: anchor-size(width);
+    max-width: min(440px, calc(100vw - 24px)); overflow: auto;
+  }
+  body select:not([multiple]):not([size]) option {
+    padding: 8px 10px; border: 0; border-radius: 6px; font: inherit;
+    color: var(--xr-text); background: var(--xr-control-bg);
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  body select:not([multiple]):not([size]) option:hover, body select:not([multiple]):not([size]) option:focus { background: var(--xr-hover-bg); outline: none; }
+  body select:not([multiple]):not([size]) option:checked { background: var(--xr-selected-bg); color: var(--xr-selected-text); }
+  body select:not([multiple]):not([size]) option:checked:hover { background: var(--xr-selected-hover-bg); }
+  body select:not([multiple]):not([size]) option::checkmark { order: 2; margin-left: auto; color: var(--xr-action); }
+  body select:not([multiple]):not([size]) option:disabled { color: var(--xr-disabled-text); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  body :is(button, input, select, textarea) { transition: none; }
+}

@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "motion_contract": "cerebellum.motion.v1/dual-arm-ee14",
+  "state": {
+    "pose_format": "xyz_xyzw",
+    "position_unit": "m",
+    "frame": "adapter_robot_base"
+  },
+  "action": {
+    "layout": "left_xyz_rpy_gripper,right_xyz_rpy_gripper",
+    "dimensions": 14,
+    "nullable_values": true,
+    "none_policy": "hold_previous_target_in_chunk",
+    "none_initial": "execution_start_state",
+    "angle_unit": "rad",
+    "gripper_range": [
+      0,
+      1
+    ]
+  },
+  "cameras": [
+    {
+      "id": "camera_front",
+      "role": "head",
+      "stream_path": "live/1",
+      "label": "前视"
+    },
+    {
+      "id": "camera_left",
+      "role": "left_wrist",
+      "stream_path": "live/0",
+      "label": "左腕"
+    },
+    {
+      "id": "camera_right",
+      "role": "right_wrist",
+      "stream_path": "live/2",
+      "label": "右腕"
+    }
+  ],
+  "media": {
+    "protocol": "whep",
+    "stream_base": ""
+  },
+  "id": "dual-arm-master-slave",
+  "label": "主从双臂（无身体）",
+  "kind": "dual_arm",
+  "summary": "厂商 SDK / ROS 由硬件 Adapter 封装",
+  "interfaces": [
+    "Health",
+    "GetState",
+    "GetObs",
+    "ExecuteActionChunk",
+    "SetActionPaused",
+    "SafeStop",
+    "SetGrippers",
+    "StartReplay",
+    "StopReplay",
+    "GetReplayStatus",
+    "StreamState",
+    "Teleoperation",
+    "ReturnHome",
+    "StartHandEyeCalibration",
+    "StartRecord",
+    "SetMasterFollow",
+    "HandEyeCalibrationStatus",
+    "CancelHandEyeCalibration",
+    "GetRecordStatus",
+    "StopRecord"
+  ],
+  "capabilities": {
+    "recording_available": true,
+    "teleop_available": true,
+    "joint_zero_available": true,
+    "hand_eye_available": true,
+    "vendor_recording_available": true,
+    "master_follow_available": true
+  },
+  "actuators": [
+    "left_arm",
+    "right_arm",
+    "left_gripper",
+    "right_gripper"
+  ],
+  "execution": {
+    "action_chunk_pause_resume": true,
+    "max_action_interpolation": 10,
+    "action_chunk_alignment": true
+  },
+  "scene_switch_mode": "none",
+  "scenes": [],
+  "inputs": {
+    "available": true,
+    "schema_version": 2
+  }
+}

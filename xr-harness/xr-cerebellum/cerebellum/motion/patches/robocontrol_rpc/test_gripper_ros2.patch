@@ -1,0 +1,83 @@
+--- a/tests/test_native_sdk_backend.py
++++ b/tests/test_native_sdk_backend.py
+@@ -12,6 +12,9 @@
+ 
+ import grpc
+ 
++import rclpy
++from std_msgs.msg import Float64MultiArray
++
+ 
+ RPC_ROOT = Path(__file__).resolve().parents[1]
+ sys.path.insert(0, str(RPC_ROOT))
+@@ -269,6 +272,12 @@
+ 
+ 
+ def main() -> None:
++    # The production backend keeps the vendor control session warm for a short
++    # idle grace between chunks; this offline test asserts the immediate-stop
++    # path instead, so run it with the grace disabled.
++    import os
++
++    os.environ["ROBOCONTROL_CONTROL_GRACE_S"] = "0"
+     fake = FakeNativeSdk()
+     port = _free_port()
+     server = grpc.server(futures.ThreadPoolExecutor(max_workers=8))
+@@ -283,6 +292,25 @@
+         heartbeat_interval_s=0.05,
+         mode_settle_s=0.01,
+     )
++    # Gripper commands travel over the ROS2 controller topics, not the SDK
++    # SetPosition RPC. Probe the real path: subscribe to both topics in this
++    # process and record the published values.
++    if not rclpy.ok():
++        rclpy.init(args=None)
++    probe_node = rclpy.create_node("gripper_test_probe")
++    received = {}
++    probe_node.create_subscription(
++        Float64MultiArray,
++        "/left_gripper_controller/commands",
++        lambda msg: received.__setitem__("left", list(msg.data)),
++        10,
++    )
++    probe_node.create_subscription(
++        Float64MultiArray,
++        "/right_gripper_controller/commands",
++        lambda msg: received.__setitem__("right", list(msg.data)),
++        10,
++    )
+     with tempfile.TemporaryDirectory(prefix="native-sdk-backend-test-") as temp:
+         controller = ActionController(
+             backend,
+@@ -345,8 +373,20 @@
+             target_right = [0.12, -0.02, 0.04, 0.0, 0.0, 0.0, 1.0]
+             assert fake.poses["left"] == target_left
+             assert fake.poses["right"] == target_right
+-            assert abs(fake.grippers["left"] - 1.0) < 1e-6
+-            assert abs(fake.grippers["right"] - 1.5) < 1e-6
++            from rclpy.executors import SingleThreadedExecutor
++
++            probe_executor = SingleThreadedExecutor()
++            probe_executor.add_node(probe_node)
++            deadline = time.monotonic() + 3.0
++            while ("left" not in received or "right" not in received) and (
++                time.monotonic() < deadline
++            ):
++                probe_executor.spin_once(timeout_sec=0.05)
++            assert "left" in received and "right" in received, (
++                f"gripper topics not received: {received}"
++            )
++            assert abs(received["left"][0] - 1.0) < 1e-6
++            assert abs(received["right"][0] - 1.5) < 1e-6
+ 
+             assert len(fake.heartbeats) >= 1
+             release = controller.release_lease(
+@@ -358,6 +398,8 @@
+             assert len(fake.heartbeats) == heartbeat_count
+         finally:
+             controller.close()
++            probe_node.destroy_node()
++            rclpy.shutdown()
+             server.stop(grace=0).wait()
+ 
+     print("native SDK backend offline integration test passed")

@@ -1,0 +1,44 @@
+{
+  "name": "@x2robot/xr-mail",
+  "description": "XR mailbox: a standing mail service with its own address, inbox/sent storage, the sidebar mail page, and compose with recipients, cc, content, and attachments",
+  "icon": "icons/icon.svg",
+  "version": "0.3.0-linh.4",
+  "publishConfig": {
+    "access": "restricted"
+  },
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./client": "./client.js"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-renderer"
+      ],
+      "platform": "web"
+    }
+  },
+  "files": [
+    "src",
+    "client.js",
+    "icons",
+    "locale",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.5 <4.1.0",
+    "@deepseek-ai/dsh-client-connection": "0.2.2-rc.2",
+    "@deepseek-ai/schemastery": ">=3.18.5 <3.19.0"
+  },
+  "dependencies": {
+    "@x2robot/xr-agent": "0.3.0-linh.4"
+  }
+}

@@ -1,0 +1,20 @@
+# Container-1 only. Protocol bindings live in this repository's robot/src;
+# do not install rap-runtime (in particular not the Desktop adapter pin).
+opencv-python-headless>=4.8,<5
+numpy>=1.26,<3
+Pillow>=10,<13
+PyYAML>=6,<7
+jsonschema>=4.23,<5
+protobuf>=6.31.1,<7
+grpcio>=1.78,<2
+psutil>=5,<8
+mcp>=1.27,<2
+av>=12,<18
+aiortc>=1.15,<2
+aiohttp>=3.10,<4
+msgpack>=1,<2
+msgpack-numpy>=0.4.8,<1
+websockets>=15,<17
+rosbags>=0.11,<0.12
+lz4>=4.3,<5
+oss2>=2.18,<3

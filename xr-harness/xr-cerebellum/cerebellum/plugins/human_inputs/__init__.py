@@ -1,0 +1,36 @@
+"""Declarative ``human-input`` alias plugins (no code execution)."""
+from .catalog import (
+    ALLOWED_TARGETS,
+    HUMAN_INPUT_KIND,
+    HUMAN_INPUT_PROTOCOL,
+    HUMAN_INPUT_VERSION,
+    MAX_ALIASES,
+    REAL_INPUT_CHANNELS,
+    RESERVED_INPUTS,
+    HumanInputError,
+    HumanInputTarget,
+    aliases_for_channel,
+    candidates,
+    discover,
+    normalize,
+    parse_manifest,
+    selection_diagnostics,
+)
+
+__all__ = [
+    "ALLOWED_TARGETS",
+    "HUMAN_INPUT_KIND",
+    "HUMAN_INPUT_PROTOCOL",
+    "HUMAN_INPUT_VERSION",
+    "MAX_ALIASES",
+    "REAL_INPUT_CHANNELS",
+    "RESERVED_INPUTS",
+    "HumanInputError",
+    "HumanInputTarget",
+    "aliases_for_channel",
+    "candidates",
+    "discover",
+    "normalize",
+    "parse_manifest",
+    "selection_diagnostics",
+]

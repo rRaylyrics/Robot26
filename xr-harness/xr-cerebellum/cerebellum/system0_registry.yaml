@@ -1,0 +1,362 @@
+# system0_registry.yaml —— XR Harness 硬件实体 × 通道注册表（大一统的唯一事实）
+#
+# 纪律（详见 docs/SYSTEM0_REGISTRY.md）：
+#   1. 每个物理实体只在这里登记一次；输入/输出按「类型」归一（video/pose/joints/wrench/...）。
+#   2. 每个通道声明唯一 writer；in 通道一个来源，out 通道一个写者（V1/V2 纪律推广到全部通道）。
+#   3. 厂商话题/service/端口字符串 **只允许出现在本文件与 platform/bindings/***；
+#      其它目录不许直接引用（迁移期由 upstream/scan_overlap.py + CI 守门，2026-10-08 拆除，此后靠 review）。
+#   4. 尚不存在的硬件先以 status: planned 占位——厂商接口到位后只改 binding，消费代码零改动。
+#   5. 命名一套：相机统一 camera_front / camera_left / camera_right；MediaMTX 用 /live/front|left|right。
+#
+# 事实来源：system0-interface-survey.full.md（全仓逐文件核实）+ 机上 repos_with_commit_id.yml + 本次 xr/system 只读盘点。
+
+schema_version: 1
+updated: "2026-09-15"
+
+# ── 命名规范 ─────────────────────────────────────────────────────────────────
+naming:
+  camera_keys: [camera_front, camera_left, camera_right]   # 唯一一套（废 front_rgb/left_wrist_rgb、front/left/right）
+  mediamtx_paths: {camera_front: /live/front, camera_left: /live/left, camera_right: /live/right}
+  channel_grammar: "<entity>.<sub>.<channel>"              # 例：arm.left.pose / camera.left.rgb
+
+# ── 节点（沿用 PLATFORM_CORE_DESIGN.md 的 7 节点，通道的 writer 引用这里的 id）──
+nodes:
+  frame_source:      {label: "节点0 帧采集器",      writer_of: [camera.*]}
+  instruction_mgr:   {label: "节点1 指令管理器",    writer_of: [instruction.current]}
+  action_model:      {label: "节点2 Action 模型块",  writer_of: [dispatch.chunk]}
+  monitor_model:     {label: "节点3 Monitor 模型块", writer_of: [judge.verdict_raw]}
+  parser:            {label: "节点4 解析器",         writer_of: [judge.parsed]}
+  takeover:          {label: "节点5 接管模块",       writer_of: [takeover.phase]}
+  executor:          {label: "节点6 执行器",         writer_of: [arm.*.pose_cmd, gripper.*.cmd, dispatch.ledger]}
+
+# ── 实体 ─────────────────────────────────────────────────────────────────────
+entities:
+  left_arm:            {kind: arm,      label: 左从臂(执行臂), status: deployed}
+  right_arm:           {kind: arm,      label: 右从臂(执行臂), status: deployed}
+  left_gripper:        {kind: gripper,  label: 左夹爪,        status: deployed}
+  right_gripper:       {kind: gripper,  label: 右夹爪,        status: deployed}
+  camera_face:         {kind: camera,   label: Face/前视,     status: deployed}
+  camera_left:         {kind: camera,   label: 左腕,          status: deployed}
+  camera_right:        {kind: camera,   label: 右腕,          status: deployed}
+  master_left_arm:     {kind: arm,      label: 左主臂(示教臂), status: deployed}
+  master_right_arm:    {kind: arm,      label: 右主臂(示教臂), status: deployed}
+  joystick_left:       {kind: joystick, label: 左手柄,        status: deployed}
+  joystick_right:      {kind: joystick, label: 右手柄,        status: deployed}
+  battery:             {kind: power,    label: 电池/电压,     status: planned}
+  motor_thermal:       {kind: thermal,  label: 电机温度,      status: planned}
+  mobile_base:         {kind: base,     label: 移动底盘,      status: planned}
+  torso:               {kind: torso,    label: 躯干,          status: planned}
+  estop:               {kind: safety,   label: 急停(只读回读), status: planned}
+
+# ── 通道 ─────────────────────────────────────────────────────────────────────
+# direction: in = 硬件→软件；out = 软件→硬件
+# writer:    in 通道的采集者 / out 通道的唯一写者（引用 nodes 或 bindings）
+# binding:   真实厂商接口；**只有本文件与 bindings/ 能看到这些字符串**
+channels:
+
+  # 视觉（用户点名的"视频统一"）─────────────────────────────────────────────
+  camera.left.rgb:
+    direction: in
+    kind: video.rgb
+    schema: {media_type: image/jpeg, transport: compressed}
+    rate_hz: 30
+    qos: {reliability: best_effort, depth: 60}
+    writer: frame_source
+    consumers: [action_model, monitor_model, recorder, browser, replay]
+    binding: {owner: vendor, topic: /camera1/usb_cam1/image_raw/image_compressed, type: sensor_msgs/msg/CompressedImage}
+    note: 话题实测由 desktop-teleoperation-1 发布；目标写者=mediacenter（待厂商确认同源）
+  camera.right.rgb:
+    direction: in
+    kind: video.rgb
+    schema: {media_type: image/jpeg, transport: compressed}
+    rate_hz: 30
+    qos: {reliability: best_effort, depth: 60}
+    writer: frame_source
+    consumers: [action_model, monitor_model, recorder, browser, replay]
+    binding: {owner: vendor, topic: /camera3/usb_cam3/image_raw/image_compressed, type: sensor_msgs/msg/CompressedImage}
+    note: 话题实测由 desktop-teleoperation-1 发布
+  camera.face.rgb:
+    direction: in
+    kind: video.rgb
+    schema: {media_type: image/jpeg, transport: compressed}
+    rate_hz: 30
+    qos: {reliability: best_effort, depth: 60}
+    writer: frame_source
+    consumers: [action_model, monitor_model, recorder, browser, replay]
+    binding: {owner: vendor, topic: /camera_head_front/color/image_raw/compressed, type: sensor_msgs/msg/CompressedImage}
+  camera.face.depth:
+    direction: in
+    kind: video.depth
+    schema: {media_type: image/png, transport: compressedDepth}
+    rate_hz: 30
+    writer: frame_source
+    consumers: [grounding, object_pose]
+    binding: {owner: vendor, topic: /camera_head_front/depth/image_raw/compressedDepth, type: sensor_msgs/msg/CompressedImage}
+
+  # 本体感受（位姿/关节/力）─────────────────────────────────────────────────
+  arm.left.pose:
+    direction: in
+    kind: pose
+    schema: {fields: [x, y, z, qx, qy, qz, qw]}
+    rate_hz: 200
+    frame: world
+    writer: vendor_state_bridge
+    consumers: [action_model, monitor_model, executor, recorder, sysmon]
+    binding: {owner: vendor, topic: /left_arm/end_pose, type: geometry_msgs/msg/PoseStamped}
+  arm.right.pose:
+    direction: in
+    kind: pose
+    schema: {fields: [x, y, z, qx, qy, qz, qw]}
+    rate_hz: 200
+    frame: world
+    writer: vendor_state_bridge
+    consumers: [action_model, monitor_model, executor, recorder, sysmon]
+    binding: {owner: vendor, topic: /right_arm/end_pose, type: geometry_msgs/msg/PoseStamped}
+  arm.left.joints:
+    direction: in
+    kind: joints
+    schema: {fields: ["pos", "vel", "cur"], effort_semantics: current}
+    rate_hz: 200
+    writer: vendor_state_bridge
+    consumers: [action_model, executor, recorder, sysmon]
+    binding: {owner: vendor, topic: /left_arm/joint_states, type: sensor_msgs/msg/JointState}
+  arm.right.joints:
+    direction: in
+    kind: joints
+    schema: {fields: ["pos", "vel", "cur"], effort_semantics: current}
+    rate_hz: 200
+    writer: vendor_state_bridge
+    consumers: [action_model, executor, recorder, sysmon]
+    binding: {owner: vendor, topic: /right_arm/joint_states, type: sensor_msgs/msg/JointState}
+  arm.left.wrench:
+    direction: in
+    kind: wrench
+    schema: {fields: [fx, fy, fz, tx, ty, tz]}
+    rate_hz: 200
+    writer: vendor_state_bridge
+    consumers: [monitor_model, recorder]
+    binding: {owner: vendor, topic: /left_arm/wrench_ext_local, type: geometry_msgs/msg/WrenchStamped}
+  arm.right.wrench:
+    direction: in
+    kind: wrench
+    schema: {fields: [fx, fy, fz, tx, ty, tz]}
+    rate_hz: 200
+    writer: vendor_state_bridge
+    consumers: [monitor_model, recorder]
+    binding: {owner: vendor, topic: /right_arm/wrench_ext_local, type: geometry_msgs/msg/WrenchStamped}
+  gripper.left.opening:
+    direction: in
+    kind: gripper_opening
+    rate_hz: 400
+    writer: vendor_state_bridge
+    consumers: [action_model, executor, recorder]
+    binding: {owner: vendor, topic: /left_gripper/joint_states, type: sensor_msgs/msg/JointState}
+  gripper.right.opening:
+    direction: in
+    kind: gripper_opening
+    rate_hz: 400
+    writer: vendor_state_bridge
+    consumers: [action_model, executor, recorder]
+    binding: {owner: vendor, topic: /right_gripper/joint_states, type: sensor_msgs/msg/JointState}
+
+  # 主臂（遥操/接管输入）─────────────────────────────────────────────────────
+  master_arm.left.pose:
+    direction: in
+    kind: pose
+    rate_hz: 100
+    writer: vendor_input_bridge
+    consumers: [takeover, mirror, recorder]
+    binding: {owner: vendor, topic: /master_left_arm/end_pose, type: geometry_msgs/msg/PoseStamped}
+  master_arm.right.pose:
+    direction: in
+    kind: pose
+    rate_hz: 100
+    writer: vendor_input_bridge
+    consumers: [takeover, mirror, recorder]
+    binding: {owner: vendor, topic: /master_right_arm/end_pose, type: geometry_msgs/msg/PoseStamped}
+  master_gripper.left.trigger:
+    direction: in
+    kind: trigger_value
+    schema: {range: [0.0, 1.53], semantics: "1.53=松开, 0=扣下"}
+    writer: vendor_input_bridge
+    consumers: [takeover, recorder]
+    binding: {owner: vendor, topic: /master_left_gripper/joint_states, type: sensor_msgs/msg/JointState}
+  master_gripper.right.trigger:
+    direction: in
+    kind: trigger_value
+    schema: {range: [0.0, 1.53], semantics: "1.53=松开, 0=扣下"}
+    writer: vendor_input_bridge
+    consumers: [takeover, recorder]
+    binding: {owner: vendor, topic: /master_right_gripper/joint_states, type: sensor_msgs/msg/JointState}
+
+  # 手柄（人工输入）───────────────────────────────────────────────────────────
+  input.joystick.left:
+    direction: in
+    kind: joystick
+    fields: [joy_button, sw1, sw2, sw3, sw4, joystick_x]
+    qos: {depth: 10}
+    writer: vendor_input_bridge
+    consumers: [input_buttons, mailbox]
+    binding: {owner: vendor, topic: /left_joystick/input, type: x2robot_msgs/msg/Joystick}
+  input.joystick.right:
+    direction: in
+    kind: joystick
+    fields: [joy_button, sw1, sw2, sw3, sw4, joystick_x]
+    qos: {depth: 10}
+    writer: vendor_input_bridge
+    consumers: [input_buttons, takeover]
+    binding: {owner: vendor, topic: /right_joystick/input, type: x2robot_msgs/msg/Joystick}
+
+  # ── 输出（软件→硬件）──────────────────────────────────────────────────────
+  arm.left.pose_cmd:
+    direction: out
+    kind: pose_cmd
+    rate_hz: 160
+    writer: executor
+    binding: {owner: vendor, topic: /left_arm_cartesian_controller/pose_cmd, type: geometry_msgs/msg/PoseStamped}
+  arm.right.pose_cmd:
+    direction: out
+    kind: pose_cmd
+    rate_hz: 160
+    writer: executor
+    binding: {owner: vendor, topic: /right_arm_cartesian_controller/pose_cmd, type: geometry_msgs/msg/PoseStamped}
+  gripper.left.cmd:
+    direction: out
+    kind: gripper_cmd
+    rate_hz: 16
+    writer: executor
+    binding: {owner: vendor, topic: /left_gripper_controller/commands, type: std_msgs/msg/Float64MultiArray}
+  gripper.right.cmd:
+    direction: out
+    kind: gripper_cmd
+    rate_hz: 16
+    writer: executor
+    binding: {owner: vendor, topic: /right_gripper_controller/commands, type: std_msgs/msg/Float64MultiArray}
+  master_arm.left.pose_cmd:
+    direction: out
+    kind: pose_cmd
+    rate_hz: 50
+    writer: mirror
+    binding: {owner: vendor, topic: /master_left_arm_cartesian_controller/pose_cmd}
+
+  # ── 遥测 / 日志 / 任务 / 网络（复用厂商）──────────────────────────────────
+  telemetry.host:
+    direction: in
+    kind: host_telemetry
+    writer: vendor_telemetry
+    consumers: [sysmon, ui]
+    binding: {owner: vendor, topic: /system_monitor/system_report}
+  telemetry.host.process:
+    direction: in
+    kind: host_process_telemetry
+    rate_hz: 1
+    writer: vendor_telemetry
+    consumers: [sysmon, ui]
+    binding: {owner: vendor, topic: /system_monitor/process_load}
+  telemetry.host.storage:
+    direction: in
+    kind: host_storage_telemetry
+    rate_hz: 1
+    writer: vendor_telemetry
+    consumers: [sysmon, ui]
+    binding: {owner: vendor, topic: /system_monitor/storage_capacity}
+  diagnostic.system:
+    direction: in
+    kind: diagnostics
+    writer: vendor_diag
+    consumers: [sysmon, ui]
+    binding: {owner: vendor, topic: /diagnostics}
+  network.rate:
+    direction: in
+    kind: network_rate
+    writer: vendor_net
+    consumers: [sysmon, ui]
+    binding: {owner: vendor, topic: /network_manager/net_rate}
+  log.bundle:
+    direction: out
+    kind: log_artifact
+    writer: platform
+    binding: {owner: vendor, tool: robot_log (log_base_path/pack_file_save_path)}
+  task.vendor:
+    direction: out
+    kind: vendor_task
+    writer: task_dispatch
+    binding: {owner: vendor, service: /application/request/task_operation}
+  task.current_info:
+    direction: in
+    kind: vendor_task_info
+    rate_hz: 1
+    writer: task_dispatch
+    consumers: [takeover, platform]
+    binding: {owner: vendor, service: /application/request/get_current_task_info}
+  teleop.databridge_control:
+    direction: out
+    kind: action_bool
+    writer: takeover
+    consumers: [takeover]
+    binding: {owner: vendor, service: /databridge/enable_control}
+  teleop.session:
+    direction: out
+    kind: teleop_session
+    writer: takeover
+    binding: {owner: vendor, service: Teleoperation}
+  calibration.gripper_zero:
+    direction: out
+    kind: vendor_calibration
+    writer: executor
+    consumers: [executor]
+    binding: {owner: vendor, service: /gripper_auto_zero/start}
+    note: 抓夹零点校准（std_srvs/Trigger）；独立维护操作（CalibrateGripperZero RPC / 平台设置页按钮），服务名从档案解析不写死
+  record.bag:
+    direction: out
+    kind: recording
+    writer: recorder_subscriber
+    # 服务族（M3）：同一前缀下的一组服务 + 一个状态话题。用一个通道声明整族，
+    # 免得 6 个厂商服务名散在 motion/record_backend.py 里（那正是"换机器要改代码"）。
+    binding:
+      owner: vendor
+      service_prefix: /bag_recorder
+      services:
+        act: recorder_act
+        upload: recorder_upload
+        upload_batch: upload_bags_batch
+        inventory: recorder_bag_inventory
+        check: recorder_bag_check
+        delete: recorder_bag_delete
+      status_topic: /recorder/bag_record_status
+
+  # ── 占位（厂商接口未到，先登记）────────────────────────────────────────────
+  power.voltage:
+    direction: in
+    kind: power.voltage
+    status: planned
+    writer: null
+    binding: null
+  thermal.motor:
+    direction: in
+    kind: thermal
+    status: planned
+    writer: null
+    binding: null
+  base.odom:
+    direction: in
+    kind: odom
+    status: planned
+    writer: null
+    binding: null
+  estop.state:
+    direction: in
+    kind: safety_state
+    status: planned
+    writer: null
+    binding: null
+
+# ── 触发器（通道边沿 → 语义；取代散落各处的按键契约）──────────────────────────
+triggers:
+  sw2.click:          {channel: input.joystick.right, edge: rising, debounce_s: 0.1, semantics: judge_complete}
+  sw2.double_click:   {channel: input.joystick.right, edge: double, debounce_s: 0.3, semantics: judge_complete_double, status: planned}
+  sw1.click:          {channel: input.joystick.right, edge: rising, debounce_s: 0.1, semantics: judge_error}
+  sw3.click:          {channel: input.joystick.right, edge: rising, debounce_s: 0.1, semantics: mistake}
+  joy_button.click:   {channel: input.joystick.right, edge: rising, debounce_s: 0.1, semantics: takeover_toggle}
+  joystick_x.axis:    {channel: input.joystick.right, kind: analog, deadzone: 0.05, timeout_s: 0.30, semantics: replay_axis}
+  trigger.pull:       {channel: master_gripper.right.trigger, kind: analog, semantics: takeover_fast_entry, status: disabled}

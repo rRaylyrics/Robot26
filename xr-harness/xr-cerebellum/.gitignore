@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.pyc
+
+# provision build products (cloned deps + image context)
+cerebellum/.build/
+
+# Node / Vite
+node_modules/
+web/node_modules/
+web/dist/
+web/.pnpm-store/
+
+# misc
+.DS_Store
+*.log
+# macOS 资源分叉残留（._.DS_Store 等）
+._*
+# 编辑期临时备份与本地藏匿目录（非产物，不进版本库）
+*.backup-*
+backups/
+
+# 过期构建产物的藏匿目录防复发：历史上出现过 web/dist.stale、.dist-stale-parking/、
+# web/-hide-dist.stale/ 三份相同过期产物的拷贝被提交/藏匿，这里统一屏蔽 *.stale/
+# 目录（含 web/dist.stale/ 与 web/-hide-dist.stale/），并显式列出两个藏匿路径。
+*.stale/
+.dist-stale-parking/
+web/-hide-dist.stale/
+
+# AI 会话产物（报告/消融图/分析脚本），不进仓库
+.codex/
+
+# 裸机运行的数据根兜底（macOS/Windows 下 /data 不可写时落到这里）
+/var/
+
+# 本地可再生缓存与运行痕迹（不入库，也不删除数据）
+.pytest_cache/
+.pnpm-store/
+.rap/
+
+# DSH 准备性实验/录制证据（外层统一归档，不入库）
+.rap-preparatory/
+.rap-action-evidence/

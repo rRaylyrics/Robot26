@@ -1,0 +1,27 @@
+version: 1
+mcp:
+  rap_extra_tools: []
+  # 可选：robot_status, robot_get_state, robot_get_video_streams,
+  # robot_get_recording,
+  # robot_env_describe, robot_env_score,
+  # object_segment, object_pose, grasp_estimate,
+  # collision_check, plan, vlm_query, policy_list, policy_get, policy_run,
+  # execute_policy, run_vla，以及由后端能力生成的 rap_<capability>。
+  observation_timeout_s: 15
+  motion_timeout_s: 120
+services:
+  # RAP 由平台当前选中的 System 0 提供，勿在这里填其他执行端。
+  sam3: ""
+  object_pose: ""
+  grasp: ""
+  collision: ""
+  plan:
+    base_url: ""
+    model: ""
+    api_key_env: WALLX_VLM_API_KEY
+  vlm:
+    base_url: ""
+    model: ""
+    api_key_env: OPENAI_API_KEY
+  vla:
+    websocket_uri: ""

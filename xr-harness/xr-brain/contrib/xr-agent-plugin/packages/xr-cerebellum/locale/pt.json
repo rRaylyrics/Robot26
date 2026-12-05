@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "title": "Plataforma corporificada XR",
+    "description": "Conexão com a plataforma, testes, ferramentas MCP e início de tarefas."
+  },
+  "ui": {
+    "probe.action": "Testar conexão",
+    "probe.running": "Verificando…",
+    "probe.ok": "Acessível",
+    "probe.unreachable": "Inacessível",
+    "probe.mcp": "MCP",
+    "probe.cerebellum": "Cerebelo",
+    "mcp.title": "Ferramentas MCP da plataforma",
+    "mcp.refresh": "Atualizar",
+    "mcp.loading": "Lendo…",
+    "mcp.empty": "A plataforma não declara ferramentas MCP.",
+    "mcp.unreachable": "Catálogo indisponível",
+    "mcp.robotNote": "O servidor conectado anuncia estas ferramentas. O perfil e as permissões de cada tarefa determinam as ferramentas e operações que ela pode usar.",
+    "conn.title": "Conexão efetiva",
+    "conn.cerebellum": "Cerebelo",
+    "conn.control": "Controle",
+    "conn.sameAsCerebellum": "igual ao cerebelo",
+    "conn.mcp": "MCP",
+    "conn.mcpOff": "Endereço MCP não configurado",
+    "conn.tls": "TLS",
+    "conn.caSet": "Certificado CA",
+    "conn.caUnset": "Repositório de confiança do Node (NODE_EXTRA_CA_CERTS)",
+    "conn.lastProbe": "Última verificação",
+    "conn.never": "nunca verificado",
+    "conn.unconfigured": "URL da plataforma não configurada",
+    "mcp.filter": "Filtrar por nome, operação ou argumento",
+    "mcp.noMatches": "Nenhuma ferramenta corresponde ao filtro.",
+    "mcp.operations": "Operações",
+    "mcp.parameters": "Argumentos",
+    "mcp.required": "Obrigatório",
+    "mcp.example": "Uma chamada para obter o estado, o contexto da tarefa e as imagens das câmeras"
+  }
+}

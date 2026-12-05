@@ -1,0 +1,94 @@
+/* Shared controls for settings nested inside the resizable left sidebar.
+ * Child panels cannot inherit RunForm's scoped input / switch styles. */
+.sidebar-settings {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  color: var(--xr-text-strong);
+  font-size: var(--xr-fs-body);
+  line-height: 1.5;
+}
+.sidebar-settings :where(.form-field, .form-section, .form-actions) { min-width: 0; }
+.sidebar-settings.form-card,
+.sidebar-settings .form-card {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--xr-line-soft);
+  border-radius: var(--xr-radius-sm);
+  background: var(--xr-surface-soft);
+}
+.sidebar-settings .form-field {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  color: var(--xr-text-strong);
+  font-size: var(--xr-fs-body);
+}
+.sidebar-settings .form-label { color: var(--xr-text-soft); font-size: var(--xr-fs-caption); }
+.sidebar-settings .form-control {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 6px 9px;
+  border: 1px solid var(--xr-line-control);
+  border-radius: var(--xr-radius-sm);
+  background: var(--xr-surface-2);
+  color: var(--xr-text-strong);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.sidebar-settings .form-control:focus-visible,
+.sidebar-settings .form-button:focus-visible {
+  outline: 2px solid var(--xr-blue-500);
+  outline-offset: 2px;
+}
+.sidebar-settings .form-control:disabled { color: var(--xr-text-placeholder); background: var(--xr-surface-3); }
+.sidebar-settings .form-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  align-items: end;
+  gap: 8px;
+}
+.sidebar-settings .form-button {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--xr-radius-sm);
+  background: var(--xr-action-fill);
+  color: #fff;
+  font: 600 var(--xr-fs-body)/1.5 var(--xr-font-ui);
+  text-align: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.sidebar-settings .form-button:hover:enabled { background: var(--xr-action-fill-hover); }
+.sidebar-settings .form-button.secondary { color: var(--xr-action); background: var(--xr-blue-050); border-color: var(--xr-line-control); }
+.sidebar-settings .form-button.secondary:hover:enabled { background: var(--xr-blue-100); }
+.sidebar-settings .form-button.danger { color: var(--xr-danger); background: var(--xr-danger-surface); border-color: var(--xr-danger-line); }
+.sidebar-settings .form-button:disabled { opacity: .45; cursor: default; }
+.sidebar-settings .form-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 28px;
+  margin: 0;
+  color: var(--xr-text-strong);
+  font-size: var(--xr-fs-body);
+  cursor: pointer;
+}
+.sidebar-settings .form-switch input:disabled { opacity: .45; cursor: default; }
+.sidebar-settings .form-hint { margin: 0; color: var(--xr-text-placeholder); font-size: var(--xr-fs-caption); line-height: 1.5; overflow-wrap: anywhere; }
+.sidebar-settings .form-title { margin: 0; font-size: var(--xr-fs-body); font-weight: 600; }
+.sidebar-settings .form-section { display: grid; gap: 8px; }
+.sidebar-settings .form-section + .form-section { padding-top: 10px; border-top: 1px solid var(--xr-line-soft); }
+.sidebar-settings .form-alert { padding: 7px 9px; border: 1px solid var(--xr-danger-line); border-radius: var(--xr-radius-sm); background: var(--xr-danger-surface); color: var(--xr-danger); overflow-wrap: anywhere; }

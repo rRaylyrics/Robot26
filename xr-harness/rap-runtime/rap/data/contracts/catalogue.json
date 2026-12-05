@@ -1,0 +1,31 @@
+{
+  "format": "rap-contract-catalogue/v1",
+  "entries": [
+    {
+      "contract": {
+        "uri": "rap://draft/camera/rgb-collection/v1",
+        "digest": "sha256:0343575b1ae347087ffb2b2101a7ab61405f80b4e633923019e073db9eb2ad7c"
+      },
+      "status": "draft",
+      "supersedes": [],
+      "proposal": "docs/contracts/camera-rgb-collection.md",
+      "proposer": {
+        "id": "implementation-draft",
+        "organization": "rap-runtime"
+      }
+    },
+    {
+      "contract": {
+        "uri": "rap://draft/camera/rgb-collection/v2",
+        "digest": "sha256:1951c349bebd9adc400f3e5921810e24649e84d4658312ec7dc1942aeb21b1bc"
+      },
+      "status": "draft",
+      "supersedes": [],
+      "proposal": "docs/contracts/camera-rgb-collection-v2.md",
+      "proposer": {
+        "id": "implementation-draft",
+        "organization": "rap-runtime"
+      }
+    }
+  ]
+}

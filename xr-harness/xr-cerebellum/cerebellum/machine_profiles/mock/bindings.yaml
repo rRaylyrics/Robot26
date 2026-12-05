@@ -1,0 +1,27 @@
+# machine_profiles/mock/bindings.yaml
+#
+# 模拟机的绑定表：**owner: internal** = 该通道由进程内适配器提供（不是厂商 topic/service）。
+# 这一形态让"桥接"覆盖到最后一种情况——实现就在我们自己的进程里（motion/backend/mock.py），
+# 因此 CI 不需要任何厂商容器。
+#
+# 只列它声明的两项能力（arm.motion / gripper.motion）的通道；其余通道这台机器没有，
+# 不写即可（覆盖门只对"声明的能力"生效）。
+schema_version: 1
+machine: mock
+system0_profile: dual-arm-master-slave
+
+channels:
+  # arm.motion
+  arm.left.pose_cmd: {owner: internal, adapter: mock}
+  arm.right.pose_cmd: {owner: internal, adapter: mock}
+  arm.left.pose: {owner: internal, adapter: mock}
+  arm.right.pose: {owner: internal, adapter: mock}
+  arm.left.joints: {owner: internal, adapter: mock}
+  arm.right.joints: {owner: internal, adapter: mock}
+  arm.left.wrench: {owner: internal, adapter: mock}
+  arm.right.wrench: {owner: internal, adapter: mock}
+  # gripper.motion
+  gripper.left.cmd: {owner: internal, adapter: mock}
+  gripper.right.cmd: {owner: internal, adapter: mock}
+  gripper.left.opening: {owner: internal, adapter: mock}
+  gripper.right.opening: {owner: internal, adapter: mock}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "connections": [
+    {
+      "id": "dual-arm-master-slave",
+      "label": "Desktop example",
+      "motion_addr": "192.0.2.10:50054"
+    },
+    {
+      "id": "manaenv",
+      "motion_addr": "127.0.0.1:50057",
+      "media_stream_base": "http://127.0.0.1:25938"
+    }
+  ]
+}

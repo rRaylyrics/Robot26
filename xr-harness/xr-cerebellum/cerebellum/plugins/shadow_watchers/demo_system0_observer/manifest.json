@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "demo_system0_observer",
+  "version": "0.1.0",
+  "kind": "shadow-watcher-evaluator",
+  "protocol": "stdin-json-v1",
+  "entry": "evaluator.py",
+  "timeout_ms": 800,
+  "label": "System0 只读观测样板",
+  "description": "按固定周期检查一份新鲜的 System0 状态摘要，只输出证据摘要，不产生动作。"
+}

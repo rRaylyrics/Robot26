@@ -1,0 +1,3404 @@
+{
+  "fixture_metadata": {
+    "fixture_only": true,
+    "runtime_ready": false,
+    "simulation_executed": false,
+    "source_binding": {
+      "identity": {
+        "configuration_class": "roboverse_pack.robots.franka_cfg.FrankaCfg",
+        "configuration_name": "franka",
+        "source_file": "roboverse_pack/robots/franka_cfg.py",
+        "upstream_revision": "5f3ec0185d2d3bcb59d53b0bd1f5b0f8a6f2ce14",
+        "configuration_sha256": "5f5634864f64f2d4a4770007ad6a3f472508b3a2400817aaf2865471b776e66b",
+        "backend": "mujoco",
+        "variant": "mujoco_MJCF_explicit_single_robot",
+        "asset_version": "not-present-at-inventory-origin",
+        "asset_source": {
+          "path": "roboverse_data/robots/franka/mjcf/panda.xml",
+          "resolved": "./roboverse_data/robots/franka/mjcf/panda.xml",
+          "exists": false
+        },
+        "minimum_scene": "explicit single robot + MetaSim default ground"
+      },
+      "backend": "mujoco",
+      "groups": [
+        {
+          "native_name": "franka",
+          "kind": "arm",
+          "fixed_base": true,
+          "joints": [
+            {
+              "name": "panda_joint1",
+              "type": "hinge",
+              "position_unit": "rad",
+              "velocity_unit": "rad_s",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "position"
+            },
+            {
+              "name": "panda_joint2",
+              "type": "hinge",
+              "position_unit": "rad",
+              "velocity_unit": "rad_s",
+              "limits": [
+                -1.7628,
+                1.7628
+              ],
+              "control_type": "position"
+            },
+            {
+              "name": "panda_joint3",
+              "type": "hinge",
+              "position_unit": "rad",
+              "velocity_unit": "rad_s",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "position"
+            },
+            {
+              "name": "panda_joint4",
+              "type": "hinge",
+              "position_unit": "rad",
+              "velocity_unit": "rad_s",
+              "limits": [
+                -3.0718,
+                -0.0698
+              ],
+              "control_type": "position"
+            },
+            {
+              "name": "panda_joint5",
+              "type": "hinge",
+              "position_unit": "rad",
+              "velocity_unit": "rad_s",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "position"
+            },
+            {
+              "name": "panda_joint6",
+              "type": "hinge",
+              "position_unit": "rad",
+              "velocity_unit": "rad_s",
+              "limits": [
+                -0.0175,
+                3.7525
+              ],
+              "control_type": "position"
+            },
+            {
+              "name": "panda_joint7",
+              "type": "hinge",
+              "position_unit": "rad",
+              "velocity_unit": "rad_s",
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "control_type": "position"
+            },
+            {
+              "name": "panda_finger_joint1",
+              "type": "slide",
+              "position_unit": "m",
+              "velocity_unit": "m_s",
+              "limits": [
+                0.0,
+                0.04
+              ],
+              "control_type": "position"
+            },
+            {
+              "name": "panda_finger_joint2",
+              "type": "slide",
+              "position_unit": "m",
+              "velocity_unit": "m_s",
+              "limits": [
+                0.0,
+                0.04
+              ],
+              "control_type": "position"
+            }
+          ],
+          "default_joint_positions": {
+            "panda_joint1": 0.0,
+            "panda_joint2": -0.785398,
+            "panda_joint3": 0.0,
+            "panda_joint4": -2.356194,
+            "panda_joint5": 0.0,
+            "panda_joint6": 1.570796,
+            "panda_joint7": 0.785398,
+            "panda_finger_joint1": 0.04,
+            "panda_finger_joint2": 0.04
+          },
+          "root_position": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "root_orientation_wxyz": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "instance_id": "joints",
+          "home": {
+            "panda_joint1": 0.0,
+            "panda_joint2": -0.785398,
+            "panda_joint3": 0.0,
+            "panda_joint4": -2.356194,
+            "panda_joint5": 0.0,
+            "panda_joint6": 1.570796,
+            "panda_joint7": 0.785398,
+            "panda_finger_joint1": 0.04,
+            "panda_finger_joint2": 0.04
+          },
+          "home_tolerance": {
+            "panda_joint1": 0.05,
+            "panda_joint2": 0.05,
+            "panda_joint3": 0.05,
+            "panda_joint4": 0.05,
+            "panda_joint5": 0.05,
+            "panda_joint6": 0.05,
+            "panda_joint7": 0.05,
+            "panda_finger_joint1": 0.05,
+            "panda_finger_joint2": 0.05
+          }
+        }
+      ],
+      "cameras": [],
+      "execution": {
+        "decimation": 1,
+        "max_steps": 240
+      },
+      "metadata_origin": "synthetic typed declaration fixture; hinge/slide, units and limits are declared only for fake Runtime Describe tests, not loaded from an asset"
+    },
+    "scope": "Runtime public Describe through CapabilityIO with fake worker; no native handler, asset or simulator evidence",
+    "joint_metadata_origin": "synthetic typed declaration fixture; hinge/slide, units and limits are declared only for fake Runtime Describe tests, not loaded from an asset"
+  },
+  "description": {
+    "protocol_version": "3",
+    "runtime_id": "synthetic-description-franka",
+    "capabilities": [
+      {
+        "instance_id": "joints",
+        "definition": {
+          "profile": "rap://roboverse/state/v1",
+          "summary": "RoboVerse state",
+          "kind": "state",
+          "input": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          },
+          "output": {
+            "additionalProperties": false,
+            "required": [
+              "positions",
+              "velocities",
+              "position_targets",
+              "joint_order",
+              "episode_id",
+              "simulation_step"
+            ],
+            "type": "object",
+            "properties": {
+              "episode_id": {
+                "type": "string",
+                "minLength": 1.0
+              },
+              "T_world_root": {
+                "oneOf": [
+                  {
+                    "items": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "positions": {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              "effort_target": {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              "simulation_step": {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              "root_linear_velocity_m_s": {
+                "oneOf": [
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "root_pose_xyz_xyzw": {
+                "oneOf": [
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "root_angular_velocity_rad_s": {
+                "oneOf": [
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "velocities": {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              "position_targets": {
+                "oneOf": [
+                  {
+                    "additionalProperties": {
+                      "type": "number"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "joint_order": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "semantics": {
+            "capture": "last completed owner-native step; Read never renders, resets or steps",
+            "joint_metadata_source": "synthetic typed declaration fixture; hinge/slide, units and limits are declared only for fake Runtime Describe tests, not loaded from an asset",
+            "joint_facts": [
+              {
+                "limits": [
+                  -2.8973,
+                  2.8973
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint1",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -1.7628,
+                  1.7628
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint2",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -2.8973,
+                  2.8973
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint3",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -3.0718,
+                  -0.0698
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint4",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -2.8973,
+                  2.8973
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint5",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -0.0175,
+                  3.7525
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint6",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -2.8973,
+                  2.8973
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint7",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  0.0,
+                  0.04
+                ],
+                "velocity_unit": "m_s",
+                "name": "panda_finger_joint1",
+                "type": "slide",
+                "position_unit": "m",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  0.0,
+                  0.04
+                ],
+                "velocity_unit": "m_s",
+                "name": "panda_finger_joint2",
+                "type": "slide",
+                "position_unit": "m",
+                "control_type": "position"
+              }
+            ],
+            "joint_order": [
+              "panda_joint1",
+              "panda_joint2",
+              "panda_joint3",
+              "panda_joint4",
+              "panda_joint5",
+              "panda_joint6",
+              "panda_joint7",
+              "panda_finger_joint1",
+              "panda_finger_joint2"
+            ],
+            "model_identity": {
+              "variant": "mujoco_MJCF_explicit_single_robot",
+              "upstream_revision": "5f3ec0185d2d3bcb59d53b0bd1f5b0f8a6f2ce14",
+              "source_file": "roboverse_pack/robots/franka_cfg.py",
+              "asset_source": {
+                "exists": false,
+                "resolved": "./roboverse_data/robots/franka/mjcf/panda.xml",
+                "path": "roboverse_data/robots/franka/mjcf/panda.xml"
+              },
+              "configuration_class": "roboverse_pack.robots.franka_cfg.FrankaCfg",
+              "configuration_name": "franka",
+              "backend": "mujoco",
+              "asset_version": "not-present-at-inventory-origin",
+              "minimum_scene": "explicit single robot + MetaSim default ground",
+              "configuration_sha256": "5f5634864f64f2d4a4770007ad6a3f472508b3a2400817aaf2865471b776e66b"
+            }
+          },
+          "access": "read"
+        },
+        "verification": "untested",
+        "capability": "state",
+        "binding_digest": "sha256:668bf014a76afa09a19930a8afb90e0db7ef1ef3e385b96ab33d5427860c500b",
+        "contract": {
+          "uri": "rap://roboverse/state/v1",
+          "digest": "sha256:b70784d45ae92a737adaea60e744fa627608abed7295531d48e0905bc6a15bbb"
+        },
+        "parameters": {
+          "joint_metadata_source": "synthetic typed declaration fixture; hinge/slide, units and limits are declared only for fake Runtime Describe tests, not loaded from an asset",
+          "joint_facts": [
+            {
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint1",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -1.7628,
+                1.7628
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint2",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint3",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -3.0718,
+                -0.0698
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint4",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint5",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -0.0175,
+                3.7525
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint6",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint7",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                0.0,
+                0.04
+              ],
+              "velocity_unit": "m_s",
+              "name": "panda_finger_joint1",
+              "type": "slide",
+              "position_unit": "m",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                0.0,
+                0.04
+              ],
+              "velocity_unit": "m_s",
+              "name": "panda_finger_joint2",
+              "type": "slide",
+              "position_unit": "m",
+              "control_type": "position"
+            }
+          ],
+          "joint_order": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7",
+            "panda_finger_joint1",
+            "panda_finger_joint2"
+          ],
+          "model_identity": {
+            "variant": "mujoco_MJCF_explicit_single_robot",
+            "configuration_name": "franka",
+            "asset_source": {
+              "exists": false,
+              "resolved": "./roboverse_data/robots/franka/mjcf/panda.xml",
+              "path": "roboverse_data/robots/franka/mjcf/panda.xml"
+            },
+            "source_file": "roboverse_pack/robots/franka_cfg.py",
+            "configuration_class": "roboverse_pack.robots.franka_cfg.FrankaCfg",
+            "upstream_revision": "5f3ec0185d2d3bcb59d53b0bd1f5b0f8a6f2ce14",
+            "backend": "mujoco",
+            "asset_version": "not-present-at-inventory-origin",
+            "minimum_scene": "explicit single robot + MetaSim default ground",
+            "configuration_sha256": "5f5634864f64f2d4a4770007ad6a3f472508b3a2400817aaf2865471b776e66b"
+          }
+        },
+        "binding": {
+          "implementation": "rap.adapters.roboverse.adapter.RoboVerseAdapter",
+          "revision": "sha256:bc3f420dca2a81b69a4d99442865d66977647d2e7cb8cbadb9a72a1e546dc427"
+        },
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints/capability/state"
+        },
+        "verification_status": {
+          "status": "unverified",
+          "evaluated_at": "2026-11-12T11:16:10.859773+00:00",
+          "reason": "No evidence for the declared contract suite"
+        }
+      },
+      {
+        "instance_id": "joints",
+        "definition": {
+          "profile": "rap://roboverse/move_joints/v1",
+          "summary": "RoboVerse move_joints",
+          "kind": "action",
+          "input": {
+            "additionalProperties": false,
+            "required": [
+              "targets"
+            ],
+            "type": "object",
+            "properties": {
+              "tolerance": {
+                "maximum": 0.2,
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              "targets": {
+                "additionalProperties": false,
+                "required": [
+                  "panda_joint1",
+                  "panda_joint2",
+                  "panda_joint3",
+                  "panda_joint4",
+                  "panda_joint5",
+                  "panda_joint6",
+                  "panda_joint7",
+                  "panda_finger_joint1",
+                  "panda_finger_joint2"
+                ],
+                "type": "object",
+                "properties": {
+                  "panda_joint7": {
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "steps"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "number"
+                      },
+                      "steps": {
+                        "maximum": 240.0,
+                        "type": "integer",
+                        "minimum": 1.0
+                      }
+                    }
+                  },
+                  "panda_joint1": {
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "steps"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "number"
+                      },
+                      "steps": {
+                        "maximum": 240.0,
+                        "type": "integer",
+                        "minimum": 1.0
+                      }
+                    }
+                  },
+                  "panda_finger_joint2": {
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "steps"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "number"
+                      },
+                      "steps": {
+                        "maximum": 240.0,
+                        "type": "integer",
+                        "minimum": 1.0
+                      }
+                    }
+                  },
+                  "panda_joint5": {
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "steps"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "number"
+                      },
+                      "steps": {
+                        "maximum": 240.0,
+                        "type": "integer",
+                        "minimum": 1.0
+                      }
+                    }
+                  },
+                  "panda_joint4": {
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "steps"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "number"
+                      },
+                      "steps": {
+                        "maximum": 240.0,
+                        "type": "integer",
+                        "minimum": 1.0
+                      }
+                    }
+                  },
+                  "panda_joint3": {
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "steps"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "number"
+                      },
+                      "steps": {
+                        "maximum": 240.0,
+                        "type": "integer",
+                        "minimum": 1.0
+                      }
+                    }
+                  },
+                  "panda_joint2": {
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "steps"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "number"
+                      },
+                      "steps": {
+                        "maximum": 240.0,
+                        "type": "integer",
+                        "minimum": 1.0
+                      }
+                    }
+                  },
+                  "panda_joint6": {
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "steps"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "number"
+                      },
+                      "steps": {
+                        "maximum": 240.0,
+                        "type": "integer",
+                        "minimum": 1.0
+                      }
+                    }
+                  },
+                  "panda_finger_joint1": {
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "steps"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "number"
+                      },
+                      "steps": {
+                        "maximum": 240.0,
+                        "type": "integer",
+                        "minimum": 1.0
+                      }
+                    }
+                  }
+                }
+              },
+              "completion": {
+                "default": "commands_sent",
+                "enum": [
+                  "commands_sent",
+                  "target_reached"
+                ]
+              }
+            }
+          },
+          "output": {
+            "type": "object"
+          },
+          "semantics": {
+            "native_mode": "position",
+            "commanded_joint_order": [
+              "panda_joint1",
+              "panda_joint2",
+              "panda_joint3",
+              "panda_joint4",
+              "panda_joint5",
+              "panda_joint6",
+              "panda_joint7",
+              "panda_finger_joint1",
+              "panda_finger_joint2"
+            ],
+            "joint_facts": [
+              {
+                "limits": [
+                  -2.8973,
+                  2.8973
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint1",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -1.7628,
+                  1.7628
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint2",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -2.8973,
+                  2.8973
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint3",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -3.0718,
+                  -0.0698
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint4",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -2.8973,
+                  2.8973
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint5",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -0.0175,
+                  3.7525
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint6",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -2.8973,
+                  2.8973
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint7",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  0.0,
+                  0.04
+                ],
+                "velocity_unit": "m_s",
+                "name": "panda_finger_joint1",
+                "type": "slide",
+                "position_unit": "m",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  0.0,
+                  0.04
+                ],
+                "velocity_unit": "m_s",
+                "name": "panda_finger_joint2",
+                "type": "slide",
+                "position_unit": "m",
+                "control_type": "position"
+              }
+            ],
+            "completion": "commands_sent is not arrival; target_reached measures the published state",
+            "stop": "command the measured current joint target after the completed native step; not an emergency stop and not an environment reset",
+            "joint_order": [
+              "panda_joint1",
+              "panda_joint2",
+              "panda_joint3",
+              "panda_joint4",
+              "panda_joint5",
+              "panda_joint6",
+              "panda_joint7",
+              "panda_finger_joint1",
+              "panda_finger_joint2"
+            ],
+            "model_identity": {
+              "variant": "mujoco_MJCF_explicit_single_robot",
+              "upstream_revision": "5f3ec0185d2d3bcb59d53b0bd1f5b0f8a6f2ce14",
+              "source_file": "roboverse_pack/robots/franka_cfg.py",
+              "asset_source": {
+                "exists": false,
+                "resolved": "./roboverse_data/robots/franka/mjcf/panda.xml",
+                "path": "roboverse_data/robots/franka/mjcf/panda.xml"
+              },
+              "configuration_class": "roboverse_pack.robots.franka_cfg.FrankaCfg",
+              "configuration_name": "franka",
+              "backend": "mujoco",
+              "asset_version": "not-present-at-inventory-origin",
+              "minimum_scene": "explicit single robot + MetaSim default ground",
+              "configuration_sha256": "5f5634864f64f2d4a4770007ad6a3f472508b3a2400817aaf2865471b776e66b"
+            }
+          },
+          "access": "write"
+        },
+        "verification": "untested",
+        "capability": "move_joints",
+        "binding_digest": "sha256:91d84dafd90fb0dc05095af39c95ff77c851d6e50247cf2216afb73af36de5f0",
+        "dependencies": [
+          {
+            "target": {
+              "instance_id": "joints",
+              "capability": "state"
+            },
+            "reason": "measured native snapshot at the actual command boundary"
+          }
+        ],
+        "resources": [
+          "joints"
+        ],
+        "contract": {
+          "uri": "rap://roboverse/move_joints/v1",
+          "digest": "sha256:b2a29cf323fffc40bddf286b6b18b12778fd8031f87da5eb841025504cff8a6f"
+        },
+        "parameters": {
+          "target_schema": {
+            "additionalProperties": false,
+            "required": [
+              "panda_joint1",
+              "panda_joint2",
+              "panda_joint3",
+              "panda_joint4",
+              "panda_joint5",
+              "panda_joint6",
+              "panda_joint7",
+              "panda_finger_joint1",
+              "panda_finger_joint2"
+            ],
+            "type": "object",
+            "properties": {
+              "panda_joint7": {
+                "additionalProperties": false,
+                "required": [
+                  "target",
+                  "steps"
+                ],
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "number"
+                  },
+                  "steps": {
+                    "maximum": 240.0,
+                    "type": "integer",
+                    "minimum": 1.0
+                  }
+                }
+              },
+              "panda_joint1": {
+                "additionalProperties": false,
+                "required": [
+                  "target",
+                  "steps"
+                ],
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "number"
+                  },
+                  "steps": {
+                    "maximum": 240.0,
+                    "type": "integer",
+                    "minimum": 1.0
+                  }
+                }
+              },
+              "panda_finger_joint2": {
+                "additionalProperties": false,
+                "required": [
+                  "target",
+                  "steps"
+                ],
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "number"
+                  },
+                  "steps": {
+                    "maximum": 240.0,
+                    "type": "integer",
+                    "minimum": 1.0
+                  }
+                }
+              },
+              "panda_joint5": {
+                "additionalProperties": false,
+                "required": [
+                  "target",
+                  "steps"
+                ],
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "number"
+                  },
+                  "steps": {
+                    "maximum": 240.0,
+                    "type": "integer",
+                    "minimum": 1.0
+                  }
+                }
+              },
+              "panda_joint4": {
+                "additionalProperties": false,
+                "required": [
+                  "target",
+                  "steps"
+                ],
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "number"
+                  },
+                  "steps": {
+                    "maximum": 240.0,
+                    "type": "integer",
+                    "minimum": 1.0
+                  }
+                }
+              },
+              "panda_joint3": {
+                "additionalProperties": false,
+                "required": [
+                  "target",
+                  "steps"
+                ],
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "number"
+                  },
+                  "steps": {
+                    "maximum": 240.0,
+                    "type": "integer",
+                    "minimum": 1.0
+                  }
+                }
+              },
+              "panda_joint2": {
+                "additionalProperties": false,
+                "required": [
+                  "target",
+                  "steps"
+                ],
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "number"
+                  },
+                  "steps": {
+                    "maximum": 240.0,
+                    "type": "integer",
+                    "minimum": 1.0
+                  }
+                }
+              },
+              "panda_joint6": {
+                "additionalProperties": false,
+                "required": [
+                  "target",
+                  "steps"
+                ],
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "number"
+                  },
+                  "steps": {
+                    "maximum": 240.0,
+                    "type": "integer",
+                    "minimum": 1.0
+                  }
+                }
+              },
+              "panda_finger_joint1": {
+                "additionalProperties": false,
+                "required": [
+                  "target",
+                  "steps"
+                ],
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "number"
+                  },
+                  "steps": {
+                    "maximum": 240.0,
+                    "type": "integer",
+                    "minimum": 1.0
+                  }
+                }
+              }
+            }
+          },
+          "commanded_joint_order": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7",
+            "panda_finger_joint1",
+            "panda_finger_joint2"
+          ],
+          "joint_facts": [
+            {
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint1",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -1.7628,
+                1.7628
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint2",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint3",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -3.0718,
+                -0.0698
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint4",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint5",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -0.0175,
+                3.7525
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint6",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint7",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                0.0,
+                0.04
+              ],
+              "velocity_unit": "m_s",
+              "name": "panda_finger_joint1",
+              "type": "slide",
+              "position_unit": "m",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                0.0,
+                0.04
+              ],
+              "velocity_unit": "m_s",
+              "name": "panda_finger_joint2",
+              "type": "slide",
+              "position_unit": "m",
+              "control_type": "position"
+            }
+          ],
+          "joint_order": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7",
+            "panda_finger_joint1",
+            "panda_finger_joint2"
+          ],
+          "model_identity": {
+            "variant": "mujoco_MJCF_explicit_single_robot",
+            "configuration_name": "franka",
+            "asset_source": {
+              "exists": false,
+              "resolved": "./roboverse_data/robots/franka/mjcf/panda.xml",
+              "path": "roboverse_data/robots/franka/mjcf/panda.xml"
+            },
+            "source_file": "roboverse_pack/robots/franka_cfg.py",
+            "configuration_class": "roboverse_pack.robots.franka_cfg.FrankaCfg",
+            "upstream_revision": "5f3ec0185d2d3bcb59d53b0bd1f5b0f8a6f2ce14",
+            "backend": "mujoco",
+            "asset_version": "not-present-at-inventory-origin",
+            "minimum_scene": "explicit single robot + MetaSim default ground",
+            "configuration_sha256": "5f5634864f64f2d4a4770007ad6a3f472508b3a2400817aaf2865471b776e66b"
+          }
+        },
+        "binding": {
+          "implementation": "rap.adapters.roboverse.adapter.RoboVerseAdapter",
+          "revision": "sha256:bc3f420dca2a81b69a4d99442865d66977647d2e7cb8cbadb9a72a1e546dc427",
+          "dependencies": [
+            {
+              "target": {
+                "instance_id": "joints",
+                "capability": "state"
+              },
+              "identity": {
+                "scope": "synthetic-description-franka",
+                "local_id": "joints/capability/state"
+              },
+              "contract": {
+                "uri": "rap://roboverse/state/v1",
+                "digest": "sha256:b70784d45ae92a737adaea60e744fa627608abed7295531d48e0905bc6a15bbb"
+              },
+              "binding_digest": "sha256:668bf014a76afa09a19930a8afb90e0db7ef1ef3e385b96ab33d5427860c500b"
+            }
+          ],
+          "resources": [
+            {
+              "identity": {
+                "scope": "synthetic-description-franka",
+                "local_id": "resource/joints"
+              },
+              "key": "joints",
+              "authority": "synthetic-description-franka",
+              "sharing": "exclusive"
+            }
+          ]
+        },
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints/capability/move_joints"
+        },
+        "verification_status": {
+          "status": "unverified",
+          "evaluated_at": "2026-11-12T11:16:10.859894+00:00",
+          "reason": "No evidence for the declared contract suite"
+        }
+      },
+      {
+        "instance_id": "joints",
+        "definition": {
+          "profile": "rap://roboverse/home/v1",
+          "summary": "RoboVerse home",
+          "kind": "action",
+          "input": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          },
+          "output": {
+            "type": "object"
+          },
+          "semantics": {
+            "model_identity": {
+              "variant": "mujoco_MJCF_explicit_single_robot",
+              "upstream_revision": "5f3ec0185d2d3bcb59d53b0bd1f5b0f8a6f2ce14",
+              "source_file": "roboverse_pack/robots/franka_cfg.py",
+              "asset_source": {
+                "exists": false,
+                "resolved": "./roboverse_data/robots/franka/mjcf/panda.xml",
+                "path": "roboverse_data/robots/franka/mjcf/panda.xml"
+              },
+              "configuration_class": "roboverse_pack.robots.franka_cfg.FrankaCfg",
+              "configuration_name": "franka",
+              "backend": "mujoco",
+              "asset_version": "not-present-at-inventory-origin",
+              "minimum_scene": "explicit single robot + MetaSim default ground",
+              "configuration_sha256": "5f5634864f64f2d4a4770007ad6a3f472508b3a2400817aaf2865471b776e66b"
+            },
+            "tolerance": {
+              "panda_joint7": 0.05,
+              "panda_joint1": 0.05,
+              "panda_finger_joint2": 0.05,
+              "panda_joint5": 0.05,
+              "panda_joint4": 0.05,
+              "panda_joint3": 0.05,
+              "panda_joint2": 0.05,
+              "panda_joint6": 0.05,
+              "panda_finger_joint1": 0.05
+            },
+            "target": {
+              "panda_joint7": 0.785398,
+              "panda_joint1": 0.0,
+              "panda_finger_joint2": 0.04,
+              "panda_joint5": 0.0,
+              "panda_joint4": -2.356194,
+              "panda_joint3": 0.0,
+              "panda_joint2": -0.785398,
+              "panda_joint6": 1.570796,
+              "panda_finger_joint1": 0.04
+            },
+            "joint_facts": [
+              {
+                "limits": [
+                  -2.8973,
+                  2.8973
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint1",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -1.7628,
+                  1.7628
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint2",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -2.8973,
+                  2.8973
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint3",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -3.0718,
+                  -0.0698
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint4",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -2.8973,
+                  2.8973
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint5",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -0.0175,
+                  3.7525
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint6",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  -2.8973,
+                  2.8973
+                ],
+                "velocity_unit": "rad_s",
+                "name": "panda_joint7",
+                "type": "hinge",
+                "position_unit": "rad",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  0.0,
+                  0.04
+                ],
+                "velocity_unit": "m_s",
+                "name": "panda_finger_joint1",
+                "type": "slide",
+                "position_unit": "m",
+                "control_type": "position"
+              },
+              {
+                "limits": [
+                  0.0,
+                  0.04
+                ],
+                "velocity_unit": "m_s",
+                "name": "panda_finger_joint2",
+                "type": "slide",
+                "position_unit": "m",
+                "control_type": "position"
+              }
+            ],
+            "joint_order": [
+              "panda_joint1",
+              "panda_joint2",
+              "panda_joint3",
+              "panda_joint4",
+              "panda_joint5",
+              "panda_joint6",
+              "panda_joint7",
+              "panda_finger_joint1",
+              "panda_finger_joint2"
+            ],
+            "actual_execution": "bounded native position commands followed by measured verification; no reset, teleport or environment change",
+            "max_steps": 240.0
+          },
+          "access": "write"
+        },
+        "verification": "untested",
+        "capability": "home",
+        "binding_digest": "sha256:5228257ef787b38d7debc6176b08779c1f753a082c1389cb3cc3992f2745f2d8",
+        "dependencies": [
+          {
+            "target": {
+              "instance_id": "joints",
+              "capability": "state"
+            },
+            "reason": "measured native snapshot at the actual command boundary"
+          }
+        ],
+        "resources": [
+          "joints"
+        ],
+        "contract": {
+          "uri": "rap://roboverse/home/v1",
+          "digest": "sha256:edf21de35e24fbbdcc7ace1e7b80abd87c57b838963324e636f94c842ae2093f"
+        },
+        "parameters": {
+          "joint_order": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7",
+            "panda_finger_joint1",
+            "panda_finger_joint2"
+          ],
+          "home_max_steps": 240.0,
+          "home_tolerance": {
+            "panda_joint7": 0.05,
+            "panda_joint1": 0.05,
+            "panda_finger_joint2": 0.05,
+            "panda_joint5": 0.05,
+            "panda_joint4": 0.05,
+            "panda_joint3": 0.05,
+            "panda_joint2": 0.05,
+            "panda_joint6": 0.05,
+            "panda_finger_joint1": 0.05
+          },
+          "home_target": {
+            "panda_joint7": 0.785398,
+            "panda_joint1": 0.0,
+            "panda_finger_joint2": 0.04,
+            "panda_joint5": 0.0,
+            "panda_joint4": -2.356194,
+            "panda_joint3": 0.0,
+            "panda_joint2": -0.785398,
+            "panda_joint6": 1.570796,
+            "panda_finger_joint1": 0.04
+          },
+          "joint_facts": [
+            {
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint1",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -1.7628,
+                1.7628
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint2",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint3",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -3.0718,
+                -0.0698
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint4",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint5",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -0.0175,
+                3.7525
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint6",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                -2.8973,
+                2.8973
+              ],
+              "velocity_unit": "rad_s",
+              "name": "panda_joint7",
+              "type": "hinge",
+              "position_unit": "rad",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                0.0,
+                0.04
+              ],
+              "velocity_unit": "m_s",
+              "name": "panda_finger_joint1",
+              "type": "slide",
+              "position_unit": "m",
+              "control_type": "position"
+            },
+            {
+              "limits": [
+                0.0,
+                0.04
+              ],
+              "velocity_unit": "m_s",
+              "name": "panda_finger_joint2",
+              "type": "slide",
+              "position_unit": "m",
+              "control_type": "position"
+            }
+          ],
+          "model_identity": {
+            "variant": "mujoco_MJCF_explicit_single_robot",
+            "configuration_name": "franka",
+            "asset_source": {
+              "exists": false,
+              "resolved": "./roboverse_data/robots/franka/mjcf/panda.xml",
+              "path": "roboverse_data/robots/franka/mjcf/panda.xml"
+            },
+            "source_file": "roboverse_pack/robots/franka_cfg.py",
+            "configuration_class": "roboverse_pack.robots.franka_cfg.FrankaCfg",
+            "upstream_revision": "5f3ec0185d2d3bcb59d53b0bd1f5b0f8a6f2ce14",
+            "backend": "mujoco",
+            "asset_version": "not-present-at-inventory-origin",
+            "minimum_scene": "explicit single robot + MetaSim default ground",
+            "configuration_sha256": "5f5634864f64f2d4a4770007ad6a3f472508b3a2400817aaf2865471b776e66b"
+          }
+        },
+        "binding": {
+          "implementation": "rap.adapters.roboverse.adapter.RoboVerseAdapter",
+          "revision": "sha256:bc3f420dca2a81b69a4d99442865d66977647d2e7cb8cbadb9a72a1e546dc427",
+          "dependencies": [
+            {
+              "target": {
+                "instance_id": "joints",
+                "capability": "state"
+              },
+              "identity": {
+                "scope": "synthetic-description-franka",
+                "local_id": "joints/capability/state"
+              },
+              "contract": {
+                "uri": "rap://roboverse/state/v1",
+                "digest": "sha256:b70784d45ae92a737adaea60e744fa627608abed7295531d48e0905bc6a15bbb"
+              },
+              "binding_digest": "sha256:668bf014a76afa09a19930a8afb90e0db7ef1ef3e385b96ab33d5427860c500b"
+            }
+          ],
+          "resources": [
+            {
+              "identity": {
+                "scope": "synthetic-description-franka",
+                "local_id": "resource/joints"
+              },
+              "key": "joints",
+              "authority": "synthetic-description-franka",
+              "sharing": "exclusive"
+            }
+          ]
+        },
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints/capability/home"
+        },
+        "verification_status": {
+          "status": "unverified",
+          "evaluated_at": "2026-11-12T11:16:10.860050+00:00",
+          "reason": "No evidence for the declared contract suite"
+        }
+      },
+      {
+        "instance_id": "robot",
+        "definition": {
+          "profile": "rap://management/robot/stop/v3",
+          "summary": "robot stop",
+          "kind": "service",
+          "input": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              }
+            }
+          },
+          "output": {
+            "type": "object"
+          },
+          "semantics": {
+            "retry": "same request_id returns original result; a new stop intent needs a new request_id",
+            "result": "stopped: {}; returns only after backend stop and cleanup",
+            "scope": "whole primary robot actuator backend; not a hardware emergency stop",
+            "admission": "existing Runtime guards; control requests must reach active operations",
+            "max_rate_hz": 20.0,
+            "interaction": "request_reply"
+          },
+          "access": "write",
+          "read_options": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "verification": "software",
+        "capability": "stop",
+        "binding_digest": "sha256:eae06fe0cdb79e0c1193b899467a648457a0822436e266f9e4c5297ade44b53f",
+        "contract": {
+          "uri": "rap://management/robot/stop/v3",
+          "digest": "sha256:1a84ac828195451c025416abf926d5f23bf1b45e52b85edd29a4e3d919df277e"
+        },
+        "parameters": {
+          "label": "robot stop"
+        },
+        "binding": {
+          "implementation": "builtins.function",
+          "revision": "sha256:bc3f420dca2a81b69a4d99442865d66977647d2e7cb8cbadb9a72a1e546dc427"
+        },
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "robot/capability/stop"
+        },
+        "verification_status": {
+          "status": "unverified",
+          "evaluated_at": "2026-11-12T11:16:10.860124+00:00",
+          "reason": "No evidence for the declared contract suite"
+        }
+      },
+      {
+        "instance_id": "environment",
+        "definition": {
+          "profile": "rap://management/environment/description/v3",
+          "summary": "environment description",
+          "kind": "service",
+          "input": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          },
+          "output": {
+            "type": "object"
+          },
+          "semantics": {
+            "admission": "existing Runtime guards; control requests must reach active operations",
+            "interaction": "state",
+            "max_rate_hz": 20.0
+          },
+          "access": "read",
+          "read_options": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "verification": "software",
+        "capability": "description",
+        "binding_digest": "sha256:51576f46776f0c6b40c7f00e3dce370ea37b2e3b7fb0c55438c249ebd3d419f0",
+        "contract": {
+          "uri": "rap://management/environment/description/v3",
+          "digest": "sha256:56f528107fcd4f0e5c274034db3e9cd408e6ddb372e71477304ec6d729cd5752"
+        },
+        "parameters": {
+          "label": "environment description"
+        },
+        "binding": {
+          "implementation": "builtins.function",
+          "revision": "sha256:bc3f420dca2a81b69a4d99442865d66977647d2e7cb8cbadb9a72a1e546dc427"
+        },
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "environment/capability/description"
+        },
+        "verification_status": {
+          "status": "unverified",
+          "evaluated_at": "2026-11-12T11:16:10.860132+00:00",
+          "reason": "No evidence for the declared contract suite"
+        }
+      },
+      {
+        "instance_id": "environment",
+        "definition": {
+          "profile": "rap://management/environment/state/v3",
+          "summary": "environment state",
+          "kind": "service",
+          "input": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          },
+          "output": {
+            "type": "object"
+          },
+          "semantics": {
+            "admission": "existing Runtime guards; control requests must reach active operations",
+            "interaction": "state",
+            "max_rate_hz": 20.0
+          },
+          "access": "read",
+          "read_options": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {
+              "include_score": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "verification": "software",
+        "capability": "state",
+        "binding_digest": "sha256:def4647e124994bc6285f2b61958b9c08d6bb281bebf3cf052aee7cbbac326af",
+        "contract": {
+          "uri": "rap://management/environment/state/v3",
+          "digest": "sha256:7f4130a6555946d4ac9b0ec0109b995323f9dd7c1e187618353c5a6e13cd7014"
+        },
+        "parameters": {
+          "label": "environment state"
+        },
+        "binding": {
+          "implementation": "builtins.function",
+          "revision": "sha256:bc3f420dca2a81b69a4d99442865d66977647d2e7cb8cbadb9a72a1e546dc427"
+        },
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "environment/capability/state"
+        },
+        "verification_status": {
+          "status": "unverified",
+          "evaluated_at": "2026-11-12T11:16:10.860139+00:00",
+          "reason": "No evidence for the declared contract suite"
+        }
+      },
+      {
+        "instance_id": "environment",
+        "definition": {
+          "profile": "rap://management/environment/reset/v3",
+          "summary": "environment reset",
+          "kind": "service",
+          "input": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {
+              "seed": {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              "expected_episode_id": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object"
+              },
+              "task": {
+                "type": "string"
+              }
+            }
+          },
+          "output": {
+            "type": "object"
+          },
+          "semantics": {
+            "admission": "existing Runtime guards; control requests must reach active operations",
+            "interaction": "request_reply",
+            "disconnect": "continues to completion; retry same request_id for the original result",
+            "max_rate_hz": 20.0,
+            "options_contract": "environment.description returns reset_options; backend validates before mutation"
+          },
+          "access": "write",
+          "read_options": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "verification": "software",
+        "capability": "reset",
+        "binding_digest": "sha256:8a3f1f795e9d6f726446cd38e5c9263a14e42768d7fa4febb0b12f6f2116c4bc",
+        "contract": {
+          "uri": "rap://management/environment/reset/v3",
+          "digest": "sha256:c887736862e1ab6f810f8ed935ad1078430aa9e53fee1530b303d21a8abaa8bf"
+        },
+        "parameters": {
+          "label": "environment reset"
+        },
+        "binding": {
+          "implementation": "builtins.function",
+          "revision": "sha256:bc3f420dca2a81b69a4d99442865d66977647d2e7cb8cbadb9a72a1e546dc427"
+        },
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "environment/capability/reset"
+        },
+        "verification_status": {
+          "status": "unverified",
+          "evaluated_at": "2026-11-12T11:16:10.860146+00:00",
+          "reason": "No evidence for the declared contract suite"
+        }
+      }
+    ],
+    "devices": [
+      {
+        "instance_id": "robot",
+        "type": "robot",
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "robot"
+        },
+        "semantics": {
+          "variant": "mujoco_MJCF_explicit_single_robot",
+          "upstream_revision": "5f3ec0185d2d3bcb59d53b0bd1f5b0f8a6f2ce14",
+          "source_file": "roboverse_pack/robots/franka_cfg.py",
+          "asset_source": {
+            "exists": false,
+            "resolved": "./roboverse_data/robots/franka/mjcf/panda.xml",
+            "path": "roboverse_data/robots/franka/mjcf/panda.xml"
+          },
+          "configuration_class": "roboverse_pack.robots.franka_cfg.FrankaCfg",
+          "configuration_name": "franka",
+          "backend": "mujoco",
+          "asset_version": "not-present-at-inventory-origin",
+          "minimum_scene": "explicit single robot + MetaSim default ground",
+          "configuration_sha256": "5f5634864f64f2d4a4770007ad6a3f472508b3a2400817aaf2865471b776e66b"
+        }
+      },
+      {
+        "instance_id": "joints",
+        "type": "arm",
+        "parent_id": "robot",
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints"
+        }
+      },
+      {
+        "instance_id": "joints.panda_joint1",
+        "type": "joint",
+        "parent_id": "joints",
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint1"
+        },
+        "semantics": {
+          "velocity_unit": "rad_s",
+          "limits": [
+            -2.8973,
+            2.8973
+          ],
+          "name": "panda_joint1",
+          "type": "hinge",
+          "position_unit": "rad",
+          "control_type": "position"
+        }
+      },
+      {
+        "instance_id": "joints.panda_joint2",
+        "type": "joint",
+        "parent_id": "joints",
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint2"
+        },
+        "semantics": {
+          "velocity_unit": "rad_s",
+          "limits": [
+            -1.7628,
+            1.7628
+          ],
+          "name": "panda_joint2",
+          "type": "hinge",
+          "position_unit": "rad",
+          "control_type": "position"
+        }
+      },
+      {
+        "instance_id": "joints.panda_joint3",
+        "type": "joint",
+        "parent_id": "joints",
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint3"
+        },
+        "semantics": {
+          "velocity_unit": "rad_s",
+          "limits": [
+            -2.8973,
+            2.8973
+          ],
+          "name": "panda_joint3",
+          "type": "hinge",
+          "position_unit": "rad",
+          "control_type": "position"
+        }
+      },
+      {
+        "instance_id": "joints.panda_joint4",
+        "type": "joint",
+        "parent_id": "joints",
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint4"
+        },
+        "semantics": {
+          "velocity_unit": "rad_s",
+          "limits": [
+            -3.0718,
+            -0.0698
+          ],
+          "name": "panda_joint4",
+          "type": "hinge",
+          "position_unit": "rad",
+          "control_type": "position"
+        }
+      },
+      {
+        "instance_id": "joints.panda_joint5",
+        "type": "joint",
+        "parent_id": "joints",
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint5"
+        },
+        "semantics": {
+          "velocity_unit": "rad_s",
+          "limits": [
+            -2.8973,
+            2.8973
+          ],
+          "name": "panda_joint5",
+          "type": "hinge",
+          "position_unit": "rad",
+          "control_type": "position"
+        }
+      },
+      {
+        "instance_id": "joints.panda_joint6",
+        "type": "joint",
+        "parent_id": "joints",
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint6"
+        },
+        "semantics": {
+          "velocity_unit": "rad_s",
+          "limits": [
+            -0.0175,
+            3.7525
+          ],
+          "name": "panda_joint6",
+          "type": "hinge",
+          "position_unit": "rad",
+          "control_type": "position"
+        }
+      },
+      {
+        "instance_id": "joints.panda_joint7",
+        "type": "joint",
+        "parent_id": "joints",
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint7"
+        },
+        "semantics": {
+          "velocity_unit": "rad_s",
+          "limits": [
+            -2.8973,
+            2.8973
+          ],
+          "name": "panda_joint7",
+          "type": "hinge",
+          "position_unit": "rad",
+          "control_type": "position"
+        }
+      },
+      {
+        "instance_id": "joints.panda_finger_joint1",
+        "type": "joint",
+        "parent_id": "joints",
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_finger_joint1"
+        },
+        "semantics": {
+          "velocity_unit": "m_s",
+          "limits": [
+            0.0,
+            0.04
+          ],
+          "name": "panda_finger_joint1",
+          "type": "slide",
+          "position_unit": "m",
+          "control_type": "position"
+        }
+      },
+      {
+        "instance_id": "joints.panda_finger_joint2",
+        "type": "joint",
+        "parent_id": "joints",
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_finger_joint2"
+        },
+        "semantics": {
+          "velocity_unit": "m_s",
+          "limits": [
+            0.0,
+            0.04
+          ],
+          "name": "panda_finger_joint2",
+          "type": "slide",
+          "position_unit": "m",
+          "control_type": "position"
+        }
+      },
+      {
+        "instance_id": "environment",
+        "type": "environment",
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "environment"
+        }
+      }
+    ],
+    "status": {
+      "healthy": true,
+      "capabilities": [
+        {
+          "instance_id": "joints",
+          "availability": "available",
+          "capability": "state"
+        },
+        {
+          "instance_id": "joints",
+          "availability": "available",
+          "capability": "move_joints"
+        },
+        {
+          "instance_id": "joints",
+          "availability": "available",
+          "capability": "home"
+        },
+        {
+          "instance_id": "robot",
+          "availability": "available",
+          "capability": "stop"
+        },
+        {
+          "instance_id": "environment",
+          "availability": "available",
+          "capability": "description"
+        },
+        {
+          "instance_id": "environment",
+          "availability": "available",
+          "capability": "state"
+        },
+        {
+          "instance_id": "environment",
+          "availability": "available",
+          "capability": "reset"
+        }
+      ]
+    },
+    "contracts": [
+      {
+        "identity": {
+          "uri": "rap://roboverse/state/v1",
+          "digest": "sha256:b70784d45ae92a737adaea60e744fa627608abed7295531d48e0905bc6a15bbb"
+        },
+        "template": {
+          "profile": "rap://roboverse/state/v1",
+          "output": {
+            "additionalProperties": false,
+            "required": [
+              "positions",
+              "velocities",
+              "position_targets",
+              "joint_order",
+              "episode_id",
+              "simulation_step"
+            ],
+            "type": "object",
+            "properties": {
+              "episode_id": {
+                "type": "string",
+                "minLength": 1.0
+              },
+              "T_world_root": {
+                "oneOf": [
+                  {
+                    "items": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "positions": {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              "effort_target": {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              "joint_order": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "root_linear_velocity_m_s": {
+                "oneOf": [
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "root_pose_xyz_xyzw": {
+                "oneOf": [
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "position_targets": {
+                "oneOf": [
+                  {
+                    "additionalProperties": {
+                      "type": "number"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "velocities": {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              "root_angular_velocity_rad_s": {
+                "oneOf": [
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "simulation_step": {
+                "type": "integer",
+                "minimum": 0.0
+              }
+            }
+          },
+          "summary": "RoboVerse state",
+          "semantics": {
+            "capture": "last completed owner-native step; Read never renders, resets or steps",
+            "joint_order": {
+              "$parameter": "joint_order"
+            },
+            "joint_facts": {
+              "$parameter": "joint_facts"
+            },
+            "joint_metadata_source": {
+              "$parameter": "joint_metadata_source"
+            },
+            "model_identity": {
+              "$parameter": "model_identity"
+            }
+          },
+          "kind": "state",
+          "input": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          },
+          "access": "read"
+        },
+        "parameters_schema": {
+          "additionalProperties": false,
+          "required": [
+            "joint_order",
+            "joint_facts",
+            "model_identity",
+            "joint_metadata_source"
+          ],
+          "type": "object",
+          "properties": {
+            "joint_order": {
+              "minItems": 1.0,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1.0
+              },
+              "uniqueItems": true
+            },
+            "joint_facts": {
+              "minItems": 1.0,
+              "type": "array",
+              "items": {
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "type",
+                  "position_unit",
+                  "velocity_unit",
+                  "limits",
+                  "control_type"
+                ],
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1.0
+                  },
+                  "type": {
+                    "enum": [
+                      "hinge",
+                      "slide"
+                    ]
+                  },
+                  "effort_limit": {
+                    "type": "number",
+                    "exclusiveMinimum": 0.0
+                  },
+                  "velocity_unit": {
+                    "enum": [
+                      "rad_s",
+                      "m_s"
+                    ]
+                  },
+                  "limits": {
+                    "maxItems": 2.0,
+                    "minItems": 2.0,
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "control_type": {
+                    "enum": [
+                      "position",
+                      "effort"
+                    ]
+                  },
+                  "effort_unit": {
+                    "enum": [
+                      "N*m",
+                      "N"
+                    ]
+                  },
+                  "position_unit": {
+                    "enum": [
+                      "rad",
+                      "m"
+                    ]
+                  }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "required": [
+                        "control_type"
+                      ],
+                      "properties": {
+                        "control_type": {
+                          "const": "effort"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "effort_unit",
+                        "effort_limit"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "joint_metadata_source": {
+              "type": "string",
+              "minLength": 1.0
+            },
+            "model_identity": {
+              "additionalProperties": true,
+              "required": [
+                "configuration_class",
+                "configuration_name",
+                "backend",
+                "asset_version",
+                "upstream_revision",
+                "configuration_sha256",
+                "source_file"
+              ],
+              "type": "object",
+              "properties": {
+                "configuration_class": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "backend": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "asset_version": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "configuration_name": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "source_file": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "upstream_revision": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "configuration_sha256": {
+                  "type": "string",
+                  "minLength": 1.0
+                }
+              }
+            }
+          }
+        },
+        "interaction": "state",
+        "maturity": "draft"
+      },
+      {
+        "identity": {
+          "uri": "rap://roboverse/move_joints/v1",
+          "digest": "sha256:b2a29cf323fffc40bddf286b6b18b12778fd8031f87da5eb841025504cff8a6f"
+        },
+        "template": {
+          "profile": "rap://roboverse/move_joints/v1",
+          "output": {
+            "type": "object"
+          },
+          "summary": "RoboVerse move_joints",
+          "semantics": {
+            "native_mode": "position",
+            "joint_order": {
+              "$parameter": "joint_order"
+            },
+            "joint_facts": {
+              "$parameter": "joint_facts"
+            },
+            "completion": "commands_sent is not arrival; target_reached measures the published state",
+            "stop": "command the measured current joint target after the completed native step; not an emergency stop and not an environment reset",
+            "commanded_joint_order": {
+              "$parameter": "commanded_joint_order"
+            },
+            "model_identity": {
+              "$parameter": "model_identity"
+            }
+          },
+          "kind": "action",
+          "input": {
+            "additionalProperties": false,
+            "required": [
+              "targets"
+            ],
+            "type": "object",
+            "properties": {
+              "tolerance": {
+                "maximum": 0.2,
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              "targets": {
+                "$parameter": "target_schema"
+              },
+              "completion": {
+                "default": "commands_sent",
+                "enum": [
+                  "commands_sent",
+                  "target_reached"
+                ]
+              }
+            }
+          },
+          "access": "write"
+        },
+        "parameters_schema": {
+          "additionalProperties": false,
+          "required": [
+            "joint_order",
+            "joint_facts",
+            "commanded_joint_order",
+            "model_identity",
+            "target_schema"
+          ],
+          "type": "object",
+          "properties": {
+            "model_identity": {
+              "additionalProperties": true,
+              "required": [
+                "configuration_class",
+                "configuration_name",
+                "backend",
+                "asset_version",
+                "upstream_revision",
+                "configuration_sha256",
+                "source_file"
+              ],
+              "type": "object",
+              "properties": {
+                "configuration_class": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "backend": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "asset_version": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "configuration_name": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "source_file": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "upstream_revision": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "configuration_sha256": {
+                  "type": "string",
+                  "minLength": 1.0
+                }
+              }
+            },
+            "joint_order": {
+              "minItems": 1.0,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1.0
+              },
+              "uniqueItems": true
+            },
+            "joint_facts": {
+              "minItems": 1.0,
+              "type": "array",
+              "items": {
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "type",
+                  "position_unit",
+                  "velocity_unit",
+                  "limits",
+                  "control_type"
+                ],
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1.0
+                  },
+                  "type": {
+                    "enum": [
+                      "hinge",
+                      "slide"
+                    ]
+                  },
+                  "effort_limit": {
+                    "type": "number",
+                    "exclusiveMinimum": 0.0
+                  },
+                  "velocity_unit": {
+                    "enum": [
+                      "rad_s",
+                      "m_s"
+                    ]
+                  },
+                  "limits": {
+                    "maxItems": 2.0,
+                    "minItems": 2.0,
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "control_type": {
+                    "enum": [
+                      "position",
+                      "effort"
+                    ]
+                  },
+                  "effort_unit": {
+                    "enum": [
+                      "N*m",
+                      "N"
+                    ]
+                  },
+                  "position_unit": {
+                    "enum": [
+                      "rad",
+                      "m"
+                    ]
+                  }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "required": [
+                        "control_type"
+                      ],
+                      "properties": {
+                        "control_type": {
+                          "const": "effort"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "effort_unit",
+                        "effort_limit"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "commanded_joint_order": {
+              "minItems": 1.0,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1.0
+              },
+              "uniqueItems": true
+            },
+            "target_schema": {
+              "type": "object"
+            }
+          }
+        },
+        "interaction": "operation",
+        "maturity": "draft"
+      },
+      {
+        "identity": {
+          "uri": "rap://roboverse/home/v1",
+          "digest": "sha256:edf21de35e24fbbdcc7ace1e7b80abd87c57b838963324e636f94c842ae2093f"
+        },
+        "template": {
+          "profile": "rap://roboverse/home/v1",
+          "output": {
+            "type": "object"
+          },
+          "summary": "RoboVerse home",
+          "semantics": {
+            "max_steps": {
+              "$parameter": "home_max_steps"
+            },
+            "joint_order": {
+              "$parameter": "joint_order"
+            },
+            "joint_facts": {
+              "$parameter": "joint_facts"
+            },
+            "target": {
+              "$parameter": "home_target"
+            },
+            "tolerance": {
+              "$parameter": "home_tolerance"
+            },
+            "actual_execution": "bounded native position commands followed by measured verification; no reset, teleport or environment change",
+            "model_identity": {
+              "$parameter": "model_identity"
+            }
+          },
+          "kind": "action",
+          "input": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          },
+          "access": "write"
+        },
+        "parameters_schema": {
+          "additionalProperties": false,
+          "required": [
+            "joint_order",
+            "joint_facts",
+            "model_identity",
+            "home_target",
+            "home_tolerance",
+            "home_max_steps"
+          ],
+          "type": "object",
+          "properties": {
+            "joint_order": {
+              "minItems": 1.0,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1.0
+              },
+              "uniqueItems": true
+            },
+            "joint_facts": {
+              "minItems": 1.0,
+              "type": "array",
+              "items": {
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "type",
+                  "position_unit",
+                  "velocity_unit",
+                  "limits",
+                  "control_type"
+                ],
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1.0
+                  },
+                  "type": {
+                    "enum": [
+                      "hinge",
+                      "slide"
+                    ]
+                  },
+                  "effort_limit": {
+                    "type": "number",
+                    "exclusiveMinimum": 0.0
+                  },
+                  "velocity_unit": {
+                    "enum": [
+                      "rad_s",
+                      "m_s"
+                    ]
+                  },
+                  "limits": {
+                    "maxItems": 2.0,
+                    "minItems": 2.0,
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "control_type": {
+                    "enum": [
+                      "position",
+                      "effort"
+                    ]
+                  },
+                  "effort_unit": {
+                    "enum": [
+                      "N*m",
+                      "N"
+                    ]
+                  },
+                  "position_unit": {
+                    "enum": [
+                      "rad",
+                      "m"
+                    ]
+                  }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "required": [
+                        "control_type"
+                      ],
+                      "properties": {
+                        "control_type": {
+                          "const": "effort"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "effort_unit",
+                        "effort_limit"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "home_tolerance": {
+              "additionalProperties": {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              "type": "object",
+              "minProperties": 1.0
+            },
+            "home_target": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object",
+              "minProperties": 1.0
+            },
+            "home_max_steps": {
+              "type": "integer",
+              "minimum": 1.0
+            },
+            "model_identity": {
+              "additionalProperties": true,
+              "required": [
+                "configuration_class",
+                "configuration_name",
+                "backend",
+                "asset_version",
+                "upstream_revision",
+                "configuration_sha256",
+                "source_file"
+              ],
+              "type": "object",
+              "properties": {
+                "configuration_class": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "backend": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "asset_version": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "configuration_name": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "source_file": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "upstream_revision": {
+                  "type": "string",
+                  "minLength": 1.0
+                },
+                "configuration_sha256": {
+                  "type": "string",
+                  "minLength": 1.0
+                }
+              }
+            }
+          }
+        },
+        "interaction": "operation",
+        "maturity": "draft"
+      },
+      {
+        "identity": {
+          "uri": "rap://management/robot/stop/v3",
+          "digest": "sha256:1a84ac828195451c025416abf926d5f23bf1b45e52b85edd29a4e3d919df277e"
+        },
+        "template": {
+          "profile": "rap://management/robot/stop/v3",
+          "semantics": {
+            "interaction": "request_reply",
+            "result": "stopped: {}; returns only after backend stop and cleanup",
+            "scope": "whole primary robot actuator backend; not a hardware emergency stop",
+            "admission": "existing Runtime guards; control requests must reach active operations",
+            "max_rate_hz": 20.0,
+            "retry": "same request_id returns original result; a new stop intent needs a new request_id"
+          },
+          "input": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              }
+            }
+          },
+          "access": "write",
+          "output": {
+            "type": "object"
+          },
+          "summary": {
+            "$parameter": "label"
+          },
+          "kind": "service",
+          "read_options": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "parameters_schema": {
+          "additionalProperties": false,
+          "required": [
+            "label"
+          ],
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            }
+          }
+        },
+        "interaction": "operation",
+        "maturity": "draft"
+      },
+      {
+        "identity": {
+          "uri": "rap://management/environment/description/v3",
+          "digest": "sha256:56f528107fcd4f0e5c274034db3e9cd408e6ddb372e71477304ec6d729cd5752"
+        },
+        "template": {
+          "profile": "rap://management/environment/description/v3",
+          "semantics": {
+            "interaction": "state",
+            "admission": "existing Runtime guards; control requests must reach active operations",
+            "max_rate_hz": 20.0
+          },
+          "input": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          },
+          "access": "read",
+          "output": {
+            "type": "object"
+          },
+          "summary": {
+            "$parameter": "label"
+          },
+          "kind": "service",
+          "read_options": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "parameters_schema": {
+          "additionalProperties": false,
+          "required": [
+            "label"
+          ],
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            }
+          }
+        },
+        "interaction": "state",
+        "maturity": "draft"
+      },
+      {
+        "identity": {
+          "uri": "rap://management/environment/state/v3",
+          "digest": "sha256:7f4130a6555946d4ac9b0ec0109b995323f9dd7c1e187618353c5a6e13cd7014"
+        },
+        "template": {
+          "profile": "rap://management/environment/state/v3",
+          "semantics": {
+            "interaction": "state",
+            "admission": "existing Runtime guards; control requests must reach active operations",
+            "max_rate_hz": 20.0
+          },
+          "input": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          },
+          "access": "read",
+          "output": {
+            "type": "object"
+          },
+          "summary": {
+            "$parameter": "label"
+          },
+          "kind": "service",
+          "read_options": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {
+              "include_score": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "parameters_schema": {
+          "additionalProperties": false,
+          "required": [
+            "label"
+          ],
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            }
+          }
+        },
+        "interaction": "state",
+        "maturity": "draft"
+      },
+      {
+        "identity": {
+          "uri": "rap://management/environment/reset/v3",
+          "digest": "sha256:c887736862e1ab6f810f8ed935ad1078430aa9e53fee1530b303d21a8abaa8bf"
+        },
+        "template": {
+          "profile": "rap://management/environment/reset/v3",
+          "semantics": {
+            "interaction": "request_reply",
+            "admission": "existing Runtime guards; control requests must reach active operations",
+            "disconnect": "continues to completion; retry same request_id for the original result",
+            "max_rate_hz": 20.0,
+            "options_contract": "environment.description returns reset_options; backend validates before mutation"
+          },
+          "input": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {
+              "options": {
+                "type": "object"
+              },
+              "expected_episode_id": {
+                "type": "string"
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              "task": {
+                "type": "string"
+              }
+            }
+          },
+          "access": "write",
+          "output": {
+            "type": "object"
+          },
+          "summary": {
+            "$parameter": "label"
+          },
+          "kind": "service",
+          "read_options": {
+            "additionalProperties": false,
+            "required": [],
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "parameters_schema": {
+          "additionalProperties": false,
+          "required": [
+            "label"
+          ],
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            }
+          }
+        },
+        "interaction": "operation",
+        "maturity": "draft"
+      }
+    ],
+    "relations": [
+      {
+        "kind": "part_of",
+        "child": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints"
+        },
+        "parent": {
+          "scope": "synthetic-description-franka",
+          "local_id": "robot"
+        }
+      },
+      {
+        "kind": "part_of",
+        "child": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint1"
+        },
+        "parent": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints"
+        }
+      },
+      {
+        "kind": "part_of",
+        "child": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint2"
+        },
+        "parent": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints"
+        }
+      },
+      {
+        "kind": "part_of",
+        "child": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint3"
+        },
+        "parent": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints"
+        }
+      },
+      {
+        "kind": "part_of",
+        "child": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint4"
+        },
+        "parent": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints"
+        }
+      },
+      {
+        "kind": "part_of",
+        "child": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint5"
+        },
+        "parent": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints"
+        }
+      },
+      {
+        "kind": "part_of",
+        "child": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint6"
+        },
+        "parent": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints"
+        }
+      },
+      {
+        "kind": "part_of",
+        "child": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_joint7"
+        },
+        "parent": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints"
+        }
+      },
+      {
+        "kind": "part_of",
+        "child": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_finger_joint1"
+        },
+        "parent": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints"
+        }
+      },
+      {
+        "kind": "part_of",
+        "child": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints.panda_finger_joint2"
+        },
+        "parent": {
+          "scope": "synthetic-description-franka",
+          "local_id": "joints"
+        }
+      }
+    ],
+    "resources": [
+      {
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "resource/robot"
+        },
+        "key": "robot",
+        "authority": "synthetic-description-franka",
+        "sharing": "exclusive"
+      },
+      {
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "resource/joints"
+        },
+        "key": "joints",
+        "authority": "synthetic-description-franka",
+        "sharing": "exclusive"
+      },
+      {
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "resource/joints.panda_joint1"
+        },
+        "key": "joints.panda_joint1",
+        "authority": "synthetic-description-franka",
+        "sharing": "exclusive"
+      },
+      {
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "resource/joints.panda_joint2"
+        },
+        "key": "joints.panda_joint2",
+        "authority": "synthetic-description-franka",
+        "sharing": "exclusive"
+      },
+      {
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "resource/joints.panda_joint3"
+        },
+        "key": "joints.panda_joint3",
+        "authority": "synthetic-description-franka",
+        "sharing": "exclusive"
+      },
+      {
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "resource/joints.panda_joint4"
+        },
+        "key": "joints.panda_joint4",
+        "authority": "synthetic-description-franka",
+        "sharing": "exclusive"
+      },
+      {
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "resource/joints.panda_joint5"
+        },
+        "key": "joints.panda_joint5",
+        "authority": "synthetic-description-franka",
+        "sharing": "exclusive"
+      },
+      {
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "resource/joints.panda_joint6"
+        },
+        "key": "joints.panda_joint6",
+        "authority": "synthetic-description-franka",
+        "sharing": "exclusive"
+      },
+      {
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "resource/joints.panda_joint7"
+        },
+        "key": "joints.panda_joint7",
+        "authority": "synthetic-description-franka",
+        "sharing": "exclusive"
+      },
+      {
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "resource/joints.panda_finger_joint1"
+        },
+        "key": "joints.panda_finger_joint1",
+        "authority": "synthetic-description-franka",
+        "sharing": "exclusive"
+      },
+      {
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "resource/joints.panda_finger_joint2"
+        },
+        "key": "joints.panda_finger_joint2",
+        "authority": "synthetic-description-franka",
+        "sharing": "exclusive"
+      },
+      {
+        "identity": {
+          "scope": "synthetic-description-franka",
+          "local_id": "resource/environment"
+        },
+        "key": "environment",
+        "authority": "synthetic-description-franka",
+        "sharing": "exclusive"
+      }
+    ],
+    "execution": {
+      "query": true,
+      "control": true
+    }
+  }
+}

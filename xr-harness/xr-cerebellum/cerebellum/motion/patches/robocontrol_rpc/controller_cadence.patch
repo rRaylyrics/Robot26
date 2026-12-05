@@ -1,0 +1,148 @@
+--- a/controller.py
++++ b/controller.py
+@@ -44,6 +44,7 @@
+ class SafetyConfig:
+     workspace_min: tuple[float, float, float] = (-0.08, -0.20, -0.18)
+     workspace_max: tuple[float, float, float] = (0.35, 0.20, 0.15)
++    software_motion_limits_enabled: bool = True
+     gripper_min: float = -0.1
+     gripper_max: float = 4.0
+     gripper_reached_tolerance: float = 0.05
+@@ -652,6 +653,7 @@
+             raise ControllerBusy("another motion operation is active")
+         started = time.perf_counter()
+         executed = 0
++        motion_end_reason = "motion_complete"
+         try:
+             self._begin_motion(lease_token)
+             initial = self.backend.get_state()
+@@ -675,16 +677,36 @@
+                 interpolation_mode=mode,
+             )
+             tracking_bad = velocity_bad = 0
++            next_command_at = time.perf_counter()
+             for index, command in enumerate(commands):
++                if index:
++                    next_command_at += dt
++                    delay_s = next_command_at - time.perf_counter()
++                    if delay_s > 0:
++                        time.sleep(delay_s)
++                    else:
++                        # Never burst commands to catch up after a slow SDK/state call.
++                        next_command_at = time.perf_counter()
+                 self._ensure_active(
+                     lease_token, stop_sequence, is_active, "action chunk"
+                 )
+-                self.backend.send_end_pose(
++                # Cartesian pose interpolation runs at the command cadence;
++                # grippers are physical 16 Hz devices and do not need 160 Hz
++                # DDS traffic. Sending them once per model row prevents the
++                # reliable gripper topics from back-pressuring pose commands.
++                self.backend.send_arm_end_pose(
+                     command.left_pose,
+                     command.right_pose,
+-                    command.left_gripper,
+-                    command.right_gripper,
+                 )
++                if (
++                    index == 0
++                    or index == len(commands) - 1
++                    or index % interpolation == 0
++                ):
++                    self.backend.send_grippers(
++                        command.left_gripper,
++                        command.right_gripper,
++                    )
+                 executed = index + 1
+                 if index % self.config.log_every_n_steps == 0:
+                     self._logger.write(
+@@ -697,10 +719,12 @@
+                         left_gripper=command.left_gripper,
+                         right_gripper=command.right_gripper,
+                     )
+-                time.sleep(dt)
+                 if (
+-                    index % self.config.state_check_interval == 0
+-                    or index == len(commands) - 1
++                    self.config.software_motion_limits_enabled
++                    and (
++                        (index + 1) % self.config.state_check_interval == 0
++                        or index == len(commands) - 1
++                    )
+                 ):
+                     tracking_bad, velocity_bad = self._motion_guard(
+                         command, tracking_bad, velocity_bad
+@@ -714,6 +738,7 @@
+             )
+         except Exception as exc:
+             reason = f"{type(exc).__name__}: {exc}"
++            motion_end_reason = "motion_failed"
+             self.request_stop(reason)
+             self._hold_current_locked()
+             result = self._action_result(
+@@ -725,7 +750,7 @@
+                 error=reason,
+             )
+         finally:
+-            self._end_motion()
++            self._end_motion(motion_end_reason)
+             self._action_lock.release()
+         result["final_state"] = self.get_state()
+         self._logger.write(
+@@ -961,18 +986,18 @@
+             self._end_motion()
+             raise MotionAborted(abort_reason)
+ 
+-    def _end_motion(self) -> None:
++    def _end_motion(self, reason: str = "motion_complete") -> None:
+         with self._state_lock:
+             self._busy = False
+             active = self._backend_control_active
+             self._backend_control_active = False
+         if active:
+             try:
+-                self.backend.end_control("motion_complete")
++                self.backend.end_control(reason)
+             except Exception as exc:
+                 self._logger.write(
+                     "backend_deactivation_failed",
+-                    reason="motion_complete",
++                    reason=reason,
+                     error=f"{type(exc).__name__}: {exc}",
+                 )
+ 
+@@ -1013,7 +1038,7 @@
+             if not all(math.isfinite(value) for value in values):
+                 raise InvalidArgument(f"action step {index} contains non-finite values")
+             for offset, arm_name in ((0, "left"), (7, "right")):
+-                position = values[offset : offset + 3]
++                position = values[offset : offset + 3] if self.config.software_motion_limits_enabled else ()
+                 for axis, (value, low, high) in enumerate(
+                     zip(
+                         position,
+@@ -1055,19 +1080,23 @@
+             ):
+                 translation = _distance(old_pose[:3], new_pose[:3])
+                 rotation = _quat_angle(old_pose[3:], new_pose[3:])
+-                if translation > self.config.max_position_step_m:
++                if self.config.software_motion_limits_enabled and translation > self.config.max_position_step_m:
+                     raise InvalidArgument(
+                         f"{arm_name} action {index} translation step "
+                         f"{translation:.4f} m exceeds "
+                         f"{self.config.max_position_step_m:.4f} m"
+                     )
+-                if rotation > self.config.max_rotation_step_rad:
++                if self.config.software_motion_limits_enabled and rotation > self.config.max_rotation_step_rad:
+                     raise InvalidArgument(
+                         f"{arm_name} action {index} rotation step "
+                         f"{rotation:.3f} rad exceeds "
+                         f"{self.config.max_rotation_step_rad:.3f} rad"
+                     )
+             previous = command
++        # interpolation=1 is the transparent VLA path: preserve the model's
++        # poses exactly and let the vendor SDK receive them at model cadence.
++        if interpolation == 1:
++            return raw
+         # The first transition starts at measured state, so a valid but nonzero
+         # first model step cannot become a single Cartesian jump.
+         anchors = [initial_command, *raw]

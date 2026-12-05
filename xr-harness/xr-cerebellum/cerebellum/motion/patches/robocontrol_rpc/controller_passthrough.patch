@@ -1,0 +1,14 @@
+diff --git a/controller.py b/controller.py
+--- a/controller.py
++++ b/controller.py
+@@ -1390,6 +1390,9 @@
+     def _gripper(self, value: float) -> float:
+         if not math.isfinite(value):
+             raise InvalidArgument("gripper command must be finite")
+-        return _clip(value, self.config.gripper_min, self.config.gripper_max)
++        if self.config.software_motion_limits_enabled:
++            return _clip(value, self.config.gripper_min, self.config.gripper_max)
++        # In transparent mode the vendor SDK owns its native command limits.
++        return float(value)
+
+     def _cached(self, key: str) -> dict | None:

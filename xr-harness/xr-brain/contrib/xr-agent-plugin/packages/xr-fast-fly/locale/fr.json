@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "title": "Vol rapide XR",
+    "description": "Envoi direct des tâches en Off/Low, puis révision par l’Agent d’origine pendant l’exécution."
+  },
+  "ui": {
+    "busy": "Changement…",
+    "unknown": "Vol rapide indisponible",
+    "loading": "Chargement du vol rapide…",
+    "off": "Vol rapide désactivé",
+    "on": "Vol rapide activé",
+    "noQueue": "Fast-fly : accès à la file indisponible",
+    "pending": "Connexion du vol rapide",
+    "readFailed": "Impossible de lire l’état du vol rapide",
+    "switchFailed": "Impossible de modifier le vol rapide",
+    "saveFailed": "Impossible d’enregistrer les paramètres du vol rapide",
+    "failed": "Échec du changement",
+    "aria": "Vol rapide : {state}",
+    "enabled": "activé",
+    "disabled": "désactivé",
+    "masterOff": "Activez d’abord le commutateur général du vol rapide dans Extensions.",
+    "onHint": "Le vol rapide est activé pour ce chat. Il utilise des observations récentes et les autorisations natives. Les files acceptées continuent après sa désactivation.",
+    "offHint": "Le vol rapide est désactivé ; la planification complète est utilisée. Cliquez pour l’activer.",
+    "reason.disabled": "Vol rapide désactivé",
+    "reason.unconfigured": "La connexion à la plateforme n’est pas configurée",
+    "reason.queue_unavailable": "Cette session ne peut pas utiliser motion.run. La planification normale reste active.",
+    "reason.tools_pending": "En attente des outils de la plateforme",
+    "reason.loading": "Chargement du vol rapide"
+  }
+}

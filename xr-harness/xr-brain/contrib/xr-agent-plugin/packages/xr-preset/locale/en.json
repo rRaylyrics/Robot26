@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "XR-Agent mode",
+    "description": "Registers XR-Agent as a mode (beside standard/PTC/minimal): the standard roster with the embodied persona and the robot tool row.",
+    "detail": "README.md"
+  }
+}

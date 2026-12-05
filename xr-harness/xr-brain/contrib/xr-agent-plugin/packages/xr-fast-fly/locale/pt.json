@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "title": "Voo rápido XR",
+    "description": "Envio direto de tarefas com Off/Low e revisão pelo Agent original durante a execução."
+  },
+  "ui": {
+    "busy": "Alterando…",
+    "unknown": "Voo rápido indisponível",
+    "loading": "Carregando voo rápido…",
+    "off": "Voo rápido desativado",
+    "on": "Voo rápido ativado",
+    "noQueue": "Fast-fly sem acesso à fila",
+    "pending": "Conectando voo rápido",
+    "readFailed": "Não foi possível ler o estado do voo rápido",
+    "switchFailed": "Não foi possível alterar o voo rápido",
+    "saveFailed": "Não foi possível salvar as configurações do voo rápido",
+    "failed": "Falha na alteração",
+    "aria": "Voo rápido: {state}",
+    "enabled": "ativado",
+    "disabled": "desativado",
+    "masterOff": "Ative primeiro o interruptor geral do voo rápido em Plugins.",
+    "onHint": "O voo rápido está ativado neste chat. Usa observações recentes e permissões nativas. As filas aceitas continuam após a desativação.",
+    "offHint": "O voo rápido está desativado; o planejamento completo está ativo. Clique para ativar.",
+    "reason.disabled": "Voo rápido desativado",
+    "reason.unconfigured": "A conexão com a plataforma não está configurada",
+    "reason.queue_unavailable": "Esta sessão não pode usar motion.run. O planejamento normal está ativo.",
+    "reason.tools_pending": "Aguardando as ferramentas da plataforma",
+    "reason.loading": "Carregando voo rápido"
+  }
+}

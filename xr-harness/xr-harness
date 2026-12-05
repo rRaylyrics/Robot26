@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+python=${XR_HARNESS_PYTHON:-}
+if [ -z "$python" ]; then
+    if command -v python3.12 >/dev/null 2>&1; then
+        python=python3.12
+    else
+        python=python3
+    fi
+fi
+exec "$python" "$(dirname "$0")/deploy/stack.py" "$@"

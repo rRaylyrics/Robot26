@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "title": "Plateforme incarnée XR",
+    "description": "Connexion à la plateforme, tests, outils MCP et lancement des tâches."
+  },
+  "ui": {
+    "probe.action": "Tester la connexion",
+    "probe.running": "Vérification…",
+    "probe.ok": "Accessible",
+    "probe.unreachable": "Inaccessible",
+    "probe.mcp": "MCP",
+    "probe.cerebellum": "Cervelet",
+    "mcp.title": "Outils MCP de la plateforme",
+    "mcp.refresh": "Actualiser",
+    "mcp.loading": "Lecture…",
+    "mcp.empty": "La plateforme ne déclare aucun outil MCP.",
+    "mcp.unreachable": "Catalogue indisponible",
+    "mcp.robotNote": "Le serveur connecté publie ces outils. Le profil et les autorisations de chaque tâche déterminent les outils et les opérations accessibles.",
+    "conn.title": "Connexion effective",
+    "conn.cerebellum": "Cervelet",
+    "conn.control": "Contrôle",
+    "conn.sameAsCerebellum": "identique au cervelet",
+    "conn.mcp": "MCP",
+    "conn.mcpOff": "Aucune adresse MCP configurée",
+    "conn.tls": "TLS",
+    "conn.caSet": "Certificat CA",
+    "conn.caUnset": "Magasin de confiance Node (NODE_EXTRA_CA_CERTS)",
+    "conn.lastProbe": "Dernière vérification",
+    "conn.never": "jamais vérifié",
+    "conn.unconfigured": "URL de la plateforme non configurée",
+    "mcp.filter": "Filtrer par nom, opération ou argument",
+    "mcp.noMatches": "Aucun outil correspondant.",
+    "mcp.operations": "Opérations",
+    "mcp.parameters": "Arguments",
+    "mcp.required": "Obligatoire",
+    "mcp.example": "Un appel pour obtenir l’état, le contexte de la tâche et les images des caméras"
+  }
+}

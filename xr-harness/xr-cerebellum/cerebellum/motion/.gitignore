@@ -1,0 +1,17 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Runtime secrets and logs must never enter the repository.
+.rpc_api_key
+.env
+*.env
+*.jsonl
+logs/

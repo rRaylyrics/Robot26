@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "title": "XR 快飛",
+    "description": "Off/Low でタスクを直接送信し、元の Agent が実行中に見直します。"
+  },
+  "ui": {
+    "busy": "切り替え中…",
+    "unknown": "快飛の状態が不明",
+    "loading": "快飛を読み込み中…",
+    "off": "快飛オフ",
+    "on": "快飛オン",
+    "noQueue": "快飛：キュー権限なし",
+    "pending": "快飛に接続中",
+    "readFailed": "快飛の状態を取得できません",
+    "switchFailed": "快飛を切り替えられません",
+    "saveFailed": "快飛の設定を保存できません",
+    "failed": "切り替え失敗",
+    "aria": "快飛：{state}",
+    "enabled": "オン",
+    "disabled": "オフ",
+    "masterOff": "先にプラグイン一覧で快飛の全体スイッチをオンにしてください。",
+    "onHint": "このチャットの快飛はオンです。新しい観測と標準の権限確認を使います。オフにしても受理済みのキューは続行します。",
+    "offHint": "このチャットの快飛はオフで、通常の計画を使います。クリックでオンにします。",
+    "reason.disabled": "快飛はオフです",
+    "reason.unconfigured": "プラットフォーム接続が未設定です",
+    "reason.queue_unavailable": "このセッションでは motion.run を使用できないため、通常の計画を使用します",
+    "reason.tools_pending": "プラットフォームのツールを待機中",
+    "reason.loading": "快飛を読み込み中"
+  }
+}

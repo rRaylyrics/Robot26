@@ -1,0 +1,8 @@
+.git
+.gitignore
+.env
+.rpc_api_key
+__pycache__
+*.pyc
+*.jsonl
+logs

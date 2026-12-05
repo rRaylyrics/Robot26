@@ -1,0 +1,31 @@
+{
+  "meta": {
+    "title": "XR fast fly",
+    "description": "Direct Off/Low task dispatch, then original-Agent in-flight review; enabled by default",
+    "detail": "README.md"
+  },
+  "ui": {
+    "busy": "Switching…",
+    "unknown": "Fast fly unavailable",
+    "loading": "Loading fast fly…",
+    "off": "Fast fly off",
+    "on": "Fast fly on",
+    "noQueue": "Fast-fly: no queue access",
+    "pending": "Fast fly connecting",
+    "readFailed": "Could not read fast-fly status",
+    "switchFailed": "Could not change fast fly",
+    "saveFailed": "Could not save fast-fly settings",
+    "failed": "Change failed",
+    "aria": "Fast fly: {state}",
+    "enabled": "on",
+    "disabled": "off",
+    "masterOff": "Enable the fast-fly master switch in Plugins first.",
+    "onHint": "Fast fly is on for this chat. Tasks use fresh observations and native permissions. Turn off; accepted queues keep running.",
+    "offHint": "Fast fly is off for this chat; full planning is active. Click to turn on.",
+    "reason.disabled": "Fast fly is off",
+    "reason.unconfigured": "Platform connection is not configured",
+    "reason.queue_unavailable": "This session cannot queue motion. Using normal planning.",
+    "reason.tools_pending": "Waiting for platform tools",
+    "reason.loading": "Loading fast fly"
+  }
+}

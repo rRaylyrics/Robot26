@@ -1,0 +1,302 @@
+syntax = "proto3";
+
+package robocontrol.rpc.v1;
+
+service RobocontrolService {
+  rpc Health(HealthRequest) returns (HealthResponse);
+  rpc GetState(GetStateRequest) returns (RobotState);
+  rpc GetObs(GetObsRequest) returns (RobotObservation);
+  rpc CameraPointToAction(CameraPointToActionRequest)
+      returns (CameraPointToActionResponse);
+  rpc StreamState(StreamStateRequest) returns (stream RobotState);
+  rpc GetReplayStatus(GetReplayStatusRequest) returns (ReplayStatus);
+  rpc StartReplay(StartReplayRequest) returns (ReplayStatus);
+  rpc StopReplay(StopReplayRequest) returns (ReplayStatus);
+  rpc GetReplayFrame(GetReplayFrameRequest) returns (ReplaySample);
+  rpc StreamReplay(StreamReplayRequest) returns (stream ReplaySample);
+  rpc ExecuteActionChunk(ExecuteActionChunkRequest)
+      returns (ExecuteActionChunkResponse);
+  rpc SetGrippers(SetGrippersRequest) returns (OperationResponse);
+  rpc SafeStop(SafeStopRequest) returns (OperationResponse);
+  rpc ReturnHome(ReturnHomeRequest) returns (OperationResponse);
+  rpc GetRecordStatus(GetRecordStatusRequest) returns (RecordStatus);
+  rpc StartRecord(StartRecordRequest) returns (RecordOperationResponse);
+  rpc StopRecord(StopRecordRequest) returns (RecordOperationResponse);
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  bool healthy = 1;
+  string version = 2;
+  string backend = 3;
+  bool robot_ready = 4;
+  bool busy = 5;
+  reserved 6, 7;
+  string error = 8;
+  bool record_ready = 9;
+  uint32 record_status = 10;
+  string record_status_name = 11;
+  bool replay_running = 12;
+  uint32 replay_sample_count = 13;
+  int64 replay_earliest_timestamp_unix_ms = 14;
+  int64 replay_latest_timestamp_unix_ms = 15;
+}
+
+message GetStateRequest {}
+
+message GetObsRequest {}
+
+message EncodedImage {
+  bytes data = 1;
+  string format = 2;
+  string frame_id = 3;
+  int64 timestamp_unix_ms = 4;
+}
+
+message RobotObservation {
+  int64 timestamp_unix_ms = 1;
+  EncodedImage camera_front = 2;
+  EncodedImage camera_left = 3;
+  EncodedImage camera_right = 4;
+  EncodedImage depth = 5;
+  string error = 6;
+}
+
+message CameraPointToActionRequest {
+  // Initially only the fixed head RGB optical frame is supported. "head" is
+  // accepted as an alias for the configured frame name.
+  string camera_frame = 1;
+  repeated double point_xyz = 2;            // metres in camera_frame
+  string arm = 3;                           // "left" or "right"
+  string orientation_mode = 4;              // "keep_current" or "explicit_rpy"
+  repeated double orientation_rpy = 5;      // radians; required by explicit_rpy
+  repeated double approach_offset_xyz = 6;  // metres in the arm-neutral frame
+  bool override_gripper = 7;
+  double gripper_command = 8;
+}
+
+message CameraPointToActionResponse {
+  bool ok = 1;
+  string error = 2;
+  string camera_frame = 3;
+  string arm = 4;
+  repeated double point_neutral_xyz = 5;
+  // Poses use [x, y, z, qx, qy, qz, qw] in the selected arm-neutral frame.
+  repeated double target_tcp_pose = 6;
+  repeated double target_flange_pose = 7;
+  // [left x,y,z,roll,pitch,yaw,gripper,
+  //  right x,y,z,roll,pitch,yaw,gripper]
+  repeated double action_14d = 8;
+  repeated double transform_neutral_from_camera = 9;  // row-major 4x4
+  string calibration_date = 10;
+  string robot_sn = 11;
+  int64 state_timestamp_unix_ms = 12;
+  string orientation_mode = 13;
+  repeated double tcp_offset = 14;
+}
+
+message StreamStateRequest {
+  double rate_hz = 1;
+}
+
+message GetReplayStatusRequest {}
+
+message StartReplayRequest {
+  // Zero keeps the configured/current value.
+  double window_s = 1;
+  double sample_hz = 2;
+  bool clear_buffer = 3;
+}
+
+message StopReplayRequest {
+  bool clear_buffer = 1;
+}
+
+message ReplayStatus {
+  bool running = 1;
+  double window_s = 2;
+  double sample_hz = 3;
+  uint32 sample_count = 4;
+  double buffered_s = 5;
+  int64 earliest_timestamp_unix_ms = 6;
+  int64 latest_timestamp_unix_ms = 7;
+  int64 disk_bytes = 8;
+  int64 max_disk_bytes = 9;
+  int64 started_at_unix_ms = 10;
+  int64 last_capture_unix_ms = 11;
+  int64 attempt_count = 12;
+  int64 capture_count = 13;
+  int64 error_count = 14;
+  string last_error = 15;
+  string storage_path = 16;
+  bool already_running = 17;
+  bool cleared = 18;
+}
+
+message GetReplayFrameRequest {
+  // Zero means the latest stored sample; offset_ms is then relative to latest.
+  int64 timestamp_unix_ms = 1;
+  int64 offset_ms = 2;
+}
+
+message StreamReplayRequest {
+  // Absolute start, or zero to address relative to the latest sample.
+  int64 start_timestamp_unix_ms = 1;
+  int64 start_offset_ms = 2;
+  // Zero streams through the latest available sample.
+  int64 duration_ms = 3;
+  uint32 max_samples = 4;
+}
+
+message ReplaySample {
+  int64 timestamp_unix_ms = 1;
+  int64 requested_timestamp_unix_ms = 2;
+  int64 requested_delta_ms = 3;
+  EncodedImage camera_front = 4;
+  EncodedImage camera_left = 5;
+  EncodedImage camera_right = 6;
+  RobotState state = 7;
+}
+
+message ArmState {
+  repeated double end_pose = 1;      // [x, y, z, qx, qy, qz, qw]
+  double gripper = 2;
+  repeated double joints_pos = 3;
+  repeated double joints_vel = 4;
+  repeated double wrench_local = 5;  // [fx, fy, fz, tx, ty, tz]
+}
+
+message RobotState {
+  int64 timestamp_unix_ms = 1;
+  string backend = 2;
+  bool busy = 3;
+  reserved 4, 5;
+  ArmState left = 6;
+  ArmState right = 7;
+  string last_stop_reason = 8;
+  string error = 9;
+}
+
+message ActionStep {
+  // VLA end-pose action:
+  // [left x,y,z,roll,pitch,yaw,gripper,
+  //  right x,y,z,roll,pitch,yaw,gripper]
+  repeated double values = 1;
+}
+
+message ExecuteActionChunkRequest {
+  reserved 1;
+  string request_id = 2;
+  string instruction = 3;
+  repeated ActionStep steps = 4;
+  double control_dt_s = 5;
+  int32 interpolation = 6;
+  string interpolation_mode = 7;  // "pchip", "smootherstep", or "linear"
+  // 8 = ActionChunkAlignment alignment —— chunk 裁剪（对齐丢弃）已整链移除
+  // （2026-09-10）：与 motion.proto 同步保留字段号。
+  reserved 8;
+  // Reproduce the legacy run_desktop streaming behavior: retain finite-value,
+  // gripper, pacing, SDK and cancellation checks, but bypass RPC Cartesian,
+  // TCP, step-size, runtime-state and endpoint-convergence guards.
+  bool desktop_compat = 9;
+}
+
+message ExecuteActionChunkResponse {
+  bool ok = 1;
+  string request_id = 2;
+  int32 requested_steps = 3;
+  int32 interpolated_steps = 4;
+  int32 executed_steps = 5;
+  double elapsed_ms = 6;
+  bool deduplicated = 7;
+  string stop_reason = 8;
+  string error = 9;
+  RobotState final_state = 10;
+}
+
+message SetGrippersRequest {
+  reserved 1;
+  string request_id = 2;
+  double left = 3;
+  double right = 4;
+  double duration_s = 5;
+}
+
+message SafeStopRequest {
+  string reason = 1;
+}
+
+message ReturnHomeRequest {
+  reserved 1;
+  string request_id = 2;
+  double duration_s = 3;
+  double gripper_open_position = 4;
+  double gripper_open_duration_s = 5;
+}
+
+message OperationResponse {
+  bool ok = 1;
+  string request_id = 2;
+  double elapsed_ms = 3;
+  bool deduplicated = 4;
+  string error = 5;
+  RobotState final_state = 6;
+}
+
+message GetRecordStatusRequest {}
+
+message RecordStatus {
+  uint32 status = 1;
+  string status_name = 2;
+  uint32 upload_status = 3;
+  uint32 upload_percent = 4;
+  uint32 bag_num = 5;
+  uint32 recording_duration_sec = 6;
+  bool session_owned = 7;
+  string bag_name = 8;
+  string topic_name = 9;
+  string instruction = 10;
+  string correlation_id = 11;
+  int64 started_at_unix_ms = 12;
+  bool unexpected_stop = 13;
+  string error = 14;
+}
+
+message StartRecordRequest {
+  reserved 1;
+  string request_id = 2;
+  string bag_name = 3;
+  string topic_name = 4;
+  string instruction = 5;
+  string correlation_id = 6;
+  string collection_id = 7;
+  string task_id = 8;
+  string data_id = 9;
+  double wait_for_idle_timeout_s = 10;
+  double wait_for_recording_timeout_s = 11;
+}
+
+message StopRecordRequest {
+  // Recommended session handle returned by StartRecord. Empty stops the
+  // current session as a recovery fallback.
+  string recording_token = 1;
+  reserved 2;
+  string request_id = 3;
+  double wait_for_idle_timeout_s = 4;
+}
+
+message RecordOperationResponse {
+  bool ok = 1;
+  string request_id = 2;
+  string recording_token = 3;
+  string bag_name = 4;
+  bool deduplicated = 5;
+  bool already_stopped = 6;
+  bool compression_observed = 7;
+  repeated string record_failed_topics = 8;
+  string recorder_error = 9;
+  double elapsed_ms = 10;
+  string error = 11;
+  RecordStatus status = 12;
+}

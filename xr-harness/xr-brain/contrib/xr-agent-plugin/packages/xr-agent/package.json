@@ -1,0 +1,30 @@
+{
+  "name": "@x2robot/xr-agent",
+  "version": "0.3.0-linh.4",
+  "description": "XR platform tools with guarded writes, execution feedback and periodic visual observation",
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./package.json": "./package.json",
+    "./runtime": "./src/runtime.mjs",
+    "./locale/*.json": "./locale/*.json",
+    "./runtime/locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "locale"
+  ],
+  "engines": {
+    "node": ">=24.9.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.5 <4.2.0",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.2",
+    "@deepseek-ai/schemastery": ">=3.18.5 <3.20.0",
+    "sharp": "0.35.5",
+    "zod": "4.6.6"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "kind": "watcher",
+  "id": "quiet_link",
+  "version": "1",
+  "protocol": "launch-provider-v1",
+  "base": "link",
+  "label": "Quiet link example",
+  "description": "Example provider package: delegates to the shipped link judge with a slower judge cadence. Stop enforcement, judge states and confirmation stay host-owned.",
+  "overrides": {
+    "judge_interval_s": 2.5
+  }
+}

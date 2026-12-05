@@ -1,0 +1,99 @@
+{
+  "architecture": {
+    "editable_source": "architecture.html",
+    "file": "architecture.gif",
+    "static_view": "architecture.png",
+    "language": "English; the same image is used by both READMEs.",
+    "export": {
+      "width": 1400,
+      "height": 850,
+      "frames": 379,
+      "duration_ms": 47500,
+      "fps": 8,
+      "loop": 0,
+      "bytes": 21722650,
+      "sha256": "0fff8ef097a3f9c8d884e1a6baac8b34c64b426968516e6515f3d44534301fe3"
+    },
+    "treatment": "Rendered the original SVG and JavaScript animation deterministically at 8 fps. Preserved all nine stages, wording, geometry, and 47.5-second timeline; looped the GIF. Inlined the original model-diagram CSS; used Arial for the HTML footer. Added the original explanation, phase number and illustrative-animation label to the exported canvas; omitted interactive controls. Static view shows the replan phase.",
+    "note": "Conceptual task-loop animation, not a recorded execution trace or acceptance test of this checkout."
+  },
+  "cover": {
+    "file": "readme-cover.png",
+    "editable_source": "readme-cover.svg",
+    "resolution": [
+      1600,
+      500
+    ],
+    "brand_mark_source": "x-square-wordmark-color.svg",
+    "brand_mark_sha256": "d76e1b12a0ec4c5b1ccfbd4ff054003077f0b06a778d7032a69f60f3182c7d4d",
+    "treatment": "Assembled the official color symbol with unchanged company lettering and lockup geometry. Company logo, XR Harness title, and English tagline share the same visual centerline on white. A smaller Developer Preview badge sits to the upper right of the title without shifting the title off center. Both READMEs use the same English cover. PNG exported locally from SVG.",
+    "brand_sources": [
+      {
+        "file": "x-square-wordmark.svg",
+        "sha256": "c83cb57c874272c0631f49256f50675d3dcbfca1bf4d3cf955cbc1d32d5d75d1",
+        "use": "Official company lettering and lockup geometry, unchanged."
+      },
+      {
+        "file": "xr-cerebellum/web/public/brand/xr-mark.svg",
+        "sha256": "fb3ce4250e59b6ef05c760d7efe1a7c4e204c015d1092652365b116af21e1662",
+        "use": "Official color symbol, preserving paths and gradient."
+      }
+    ],
+    "language": "en",
+    "tagline": "A harness for robot agents."
+  },
+  "demos": {
+    "timeline": "demo-timeline.json",
+    "treatment": "Exported the online task presentation as self-contained H.264 MP4 videos. Execution footage retains its full original duration and 30 fps; original text, selected observation keyframes and step timings are composited into the frame. English media is shared by both READMEs.",
+    "format": "Message and tower: execution video + selected robot-camera observation + subgoal, instruction, outcome and active step. Cleanup: full-width execution video + current instruction + 13-step segmented timeline.",
+    "interaction": "Video playback and seeking; HTML chapter buttons are not interactive inside the exported video. Chapter metadata preserves the supplied step boundaries.",
+    "claim_boundary": "Task cards are supplied editorial summaries, not verbatim live reasoning. Robot-camera images are selected checkpoints, not synchronized video. These demonstrations do not constitute current-checkout acceptance or benchmark results.",
+    "assets": [
+      {
+        "key": "message",
+        "file": "message-walkthrough.mp4",
+        "poster": "message-walkthrough.jpg",
+        "sha256": "2e42f9676ad25173df00992f290ac7200b382ca3bd7ced340067559435992629",
+        "poster_sha256": "07b95d1f24b711434c3b045ff986e7535f1f2fe4eee9300b3c0cc01b4e5987eb",
+        "duration_seconds": 42.0,
+        "fps": 30,
+        "resolution": [
+          1600,
+          1100
+        ],
+        "steps": 5,
+        "poster_time_seconds": 21.5
+      },
+      {
+        "key": "tower",
+        "file": "tower-walkthrough.mp4",
+        "poster": "tower-walkthrough.jpg",
+        "sha256": "fb02a64bd69e89f594664a21fb8fc91533f8449d7f7da48710c2eff7b5128cd4",
+        "poster_sha256": "b4b65febd072f63bd0e6709972a87f4161cfee385d504b85bcaaefe9ba412f11",
+        "duration_seconds": 64.0,
+        "fps": 30,
+        "resolution": [
+          1600,
+          1100
+        ],
+        "steps": 7,
+        "poster_time_seconds": 22.5
+      },
+      {
+        "key": "cleanup",
+        "file": "cleanup-walkthrough.mp4",
+        "poster": "cleanup-walkthrough.jpg",
+        "sha256": "cb3525a7a1b074e04a86c4613965af90b9c766d95fc2f50730eb78d546b9c0c7",
+        "poster_sha256": "01dc52cb6dd16d5f0cb34accc56db64fd7bc795613d6c20228ca0b6059de397f",
+        "duration_seconds": 175.6,
+        "fps": 30,
+        "resolution": [
+          1600,
+          1220
+        ],
+        "steps": 13,
+        "poster_time_seconds": 0
+      }
+    ]
+  }
+}

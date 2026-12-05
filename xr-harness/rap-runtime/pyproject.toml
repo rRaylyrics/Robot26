@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rap-runtime"
+version = "0.3.0.dev23"
+description = "RAP device capabilities over Describe, Write and Read"
+requires-python = ">=3.11"
+dependencies = ["grpcio>=1.78,<2", "protobuf>=6.31.1,<7", "jsonschema>=4.23,<5"]
+
+[project.optional-dependencies]
+conformance = ["numpy>=1.26,<3", "opencv-python-headless>=4.8,<5"]
+robodojo = ["numpy>=1.26,<3", "opencv-python-headless>=4.8,<5"]
+dev = ["pytest>=8", "grpcio-tools==1.78.0", "numpy>=1.26,<3", "scipy>=1.11,<2", "opencv-python-headless>=4.8,<5", "PyYAML>=6,<7", "Pillow>=10,<13"]
+
+[project.scripts]
+rap = "rap.server:main"
+rap-debug = "rap.debug.server:main"
+rap-contracts = "rap.contract_tool:main"
+rap-conformance-camera = "rap.conformance.camera:main"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["rap", "rap.*"]
+namespaces = false
+exclude = ["rap.tests", "rap.tests.*", "rap.adapters.*.tests", "rap.adapters.*.tests.*", "rap.debug.tests", "rap.debug.tests.*"]
+
+[tool.setuptools.package-data]
+"rap" = ["data/contracts/*.json", "data/suites/*.json"]
+"rap.protocol" = ["*.proto"]
+"rap.debug" = ["*.html", "*.css", "*.js", "data/*.json"]
+"rap.media" = ["*.example.json", "*.example.yml"]
+"rap.adapters.robodojo.extensions" = ["NOTICE"]
+"rap.adapters.robodojo.isaac61" = ["NOTICE", "sources.json", "overlay/**/*.py"]
+"rap.adapters.robodojo" = ["README.md", "docs/*.md", "docs/*.json", "deploy/Dockerfile", "deploy/*.md", "deploy/*.yaml", "deploy/isaac61/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["rap"]
+pythonpath = ["."]

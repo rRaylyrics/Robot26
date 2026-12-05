@@ -1,0 +1,56 @@
+{
+  "name": "@x2robot/xr-app",
+  "description": "XR-Agent bundle: registers the XR plugin family (robot brain, preset, model gateway, health, brand, robot UI) into a vanilla DeepSeek Harness profile",
+  "icon": "icons/icon.svg",
+  "version": "0.3.0-linh.4",
+  "publishConfig": {
+    "access": "restricted"
+  },
+  "type": "module",
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": [
+        "./cordis.patch.yml"
+      ]
+    }
+  },
+  "files": [
+    "src",
+    "client.js",
+    "icons",
+    "locale",
+    "cordis.patch.yml",
+    "README.md",
+    "ORIGINS.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": "./src/index.mjs",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "main": "src/index.mjs",
+  "dependencies": {
+    "@x2robot/xr-agent": "0.3.0-linh.4",
+    "@x2robot/xr-preset": "0.3.0-linh.4",
+    "@x2robot/xr-cerebellum": "0.3.0-linh.4",
+    "@x2robot/xr-mail": "0.3.0-linh.4",
+    "@x2robot/xr-brand": "0.3.0-linh.4",
+    "@x2robot/xr-fast-fly": "0.3.0-linh.4",
+    "sharp": "0.35.5",
+    "zod": "4.6.6"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": ">=3.18.5 <3.19.0"
+  },
+  "bundledDependencies": [
+    "@x2robot/xr-agent",
+    "@x2robot/xr-preset",
+    "@x2robot/xr-cerebellum",
+    "@x2robot/xr-mail",
+    "@x2robot/xr-brand",
+    "@x2robot/xr-fast-fly"
+  ]
+}

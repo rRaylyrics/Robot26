@@ -1,0 +1,7 @@
+{
+  "kind": "mcp-toolset",
+  "id": "sample.readonly",
+  "version": "1.0.0",
+  "protocol": "mcp-toolset-v1",
+  "enabled": false
+}

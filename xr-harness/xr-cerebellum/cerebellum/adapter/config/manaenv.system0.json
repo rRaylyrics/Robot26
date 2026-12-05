@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "motion_contract": "cerebellum.motion.v1/dual-arm-ee14",
+  "state": {
+    "pose_format": "xyz_xyzw",
+    "position_unit": "m",
+    "frame": "adapter_robot_base"
+  },
+  "action": {
+    "layout": "left_xyz_rpy_gripper,right_xyz_rpy_gripper",
+    "dimensions": 14,
+    "angle_unit": "rad",
+    "gripper_range": [
+      0,
+      1
+    ]
+  },
+  "cameras": [
+    {
+      "id": "camera_front",
+      "role": "head",
+      "stream_path": "live/1",
+      "label": "前视"
+    },
+    {
+      "id": "camera_left",
+      "role": "left_wrist",
+      "stream_path": "live/0",
+      "label": "左腕"
+    },
+    {
+      "id": "camera_right",
+      "role": "right_wrist",
+      "stream_path": "live/2",
+      "label": "右腕"
+    }
+  ],
+  "media": {
+    "protocol": "whep",
+    "stream_base": ""
+  },
+  "id": "manaenv",
+  "label": "ManaEnv（Isaac Sim / EX001-6R tabletop）",
+  "kind": "simulation",
+  "summary": "EX001 tabletop 双臂仿真，能力由 Adapter 提供",
+  "interfaces": [
+    "Health",
+    "GetState",
+    "GetObs",
+    "ExecuteActionChunk",
+    "SafeStop",
+    "SetGrippers",
+    "StartReplay",
+    "StopReplay",
+    "GetReplayStatus",
+    "Reset"
+  ],
+  "capabilities": {
+    "recording_available": true,
+    "reset_before_run": true
+  },
+  "actuators": [
+    "left_arm",
+    "right_arm",
+    "left_gripper",
+    "right_gripper"
+  ],
+  "execution": {
+    "max_action_interpolation": 0,
+    "action_chunk_alignment": true
+  },
+  "scene_switch_mode": "fixed",
+  "scenes": [
+    {
+      "id": "sort_blocks",
+      "label": "Sort Blocks（积木分类）",
+      "summary": "当前加载的 EX001 tabletop 积木分类",
+      "config_ref": "manaenv/defination/scene/sort_blocks.yaml"
+    }
+  ],
+  "inputs": {
+    "available": false,
+    "schema_version": 1
+  }
+}

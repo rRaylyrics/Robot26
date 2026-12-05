@@ -1,0 +1,18 @@
+syntax = "proto2";
+
+package system_monitor.config;
+
+message MonitorConfig
+{
+    repeated string disk_devices = 1;        // 如 "sda", "nvme0n1"
+    repeated string network_interfaces = 2;  // 如 "eth0"
+    optional float cpu_high_threshold_percent = 3;              // 全核平均 CPU 使用率阈值(%)
+    optional float cpu_temperature_high_threshold_celsius = 4;    // CPU 温度阈值(℃)
+    optional float ram_high_threshold_percent = 5;              // 内存使用率阈值(%)
+    optional float rom_high_threshold_percent = 6;              // 磁盘使用率阈值(%)
+}
+
+message SystemMonitorConfig
+{
+    optional MonitorConfig monitor_config = 1;
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "sample_interval_s": 10,
+  "plugins": [
+    {
+      "id": "demo_system0_observer",
+      "label": "System0 只读观测样板"
+    }
+  ]
+}

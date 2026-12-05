@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XR Harness · Set a place for one person</title>
+<style>:root{color-scheme:dark;--article-sans:Arial,Helvetica,sans-serif}</style>
+<style>
+/* Shared model-diagram hierarchy. Embedded in SVG exports by render:models.
+   Fit containers and wrap copy; never shrink individual labels to make them fit. */
+.model-diagram text {
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 400;
+  fill: #e6edf3;
+}
+.model-diagram [data-type="title"] { font-size: 23px; font-weight: 600; }
+.model-diagram [data-type="module"] { font-size: 21px; font-weight: 600; }
+.model-diagram [data-type="component"],
+.model-diagram [data-type="emphasis"] { font-size: 18px; font-weight: 600; }
+.model-diagram [data-type="section"] {
+  font-size: 15px; font-weight: 600; letter-spacing: .7px; fill: #a3afbf;
+}
+.model-diagram [data-type="field"],
+.model-diagram [data-type="subheading"] { font-size: 14px; font-weight: 600; }
+.model-diagram [data-type="body"],
+.model-diagram [data-type="legend"] { font-size: 15px; }
+.model-diagram [data-type="detail"] { font-size: 14px; fill: #a7b3c2; }
+.model-diagram [data-type="token"] { font: 17px ui-monospace, monospace; }
+.model-diagram .blue { fill: #80b5e1; }
+.model-diagram .purple { fill: #c5a7ee; }
+.model-diagram .orange { fill: #e8a362; }
+
+/* Controls remain ordinary HTML text rather than scaled diagram labels. */
+.model-figure .controls, .model-figure .controls button { font-size: 14px; }
+.model-figure .number { font-size: 12px; }
+.model-figure .deployment-title { font-size: 21px; font-weight: 600; }
+.model-figure .deployment-task,
+.model-figure .deployment-subtitle,
+.model-figure .deployment-meta,
+.model-figure .deployment-fallback { font-size: 14px; }
+.model-figure .deployment-task span { font-size: 12px; }
+@media (max-width: 650px) {
+  .model-figure .controls, .model-figure .controls button { font-size: 12px; }
+  .model-figure .deployment-title { font-size: 18px; }
+}
+
+</style>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:transparent;color:#e6edf3;font:14px/1.45 var(--article-sans),sans-serif}
+/* Include the controls' bottom margin in the reported iframe height. */
+.figure{display:flow-root;--accent:#c5a7ee;max-width:1120px;margin:auto}
+.viewport{width:100%}
+.canvas{display:block;width:100%;height:auto}
+.canvas text{fill:#e6edf3}
+.canvas .muted{fill:#a7b3c2}.canvas .accent{fill:#a3afbf}.canvas .blue{fill:#80b5e1}.canvas .purple{fill:#c5a7ee}.canvas .orange{fill:#e8a362}
+.system-frame{fill:#161b22;stroke-width:1}
+.route{fill:none;stroke:#93a2b4;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.flow{fill:none;stroke:#93a2b4;stroke-width:2;stroke-dasharray:3 14;stroke-linecap:round;opacity:0;pointer-events:none}
+.running .flow.active{opacity:.85;animation:travel 1.6s linear infinite}.paused .flow.active{opacity:.4}
+#decompose-flow,#tool-flow{stroke:#b294dc}#policy-flow,#runtime-flow{stroke:#d8914e}
+#feedback-flow,#observation-flow{stroke:#71a4cd}
+.route.task-route{stroke:#b294dc}.route.action-route{stroke:#d8914e}.route.observation-route{stroke:#71a4cd}
+.connection-icon{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.observation-icon{color:#80b5e1}.mail-icon{color:#c5a7ee}
+@keyframes travel{to{stroke-dashoffset:-34}}
+.plan-row .row-bg{fill:transparent;stroke:none}
+.plan-row .row-circle{fill:#2b3542;stroke:none}.plan-row .row-number{fill:#a7b3c2}
+.plan-row .row-check{display:none;fill:none;stroke:#a7b3c2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.plan-row.active .row-bg{fill:#382b20}.plan-row.active .row-circle{fill:#d8914e}
+.plan-row.active .row-number{fill:#11161d}.plan-row.active .row-label{fill:#f0b37b;font-weight:600}
+.plan-row.done .row-circle{fill:#2b3542}.plan-row.done .row-number{display:none}.plan-row.done .row-check{display:block}.plan-row.done .row-label{fill:#93a2b4}
+.story{display:grid;margin:6px 16px 0;padding:15px 0 12px;color:#a3afbf;font-size:14px;line-height:1.6}
+.story>span{grid-area:1/1;min-width:0}
+.story-size{visibility:hidden;pointer-events:none;user-select:none}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin:0 16px 14px;padding-top:12px;border-top:1px solid #30363d;font-size:12px;color:#a7b3c2}
+.controls[hidden]{display:none}.concept{margin-right:auto}.controls #phase{font-variant-numeric:tabular-nums;min-width:31px;color:#a7b3c2}
+.controls button{min-width:57px;border:1px solid #364152;border-radius:7px;padding:6px 11px;font:inherit;font-weight:500;color:#c5a7ee;background:#1e2631;cursor:pointer}
+.controls button:hover{background:#28213b;border-color:#57436f}.controls button:disabled{cursor:default;opacity:.6}
+.controls input{appearance:none;-webkit-appearance:none;width:130px;height:4px;border-radius:4px;background:linear-gradient(to right,#b294dc var(--progress,0%),#30363d var(--progress,0%));cursor:pointer;margin:0 5px}
+.controls input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:#c5a7ee;border:2px solid #161b22;box-shadow:0 0 0 1px #9b7ec7}
+.controls input::-moz-range-thumb{width:8px;height:8px;border-radius:50%;background:#c5a7ee;border:2px solid #161b22;box-shadow:0 0 0 1px #9b7ec7}
+.controls :focus-visible{outline:2px solid #c5a7ee;outline-offset:5px}
+@media(max-width:700px){.controls{gap:8px 10px;font-size:11px}.concept{flex:1 1 100%}.controls input{width:auto;min-width:40px;flex:1 1 40px}.story{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none!important}}
+</style>
+</head>
+<body class="model-figure">
+<main class="figure" id="figure">
+  <div class="viewport" role="region" aria-label="XR Harness task loop">
+  <svg class="canvas model-diagram" viewBox="0 0 1120 592" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diagram-title diagram-description">
+
+    <title id="diagram-title">XR Harness: Set a place for one person</title>
+    <desc id="diagram-description">One robot agent spans System 2, System 1, and System 0. This task loop is illustrative, not a recorded run. System 2 first observes the table and decomposes the user goal into an ordered queue: clear the space, place the plate, place the fork, and place the spoon. The queue is submitted to System 1 only after this planning phase. System 1 uses the WALL-OSS-1.0 action model to generate robot actions. Watcher checks whether the current step is complete before advancing, while Monitor independently reports scene changes and alerts. System 0 connects native execution and observations. At a planned review hold before spoon placement, a person introduces a cup into the spoon position. System 2 reviews the new observation, revises the pending plan to move the cup, and resumes spoon placement. Each pair of systems has separate rightward and leftward connections ending at the system boundaries. Rightward arrows carry tasks through MCP and actions through RAP. Leftward camera and state icons indicate observations; the envelope indicates asynchronous XR Mail feedback to System 2.</desc>
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#93a2b4"/></marker>
+      <marker id="purple-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#b294dc"/></marker>
+
+      <marker id="action-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#d8914e"/></marker>
+      <marker id="observation-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#71a4cd"/></marker>
+      <symbol id="camera-icon" viewBox="0 0 24 24">
+        <path d="M8 7l2-3h4l2 3"/><rect x="2" y="7" width="20" height="14" rx="3"/><circle cx="12" cy="14" r="4"/>
+      </symbol>
+      <symbol id="state-icon" viewBox="0 0 24 24">
+        <rect x="2" y="3" width="20" height="16" rx="3"/><path d="M5 12h3l2-4 3 8 2-4h4M9 22h6M12 19v3"/>
+      </symbol>
+      <symbol id="mail-icon" viewBox="0 0 24 24">
+        <rect x="2" y="5" width="20" height="15" rx="3"/><path d="m3 7 9 7 9-7"/>
+      </symbol>
+
+      <linearGradient id="arm-metal" x2="0" y2="1"><stop stop-color="#d5e0eb"/><stop offset="1" stop-color="#8da3b6"/></linearGradient>
+      <pattern id="blocked-pattern" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#463324"/><path d="m0 7 7-7" stroke="#b9844b"/></pattern>
+    </defs>
+    <text x="16" y="34" data-type="title">From Goal to Action</text>
+    <text x="1104" y="33" text-anchor="end" data-type="detail" class="muted">One agent · three systems</text>
+
+    <g id="systems" transform="translate(0 -36)">
+    <g id="system-2" data-system="2">
+      <rect id="harness-border" class="system-frame" x="16" y="144" width="276" height="464" rx="18" fill="#161b22" stroke="#364152"/>
+      <text x="16" y="130" data-type="module">System 2</text>
+      <rect id="user-goal-box" x="36" y="165" width="236" height="80" rx="10" fill="#28213b" stroke="#57436f"/>
+      <text x="51" y="190" data-type="field" class="purple">USER GOAL</text>
+      <text id="user-goal" x="51" y="222" data-type="body">Set a place for one person</text>
+      <path d="M50 253v24" class="route" marker-end="url(#purple-arrow)"/>
+      <path id="decompose-flow" d="M50 253v24" class="flow"/>
+      <text x="66" y="269" data-type="body" class="purple" id="decompose-label">Decompose the goal</text>
+      <text x="38" y="300" data-type="component" id="plan-heading">Task queue</text>
+      <rect x="36" y="312" width="236" height="194" rx="10" fill="#1e2631"/>
+      <g id="row-clear" class="plan-row" transform="translate(36 312)" >
+        <rect class="row-bg" width="236" height="34" rx="7"/>
+        <circle class="row-circle" cx="22" cy="17" r="11"/>
+        <text class="row-number" x="22" y="22" text-anchor="middle" data-type="detail" id="number-clear">1</text>
+        <path class="row-check" d="m17 17 4 4 6-8"/>
+        <text class="row-label" x="43" y="23" data-type="body">Move the box</text>
+      </g>
+<g id="row-plate" class="plan-row" transform="translate(36 350)" >
+        <rect class="row-bg" width="236" height="34" rx="7"/>
+        <circle class="row-circle" cx="22" cy="17" r="11"/>
+        <text class="row-number" x="22" y="22" text-anchor="middle" data-type="detail" id="number-plate">2</text>
+        <path class="row-check" d="m17 17 4 4 6-8"/>
+        <text class="row-label" x="43" y="23" data-type="body">Place the plate</text>
+      </g>
+<g id="row-fork" class="plan-row" transform="translate(36 388)" >
+        <rect class="row-bg" width="236" height="34" rx="7"/>
+        <circle class="row-circle" cx="22" cy="17" r="11"/>
+        <text class="row-number" x="22" y="22" text-anchor="middle" data-type="detail" id="number-fork">3</text>
+        <path class="row-check" d="m17 17 4 4 6-8"/>
+        <text class="row-label" x="43" y="23" data-type="body">Place the fork</text>
+      </g>
+<g id="row-cup" class="plan-row" transform="translate(36 426)" opacity="0">
+        <rect class="row-bg" width="236" height="34" rx="7"/>
+        <circle class="row-circle" cx="22" cy="17" r="11"/>
+        <text class="row-number" x="22" y="22" text-anchor="middle" data-type="detail" id="number-cup">4</text>
+        <path class="row-check" d="m17 17 4 4 6-8"/>
+        <text class="row-label" x="43" y="23" data-type="body">Move the cup</text>
+      </g>
+<g id="row-spoon" class="plan-row" transform="translate(36 426)" >
+        <rect class="row-bg" width="236" height="34" rx="7"/>
+        <circle class="row-circle" cx="22" cy="17" r="11"/>
+        <text class="row-number" x="22" y="22" text-anchor="middle" data-type="detail" id="number-spoon">4</text>
+        <path class="row-check" d="m17 17 4 4 6-8"/>
+        <text class="row-label" x="43" y="23" data-type="body">Place the spoon</text>
+      </g>
+      <path d="M38 520h232" stroke="#303a48"/>
+      <text x="38" y="546" data-type="body" id="plan-note">Observe the table first.</text>
+      <text x="38" y="569" data-type="detail" class="muted" id="queue-note">Goal → complete actions</text>
+      <text x="38" y="593" data-type="detail" class="muted">Persona · skills · task context</text>
+    </g>
+
+    <g id="system-1" data-system="1">
+      <rect class="system-frame" x="354" y="144" width="368" height="464" rx="18" fill="#161b22" stroke="#364152"/>
+      <text x="354" y="130" data-type="module">System 1</text>
+      <rect id="instruction-box" x="374" y="165" width="328" height="80" rx="11" fill="#28213b" stroke="#57436f"/>
+      <text x="391" y="190" data-type="field" class="purple" id="instruction-heading">ACTIVE INSTRUCTION</text>
+      <text x="391" y="222" data-type="body" id="instruction">Move the box off the placemat.</text>
+      <path d="M538 246v28" class="route" marker-end="url(#arrow)"/>
+      <path id="policy-flow" d="M538 246v28" class="flow"/>
+      <g id="policy">
+        <rect x="374" y="284" width="328" height="132" rx="14" fill="#1e2631" stroke="#4b5b70" stroke-width="1.2"/>
+        <text x="538" y="314" text-anchor="middle" data-type="field" class="accent">ACTION MODEL</text>
+        <text x="538" y="349" text-anchor="middle" data-type="title">WALL-OSS-1.0</text>
+        <path d="M394 365h288" stroke="#303a48"/>
+        <text x="538" y="391" text-anchor="middle" data-type="body">Generate actions for this step</text>
+      </g>
+      <!-- Component names, responsibilities, and current task feedback are shown together. -->
+      <path d="M538 443v69" stroke="#303a48"/>
+      <text x="374" y="454" data-type="component">Watcher</text>
+      <text x="374" y="478" data-type="detail" class="muted">Check step completion</text>
+      <circle id="watcher-dot" cx="381" cy="502" r="4" fill="#8b98a9"/>
+      <text x="393" y="507" data-type="detail" class="muted" id="watcher-state">Waiting for a step</text>
+      <text x="554" y="454" data-type="component" class="blue">Monitor</text>
+      <text x="554" y="478" data-type="detail" class="muted">Report scene changes</text>
+      <circle id="monitor-dot" cx="561" cy="502" r="4" fill="#71a4cd"/>
+      <text x="573" y="507" data-type="detail" class="muted" id="monitor-state">Observing the table</text>
+      <path d="M374 526h328" stroke="#303a48"/>
+      <text x="538" y="557" text-anchor="middle" data-type="detail">Shared observations + control</text>
+      <text x="538" y="585" text-anchor="middle" data-type="detail" class="muted">Recording + replay</text>
+    </g>
+
+    <g id="system-0" data-system="0">
+      <rect class="system-frame" x="784" y="144" width="320" height="464" rx="18" fill="#161b22" stroke="#364152"/>
+      <text x="784" y="130" data-type="module">System 0</text>
+      <text x="804" y="181" data-type="body">Describe · Write · Read</text>
+      <circle id="robot-dot" cx="808" cy="204" r="3" fill="#8b98a9"/>
+      <text x="819" y="209" data-type="detail" class="muted" id="robot-state">Ready</text>
+      <svg x="800" y="217" width="288" height="340" viewBox="842 200 254 300" aria-hidden="true">
+            <rect x="857" y="312" width="224" height="180" rx="12" fill="#1e2631" stroke="#364152"/>
+    <rect x="922" y="335" width="112" height="106" rx="5" fill="#302b25" stroke="#584b3b"/>
+    <rect x="928" y="341" width="100" height="94" rx="2" fill="none" stroke="#4b4134"/>
+    <g id="blocked" opacity="0"><rect x="995" y="353" width="27" height="55" rx="6" fill="url(#blocked-pattern)" stroke="#d5a15f" stroke-dasharray="3 3"/></g>
+    <g id="box" transform="translate(961 375)"><path d="m-17-9 17-9 17 9v22l-17 9-17-9Z" fill="#ddb38b" stroke="#bd9169"/><path d="m-17-9 17 9 17-9M0 0v22" fill="none" stroke="#bd9169"/></g>
+    <g id="plate" transform="translate(885 337)"><ellipse rx="29" ry="22" fill="#edf2f7" stroke="#a1bacf" stroke-width="1.5"/><ellipse rx="22" ry="16" fill="#d7e2eb" stroke="#b3c6d6"/></g>
+    <g id="fork" transform="translate(885 418)"><path d="M0-17v36m-5-36v10q5 7 10 0v-10" fill="none" stroke="#9bb9cf" stroke-width="2.5" stroke-linecap="round"/></g>
+    <g id="spoon" transform="translate(1062 418)"><path d="M0-8v28" stroke="#9bb9cf" stroke-width="2.5" stroke-linecap="round"/><ellipse cy="-14" rx="5" ry="9" fill="#cedbe4" stroke="#9bb9cf"/></g>
+    <g id="cup" opacity="0"><path d="M9-7h5c9 0 9 14 0 14h-5" fill="none" stroke="#5685aa" stroke-width="3"/><path d="M-11-12h22l-2 25q-9 5-18 0Z" fill="#a5cce9" stroke="#5685aa"/><ellipse cy="-12" rx="11" ry="3" fill="#d9eaf6" stroke="#5685aa"/></g>
+    <g id="human-hand" opacity="0"><path d="m36-36-21 22q-10-4-15 3l-7 10q-4 7 3 10l9-6-3 10q-1 9 7 8l9-15 26-25" fill="#ecd8c5" stroke="#c9af95" stroke-width="1.3"/></g>
+    <g id="left-arm"><ellipse cx="900" cy="292" rx="18" ry="5" fill="#26313f"/><rect x="889" y="276" width="22" height="16" rx="3" fill="#6f879d" stroke="#9cb0c2"/><path id="left-outline" fill="none" stroke="#9cb0c2" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path id="left-metal" fill="none" stroke="url(#arm-metal)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="900" cy="280" r="7" fill="#d5e0eb" stroke="#9cb0c2" stroke-width="2"/><circle id="left-elbow" r="6" fill="#d5e0eb" stroke="#9cb0c2" stroke-width="2"/><g id="left-hand"><rect x="-5" y="-3" width="10" height="10" rx="2" fill="#c58d58"/><path id="left-fingers" d="M-9 20V8H9V20" fill="none" stroke="#b77a43" stroke-width="2.5" stroke-linecap="round"/></g></g>
+    <g id="right-arm"><ellipse cx="1030" cy="292" rx="18" ry="5" fill="#26313f"/><rect x="1019" y="276" width="22" height="16" rx="3" fill="#6f879d" stroke="#9cb0c2"/><path id="right-outline" fill="none" stroke="#9cb0c2" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path id="right-metal" fill="none" stroke="url(#arm-metal)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1030" cy="280" r="7" fill="#d5e0eb" stroke="#9cb0c2" stroke-width="2"/><circle id="right-elbow" r="6" fill="#d5e0eb" stroke="#9cb0c2" stroke-width="2"/><g id="right-hand"><rect x="-5" y="-3" width="10" height="10" rx="2" fill="#c58d58"/><path id="right-fingers" d="M-9 20V8H9V20" fill="none" stroke="#b77a43" stroke-width="2.5" stroke-linecap="round"/></g></g>
+
+      </svg>
+      <text x="944" y="585" text-anchor="middle" data-type="detail" class="muted">Native control + sensing</text>
+    </g>
+
+    <g id="tool-interface" data-system-link="tasks" role="group" aria-label="Tasks and control requests from System 2 to System 1 through MCP">
+      <title>Tasks and control requests · MCP</title>
+      <text x="323" y="300" text-anchor="middle" data-type="body" class="purple">Tasks</text>
+      <path d="M292 322H354" class="route task-route" marker-end="url(#purple-arrow)"/>
+      <path id="tool-flow" d="M292 322H354" class="flow"/>
+      <text x="323" y="346" text-anchor="middle" data-type="detail" class="muted">MCP</text>
+    </g>
+    <g id="feedback-interface" data-system-link="feedback" role="group" aria-label="Observations through MCP and task feedback through XR Mail return from System 1 to System 2">
+      <g class="connection-icon observation-icon" role="img" aria-label="Images and observations through MCP">
+        <title>Images and observations · MCP</title>
+        <use href="#camera-icon" x="299" y="400" width="22" height="22"/>
+      </g>
+      <g class="connection-icon mail-icon" role="img" aria-label="XR Mail task progress, alerts, and results">
+        <title>XR Mail · progress, alerts, and results</title>
+        <use href="#mail-icon" x="325" y="400" width="22" height="22"/>
+      </g>
+      <path d="M354 440H292" class="route observation-route" marker-end="url(#observation-arrow)"/>
+      <path id="feedback-flow" d="M354 440H292" class="flow"/>
+    </g>
+    <g id="runtime-interface" data-system-link="actions" role="group" aria-label="Robot actions and control requests from System 1 to System 0">
+      <title>Robot actions and control requests · RAP</title>
+      <text x="753" y="300" text-anchor="middle" data-type="body" class="orange">Actions</text>
+      <path d="M722 322H784" class="route action-route" marker-end="url(#action-arrow)"/>
+      <path id="runtime-flow" d="M722 322H784" class="flow"/>
+      <text x="753" y="346" text-anchor="middle" data-type="detail" class="muted">RAP</text>
+    </g>
+    <g id="observation-interface" data-system-link="observations" role="group" aria-label="Camera images, robot state, and execution results return from System 0 to System 1">
+      <g class="connection-icon observation-icon" role="img" aria-label="Camera images and video">
+        <title>Camera images and video</title>
+        <use href="#camera-icon" x="729" y="400" width="22" height="22"/>
+      </g>
+      <g class="connection-icon observation-icon" role="img" aria-label="Robot state and execution results">
+        <title>Robot state and execution results</title>
+        <use href="#state-icon" x="755" y="400" width="22" height="22"/>
+      </g>
+      <path d="M784 440H722" class="route observation-route" marker-end="url(#observation-arrow)"/>
+      <path id="observation-flow" d="M784 440H722" class="flow"/>
+    </g>
+
+    </g>
+  </svg>
+  </div>
+  <p class="story"><span id="story">System 2 observes the table and decomposes the user goal into an ordered queue of complete actions.</span></p>
+  <div class="controls" hidden>
+    <span class="concept">Illustrative animation · not a recorded run</span>
+    <span id="phase">1 / 9</span>
+    <input id="timeline" type="range" min="0" max="1000" value="0" aria-label="Animation progress">
+    <button id="pause" type="button" aria-pressed="false">Pause</button>
+    <button id="replay" type="button">Replay</button>
+  </div>
+</main>
+<!-- Explanatory animation only: no model service or robot is invoked. -->
+<script>
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const limit = value => Math.max(0, Math.min(1, value));
+  const smooth = value => { const t=limit(value); return t*t*(3-2*t); };
+  const mix = (a,b,t) => a+(b-a)*t;
+  const stages = [
+    {key:'plan',duration:6500,plan:'Decompose the goal',instruction:'Waiting for the task queue.',note:'Observe the table first.',story:'System 2 observes the table and decomposes the user goal into an ordered queue of complete actions.'},
+    {key:'clear',duration:6000,object:'box',plan:'Move the box',instruction:'Move the box off the placemat.',note:'Make room for the plate.',story:'System 2 submits complete actions for the goal; System 1 starts by clearing the space.'},
+    {key:'plate',duration:6000,object:'plate',plan:'Place the plate',instruction:'Place the plate on the placemat.',note:'Place the plate in the center.',story:'System 1 sends the next step to WALL-OSS-1.0; System 0 connects execution with robot observations.'},
+    {key:'fork',duration:6000,object:'fork',plan:'Place the fork',instruction:'Place the fork left of the plate.',note:'Arrange the cutlery.',story:'Watcher checks whether the current action is complete before System 1 advances the queue.'},
+    {key:'event',duration:3500,plan:'Review the scene',instruction:'Place the spoon right of the plate.',note:'Review before the next action.',story:'At a planned review hold, a person puts a cup where the spoon is meant to go.'},
+    {key:'replan',duration:4500,plan:'Revise the pending plan',instruction:'Waiting for a revised plan.',note:'Move the cup, then the spoon.',story:'Monitor reports the blocked spoon position. System 2 reviews fresh observations and revises the pending plan.'},
+    {key:'cup',duration:6000,object:'cup',plan:'Move the cup',instruction:'Move the cup above-right of the plate.',note:'Free the spoon position.',story:'System 1 sends the inserted cup-moving step to WALL-OSS-1.0 and resumes execution through System 0.'},
+    {key:'spoon',duration:6000,object:'spoon',plan:'Place the spoon',instruction:'Place the spoon right of the plate.',note:'Finish the place setting.',story:'The spoon position is clear; System 1 continues the remaining action.'},
+    {key:'done',duration:3000,plan:'Goal complete',instruction:'The place setting is ready.',note:'One place setting is ready.',story:'The task result returns through XR Mail, and System 2 reviews the completed goal.'}
+  ];
+  const queueReadyStory = 'System 2 submits the action queue through MCP; System 1 will execute and check one action at a time.';
+  // Overlapping hidden copies reserve the tallest explanation at the current width.
+  for (const explanation of [...stages.map(stage => stage.story), queueReadyStory]) {
+    const size = document.createElement('span');
+    size.className = 'story-size';
+    size.setAttribute('aria-hidden', 'true');
+    size.textContent = explanation;
+    $('story').parentElement.append(size);
+  }
+  let total=0;
+  for (const stage of stages) { stage.start=total; total+=stage.duration; }
+  const stageIndex=Object.fromEntries(stages.map((stage,index)=>[stage.key,index]));
+  const objects={
+    box:{from:[961,375],to:[875,413],stage:stageIndex.clear,arm:'left'},
+    plate:{from:[885,337],to:[961,375],stage:stageIndex.plate,arm:'left'},
+    fork:{from:[885,418],to:[920,375],stage:stageIndex.fork,arm:'left'},
+    cup:{from:[1007,379],to:[1045,329],stage:stageIndex.cup,arm:'right'},
+    spoon:{from:[1062,418],to:[1007,379],stage:stageIndex.spoon,arm:'right'}
+  };
+  const arms={left:{base:[900,280],home:[934,244],branch:-1},right:{base:[1030,280],home:[996,244],branch:1}};
+  const upper=74,lower=80;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let elapsed=reduced.matches?stages[0].duration*.92:0;
+  let paused=reduced.matches,visible=true,last=null,raf=0,measurement=0;
+  const text=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
+  const move=(id,point)=>$(id).setAttribute('transform',`translate(${point[0].toFixed(2)} ${point[1].toFixed(2)})`);
+  function objectPosition(object, progress) {
+    const t = smooth(progress);
+    return [mix(object.from[0], object.to[0], t), mix(object.from[1], object.to[1], t) - Math.sin(Math.PI * t) * 18];
+  }
+  function handTravel(from, to, progress, arm) {
+    const x1 = from[0] - arm.base[0], y1 = from[1] - arm.base[1];
+    const x2 = to[0] - arm.base[0], y2 = to[1] - arm.base[1];
+    const start = Math.atan2(y1, x1), end = Math.atan2(y2, x2);
+    const delta = Math.atan2(Math.sin(end - start), Math.cos(end - start));
+    const t = smooth(progress), radius = mix(Math.hypot(x1, y1), Math.hypot(x2, y2), t), angle = start + delta * t;
+    return [arm.base[0] + radius * Math.cos(angle), arm.base[1] + radius * Math.sin(angle)];
+  }
+  function drawArm(name, target, closed) {
+    const arm = arms[name], dx = target[0] - arm.base[0], dy = target[1] - arm.base[1];
+    const length = Math.max(.001, Math.hypot(dx, dy)), distance = Math.max(Math.abs(upper - lower) + 1, Math.min(upper + lower - 1, length));
+    const hand = [arm.base[0] + dx * distance / length, arm.base[1] + dy * distance / length];
+    const cosine = (upper * upper + distance * distance - lower * lower) / (2 * upper * distance);
+    const angle = Math.atan2(dy, dx) + arm.branch * Math.acos(Math.max(-1, Math.min(1, cosine)));
+    const elbow = [arm.base[0] + upper * Math.cos(angle), arm.base[1] + upper * Math.sin(angle)];
+    const path = `M${arm.base[0]} ${arm.base[1]}L${elbow[0]} ${elbow[1]}L${hand[0]} ${hand[1]}`;
+    $(`${name}-outline`).setAttribute('d', path);
+    $(`${name}-metal`).setAttribute('d', path);
+    $(`${name}-elbow`).setAttribute('cx', elbow[0]);
+    $(`${name}-elbow`).setAttribute('cy', elbow[1]);
+    move(`${name}-hand`, hand);
+    const gap = closed ? 5 : 9;
+    $(`${name}-fingers`).setAttribute('d', `M${-gap} 20V8H${gap}V20`);
+  }
+
+  function draw() {
+    const index=stages.findLastIndex(stage=>elapsed>=stage.start);
+    const stage=stages[index],u=limit((elapsed-stage.start)/stage.duration);
+    const progress=limit((u-.28)/.36);
+    const complete=!!stage.object&&u>=.87;
+    const checking=!!stage.object&&u>=.76&&u<.87;
+    const moving=!!stage.object&&u>=.12&&u<.76;
+    const planning=stage.key==='plan';
+    const queueReady=planning&&u>=.86;
+    const held=stage.key==='event'||stage.key==='replan';
+    const inserted=index>=stageIndex.replan;
+    const obstructed=stage.key==='replan'||(stage.key==='event'&&u>.66);
+    const positions = {};
+    for (const [name, object] of Object.entries(objects)) {
+      const p = index > object.stage ? 1 : index === object.stage ? progress : 0;
+      positions[name] = objectPosition(object, p);
+      if (name === 'cup' && stage.key === 'event') {
+        const k = smooth((u - .08) / .5);
+        positions[name] = [mix(1071, object.from[0], k), mix(244, object.from[1], k)];
+      }
+      move(name, positions[name]);
+      $(name).setAttribute('opacity', name === 'cup' && index < stageIndex.event ? 0 : name === 'cup' && stage.key === 'event' ? limit(u / .08) : 1);
+    }
+    for (const [name, arm] of Object.entries(arms)) {
+      const object = stage.object && objects[stage.object];
+      let target = arm.home;
+      if (object?.arm === name) {
+        const source = [object.from[0], object.from[1] - 19], destination = [object.to[0], object.to[1] - 19];
+        if (u < .28) target = handTravel(arm.home, source, (u - .07) / .17, arm);
+        else if (u < .69) target = [positions[stage.object][0], positions[stage.object][1] - 19];
+        else target = handTravel(destination, arm.home, (u - .69) / .17, arm);
+      }
+      drawArm(name, target, object?.arm === name && u >= .22 && u < .66);
+    }
+    if (stage.key === 'event') {
+      const cup = positions.cup;
+      const retreat = smooth((u - .62) / .26);
+      move('human-hand', [mix(cup[0] + 4, 1083, retreat), mix(cup[1] - 12, 245, retreat)]);
+      $('human-hand').setAttribute('opacity', Math.min(limit(u / .1), 1 - retreat));
+    } else $('human-hand').setAttribute('opacity', 0);
+
+    $('blocked').setAttribute('opacity',obstructed?1:0);
+    $('row-cup').setAttribute('opacity',inserted?1:0);
+    $('row-spoon').setAttribute('transform',`translate(36 ${inserted?464:426})`);
+    text('number-spoon',inserted?'5':'4');
+    const rowStage={clear:stageIndex.clear,plate:stageIndex.plate,fork:stageIndex.fork,cup:stageIndex.cup,spoon:stageIndex.spoon};
+    const revealOrder={clear:0,plate:1,fork:2,spoon:3};
+    for(const [key,target] of Object.entries(rowStage)) {
+      const done=index>target||(index===target&&complete);
+      const active=index===target&&!done||(key==='cup'&&stage.key==='replan')||(key==='spoon'&&stage.key==='event');
+      if(key!=='cup')$('row-'+key).setAttribute('opacity',planning?smooth((u-.16-revealOrder[key]*.15)/.12):1);
+      $('row-'+key).classList.toggle('done',done);
+      $('row-'+key).classList.toggle('active',active);
+    }
+    $('harness-border').setAttribute('stroke',planning||stage.key==='replan'?'#57436f':'#364152');
+    $('policy').setAttribute('opacity',planning||held||stage.key==='done'?'.8':'1');
+    text('decompose-label',stage.key==='replan'?'Revise pending actions':'Decompose the goal');
+    text('plan-heading',stage.key==='replan'?'Revised task queue':stage.key==='done'?'Goal complete':planning&&!queueReady?'Building the plan':'Task queue');
+    text('plan-note',planning?(queueReady?'Submit the queue to System 1.':u<.16?'Observe the table first.':'Split into complete actions.'):stage.note);
+    text('queue-note',planning?(queueReady?'4 actions · ready to execute':'Goal → complete actions'):inserted?'Cup-moving action inserted':'Execute in order · verify each');
+    text('instruction-heading',planning?(queueReady?'TASK QUEUE RECEIVED':'AWAITING SYSTEM 2'):held?'QUEUE ON HOLD':stage.key==='done'?'TASK RESULT':'ACTIVE INSTRUCTION');
+    text('instruction',queueReady?'4 actions · ready to execute':stage.instruction);
+    const completedStep={box:'Box moved',plate:'Plate placed',fork:'Fork placed',cup:'Cup moved',spoon:'Spoon placed'};
+    text('watcher-state',planning?'Waiting for a step':stage.key==='done'?'Last step complete':held?'Paused for review':complete?completedStep[stage.object]:checking?'Checking result':'In progress');
+    text('monitor-state',obstructed?'Spoon spot blocked':stage.key==='cup'?'Scene updated':'Observing the table');
+    text('robot-state',stage.key==='done'?'Place setting ready':held?'Waiting for review':moving?'Executing':checking?'Checking result':complete?'Step complete':'Ready');
+    $('monitor-dot').setAttribute('fill',obstructed?'#d8914e':'#71a4cd');
+    $('watcher-dot').setAttribute('fill',complete||stage.key==='done'?'#a7b3c2':'#8b98a9');
+    $('robot-dot').setAttribute('fill',moving?'#d8914e':'#8b98a9');
+    for(const [id,active] of Object.entries({'decompose-flow':planning||stage.key==='replan','tool-flow':planning?queueReady:u<.23||stage.key==='replan','policy-flow':!!stage.object&&u<.76,'runtime-flow':!!stage.object,'feedback-flow':planning&&u<.2||obstructed||complete||stage.key==='done','observation-flow':true}))$(id).classList.toggle('active',active);
+    text('story',queueReady?queueReadyStory:stage.story);
+    text('phase',`${index+1} / ${stages.length}`);
+    $('timeline').value=String(Math.round(elapsed/total*1000));
+    $('timeline').style.setProperty('--progress',`${elapsed/total*100}%`);
+    $('timeline').setAttribute('aria-valuetext',`Scene ${index+1}: ${stage.plan}`);
+  }
+  function canRun() { return !paused && !reduced.matches && visible && !document.hidden; }
+  function frame(time) {
+    raf = 0;
+    if (!canRun()) { last = null; return; }
+    if (last !== null) elapsed = Math.min(total - 1, elapsed + Math.min(100, time - last));
+    last = time;
+    draw();
+    if (elapsed >= total - 1) { paused = true; update(); }
+    else raf = requestAnimationFrame(frame);
+  }
+  function update() {
+    $('figure').classList.toggle('running', canRun());
+    $('figure').classList.toggle('paused', !canRun());
+    text('pause', reduced.matches ? 'Static' : paused ? 'Play' : 'Pause');
+    $('pause').disabled = reduced.matches;
+    $('pause').setAttribute('aria-pressed', String(paused));
+    if (!canRun()) { cancelAnimationFrame(raf); raf = 0; last = null; }
+    else if (!raf) { last = null; raf = requestAnimationFrame(frame); }
+  }
+  $('pause').addEventListener('click', () => { if (elapsed >= total - 1) elapsed = 0; paused = !paused; draw(); update(); });
+  $('replay').addEventListener('click', () => { elapsed = 0; paused = reduced.matches; last = null; draw(); update(); });
+  $('timeline').addEventListener('input', event => { elapsed = Math.min(total - 1, Number(event.target.value) / 1000 * total); paused = true; draw(); update(); });
+  document.addEventListener('visibilitychange', update);
+  reduced.addEventListener('change', () => { if (reduced.matches) paused = true; update(); });
+  new IntersectionObserver(entries => { visible = entries[0].isIntersecting; update(); }).observe($('figure'));
+  function measure() {
+    measurement = 0;
+    const height = Math.ceil($('figure').getBoundingClientRect().height);
+    if (parent !== window && height >= 120 && height <= 1600) parent.postMessage({type:'wall-training-figure:resize',height},location.origin);
+  }
+  function scheduleMeasure() { if (!measurement) measurement = requestAnimationFrame(measure); }
+  new ResizeObserver(scheduleMeasure).observe($('figure'));
+  window.addEventListener('message', event => { if (event.source === parent && event.origin === location.origin && event.data?.type === 'wall-training-figure:measure') scheduleMeasure(); });
+  document.fonts.ready.then(scheduleMeasure);
+  window.addEventListener('load', scheduleMeasure);
+  document.querySelector('.controls').hidden = false;
+  draw(); update(); scheduleMeasure();
+})();
+
+
+</script>
+</body>
+</html>

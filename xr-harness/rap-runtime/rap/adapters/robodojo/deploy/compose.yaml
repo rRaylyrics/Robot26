@@ -1,0 +1,43 @@
+services:
+  simulator:
+    build:
+      context: ../../../..
+      dockerfile: rap/adapters/robodojo/deploy/Dockerfile
+      args:
+        BASE_IMAGE: ${BASE_IMAGE:?Set a provisioned Isaac 5.1 image}
+        ISAAC_PYTHON: ${ISAAC_PYTHON:?Set the Isaac Python interpreter path inside BASE_IMAGE}
+    image: ${RAP_IMAGE:-rap-runtime:robodojo-local}
+    restart: "no"
+    init: true
+    shm_size: 2gb
+    tmpfs:
+      - /tmp:rw,nosuid,size=2g
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${RAP_PORT:?Choose an unused host port}:50056"
+    environment:
+      ACCEPT_EULA: ${ACCEPT_EULA:?Accept the Isaac license before launch}
+      OMNI_KIT_ACCEPT_EULA: ${OMNI_KIT_ACCEPT_EULA:?Accept the Kit license before launch}
+    volumes:
+      - ${ROBODOJO_ROOT:?Path to pinned native checkout}:/opt/RoboDojo:ro
+      - ${ROBODOJO_ASSETS:?Path to complete Assets directory}:/opt/RoboDojo/Assets:ro
+      - output:/var/lib/rap
+      - cache:/root/.cache
+      - kit-data:/root/.local/share
+      - kit-config:/root/.config
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU_ID:-0}"]
+              capabilities: [gpu]
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "3"
+volumes:
+  output:
+  cache:
+  kit-data:
+  kit-config:

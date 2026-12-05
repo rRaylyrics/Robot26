@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RAP · Test Tool</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><div><span class="mark">R</span><strong>RAP</strong><span class="muted">/</span><span>Test Tool</span><span class="badge">v3</span></div></header>
+<section class="connection"><label>RAP 服务<select id="device" aria-label="已保存的 RAP 服务"></select></label><button id="discover">刷新 Describe</button><details><summary>连接其他服务</summary><form id="connect"><label>gRPC 地址<input id="address" placeholder="127.0.0.1:50055" required></label><label class="inline"><input id="tls" type="checkbox"> TLS</label><button>连接</button></form><button id="remove">删除当前地址</button></details><span id="identity" class="muted">尚未连接</span></section>
+<p id="notice" role="alert" hidden></p>
+<main>
+<aside><div class="section-title"><h2>设备与能力</h2><span id="counts" class="muted"></span></div><input id="search" placeholder="搜索设备 / 能力" aria-label="搜索设备或能力"><div class="tree-tools"><strong>Tree</strong><button id="expand-tree">展开全部</button><button id="collapse-tree">折叠全部</button></div><div id="tree" aria-label="设备能力树"></div></aside>
+<section id="rpc-workspace" class="workspace">
+<section id="video-panel" class="video-panel" aria-label="相机实时预览">
+<div class="section-title"><h2>相机实时预览</h2><span id="video-status" class="badge" role="status">未开启</span></div>
+<div class="toolbar"><label>预览能力<select id="video-source" aria-label="预览能力"></select></label><button id="video-start" type="button">开始预览</button><button id="video-stop" type="button" disabled>停止预览</button></div>
+<div id="video-grid" class="video-grid"></div>
+</section>
+<section id="rpc-request" class="rpc-card" aria-labelledby="rpc-title" data-rpc-method="Read">
+  <div class="rpc-heading">
+    <h2 id="rpc-title">请求工作台</h2>
+    <div class="rpc-methods" role="group" aria-label="RPC 方法">
+      <button type="button" data-method="Describe" aria-pressed="false">Describe</button>
+      <button type="button" data-method="Read" aria-pressed="true">Read</button>
+      <button type="button" data-method="Write" aria-pressed="false">Write</button>
+    </div>
+  </div>
+  <div class="rpc-body">
+    <div class="rpc-fields">
+      <label id="request-kind-panel"><span id="request-kind-label">读取对象</span><select id="request-kind"><option value="device">设备能力</option><option value="execution">执行管理</option></select></label>
+      <label id="read-settings"><span>读取模式</span><select id="read-mode"><option value="ONCE">单次读取</option><option value="CONTINUOUS">连续订阅</option></select></label>
+      <label id="read-rate" hidden><span>频率（Hz）</span><input id="rate" type="number" value="5" min="0.1" max="100"></label>
+      <label><span>超时（秒）</span><input id="timeout" type="number" min="0.1" max="900" value="60" step="0.1"></label>
+    </div>
+    <p id="rpc-target-hint" class="rpc-target-hint" hidden></p>
+    <form id="parameters" novalidate><fieldset id="parameter-fields"></fieldset></form>
+    <div class="rpc-details">
+      <details id="json-panel"><summary>请求 JSON</summary><textarea id="request" spellcheck="false" aria-label="请求 JSON"></textarea></details>
+      <details id="contract-panel" hidden><summary>能力详情</summary><pre id="contracts">选择设备上的能力后查看。</pre></details>
+    </div>
+    <p id="json-error" class="error" role="status"></p>
+  </div>
+  <div class="rpc-footer">
+    <button id="template" type="button" class="rpc-secondary">重置参数</button>
+    <div class="rpc-actions">
+      <button id="cancel" type="button" class="danger" disabled hidden>取消原 Read</button>
+      <button id="send" type="button" class="primary">发送 Read</button>
+    </div>
+  </div>
+</section>
+<section class="results rpc-card" aria-labelledby="rpc-results-title">
+  <div class="rpc-heading">
+    <div class="rpc-result-title"><h2 id="rpc-results-title">实时反馈</h2><span id="result-status" class="badge" role="status">等待请求</span></div>
+    <div class="rpc-actions">
+      <button id="status" type="button" class="rpc-secondary" disabled hidden>查询上次 Write 状态</button>
+      <button id="download" type="button" class="rpc-secondary" disabled hidden>下载记录</button>
+    </div>
+  </div>
+  <div class="rpc-body">
+    <p id="result-summary" class="hint"></p><div id="previews"></div><div id="events" aria-live="polite"></div>
+    <details><summary>最近一条完整消息</summary><pre id="latest">—</pre></details>
+  </div>
+</section>
+</section>
+<section id="map-workspace" class="workspace" hidden>
+<div class="section-title"><h1>完整 Map</h1><span class="badge">仅浏览</span></div>
+<p id="map-version" class="hint"></p><p id="map-scope" class="hint"></p>
+<p class="map-note">目录快照不代表在线设备。每个机型保留自己的节点、协议和 Schema；此模式不提供 Read / Write。</p>
+<div class="toolbar"><label>机型筛选<select id="map-machine" aria-label="Map 机型筛选"></select></label></div>
+<details class="map-coverage"><summary>收录范围与版本</summary><ul id="map-coverage"></ul></details>
+<section id="map-detail" aria-live="polite"></section>
+</section>
+</main>
+<script src="/schema-form.js"></script><script src="/map-view.js"></script><script src="/video-preview.js"></script><script src="/app.js"></script></body></html>

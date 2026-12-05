@@ -1,0 +1,26 @@
+# machine_profiles/mock/profile.yaml
+#
+# 模拟机（CI / 回环，无硬件）：用来证明「声明能力 → 接能力」这条流程在**没有机器人**时
+# 也能跑通，也是 M4 的 CI 演练机。
+#
+# 它只声明运动/夹爪两项能力（其余能力这台"机器"没有，直接不写），
+# 通道绑定到内部适配器（owner: internal）而不是厂商 topic——这正是
+# "不论服务形式如何都桥接进来"里最极端的一种：实现就在我们进程内。
+#
+# 选择方式：XR_HARNESS_MACHINE=mock
+schema_version: 1
+
+id: mock
+label: 模拟机（CI/回环，无硬件）
+# 复用主从双臂的能力/探针口径；真实实现由 actuator.adapter=mock 提供
+system0_profile: dual-arm-master-slave
+
+capabilities:
+  arm.motion: declared
+  gripper.motion: declared
+
+actuator:
+  adapter: mock
+  takeover_actuator: bridge
+
+bindings: bindings.yaml

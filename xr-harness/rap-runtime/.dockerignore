@@ -1,0 +1,10 @@
+.git
+.venv
+.rap
+.rap-preparatory
+.pytest_cache
+**/.DS_Store
+**/__pycache__
+**/*.egg-info
+build
+dist

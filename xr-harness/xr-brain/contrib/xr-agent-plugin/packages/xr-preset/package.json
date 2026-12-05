@@ -1,0 +1,36 @@
+{
+  "name": "@x2robot/xr-preset",
+  "description": "Registers the XR-Agent preset into a vanilla DeepSeek Harness composition: the standard roster with the embodied persona, no option-card questions, and the xr-agent plugin row",
+  "icon": "icons/icon.svg",
+  "version": "0.3.0-linh.4",
+  "publishConfig": {
+    "access": "restricted"
+  },
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "src",
+    "skills",
+    "icons",
+    "locale",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.5 <4.1.0",
+    "@deepseek-ai/cordis-plugin-include": ">=1.0.10 <1.1.0",
+    "@deepseek-ai/schemastery": ">=3.18.5 <3.19.0",
+    "@deepseek-ai/dsh-agent-preset-registry": "0.2.2-rc.2",
+    "@deepseek-ai/dsh-web-app": "0.2.2-rc.2",
+    "@deepseek-ai/dsh-client-connection": "0.2.2-rc.2"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "fast": {
+    "tools": [
+      "motion",
+      "robot_full_planning",
+      "robot_no_motion"
+    ],
+    "effort": "off",
+    "fixedInput": [
+      "1. TASK SKILL",
+      "2. CURRENT MACHINE VIEWS AND ROBOT STATE:",
+      "3. CURRENT USER TASK:"
+    ],
+    "images": 3
+  },
+  "queue": {
+    "name": "motion",
+    "arguments": {
+      "op": "run",
+      "params": {
+        "mode": "queue",
+        "task": "Put the red block in the tray.",
+        "plan": [
+          "Put the red block in the tray."
+        ],
+        "confirm": true
+      }
+    }
+  },
+  "beforeParent": true,
+  "parent": {
+    "effort": "high",
+    "skillCopies": 1,
+    "hasHandoff": true
+  },
+  "followup": {
+    "effort": "off",
+    "images": 3,
+    "decision": "native_receipt",
+    "status": "failed",
+    "fallbackReason": "native_tool_error",
+    "sameParent": true,
+    "skillCopies": 1
+  },
+  "modelSessions": 3,
+  "skillSha256": "4875152f0fe6a25f1edef056b33a3e1d79f7a09fb9117c93ca08e7ed378156ea"
+}

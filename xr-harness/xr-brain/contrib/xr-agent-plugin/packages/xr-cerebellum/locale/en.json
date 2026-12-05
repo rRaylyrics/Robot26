@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "title": "XR Embodied Platform",
+    "description": "The cerebellum/platform connection layer: hot URL switching, connection probe, the platform MCP tool bridge, and the one-click task entrypoint.",
+    "detail": "README.md"
+  },
+  "ui": {
+    "probe.action": "Test connection",
+    "probe.running": "Probing…",
+    "probe.ok": "Reachable",
+    "probe.unreachable": "Unreachable",
+    "probe.mcp": "MCP",
+    "probe.cerebellum": "Cerebellum",
+    "mcp.title": "Platform MCP tools",
+    "mcp.refresh": "Refresh",
+    "mcp.loading": "Reading…",
+    "mcp.empty": "The platform declares no MCP tools.",
+    "mcp.unreachable": "Catalog unavailable",
+    "mcp.robotNote": "The connected server advertises these tools. Each task’s profile and permissions determine which tools and operations it can use.",
+    "conn.title": "Effective connection",
+    "conn.cerebellum": "Cerebellum",
+    "conn.control": "Control",
+    "conn.sameAsCerebellum": "same as cerebellum",
+    "conn.mcp": "MCP",
+    "conn.mcpOff": "No MCP endpoint configured",
+    "conn.tls": "TLS",
+    "conn.caSet": "CA cert",
+    "conn.caUnset": "Node trust store (NODE_EXTRA_CA_CERTS)",
+    "conn.lastProbe": "Last probe",
+    "conn.never": "never probed",
+    "conn.unconfigured": "Platform URL not configured",
+    "mcp.filter": "Filter by name, operation or argument",
+    "mcp.noMatches": "No matching tools.",
+    "mcp.operations": "Operations",
+    "mcp.parameters": "Arguments",
+    "mcp.required": "Required",
+    "mcp.example": "One call for platform status, task context and camera images"
+  }
+}

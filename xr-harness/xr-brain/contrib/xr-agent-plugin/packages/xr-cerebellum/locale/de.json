@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "title": "XR-Robotikplattform",
+    "description": "Plattformverbindung, Verbindungstests, MCP-Werkzeuge und Aufgabenstart."
+  },
+  "ui": {
+    "probe.action": "Verbindung testen",
+    "probe.running": "Wird geprüft…",
+    "probe.ok": "Erreichbar",
+    "probe.unreachable": "Nicht erreichbar",
+    "probe.mcp": "MCP",
+    "probe.cerebellum": "Kleinhirn",
+    "mcp.title": "MCP-Werkzeuge der Plattform",
+    "mcp.refresh": "Aktualisieren",
+    "mcp.loading": "Wird gelesen…",
+    "mcp.empty": "Die Plattform stellt keine MCP-Werkzeuge bereit.",
+    "mcp.unreachable": "Katalog nicht verfügbar",
+    "mcp.robotNote": "Der verbundene Server meldet diese Werkzeuge. Profil und Berechtigungen jeder Aufgabe bestimmen, welche Werkzeuge und Operationen sie verwenden kann.",
+    "conn.title": "Wirksame Verbindung",
+    "conn.cerebellum": "Kleinhirn",
+    "conn.control": "Steuerung",
+    "conn.sameAsCerebellum": "wie Kleinhirn",
+    "conn.mcp": "MCP",
+    "conn.mcpOff": "Kein MCP-Endpunkt konfiguriert",
+    "conn.tls": "TLS",
+    "conn.caSet": "CA-Zertifikat",
+    "conn.caUnset": "Node-Vertrauensspeicher (NODE_EXTRA_CA_CERTS)",
+    "conn.lastProbe": "Letzte Prüfung",
+    "conn.never": "noch nicht geprüft",
+    "conn.unconfigured": "Plattform-URL nicht konfiguriert",
+    "mcp.filter": "Nach Name, Operation oder Argument filtern",
+    "mcp.noMatches": "Keine passenden Werkzeuge.",
+    "mcp.operations": "Operationen",
+    "mcp.parameters": "Argumente",
+    "mcp.required": "Erforderlich",
+    "mcp.example": "Status, Aufgabenkontext und Kamerabilder mit einem Aufruf abrufen"
+  }
+}

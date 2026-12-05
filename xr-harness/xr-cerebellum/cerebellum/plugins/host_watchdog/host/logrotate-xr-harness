@@ -1,0 +1,36 @@
+# /etc/logrotate.d/xr-harness —— 平台导出的结构化日志与事故包轮转。
+/var/log/xr-harness/platform/*.log {
+    daily
+    rotate 7
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+}
+/var/log/xr-harness/crash/*.jsonl {
+    weekly
+    rotate 4
+    missingok
+    notifempty
+    compress
+    copytruncate
+}
+# 采样文件：watchdog 每拍重新以追加方式打开文件，rename 轮转安全
+# （不需要 copytruncate，反而丢样本）。容量切段产生的 .HHMMSS 段落不命中
+# *.jsonl，由 watchdog 自己的 sweep_old 按保留期兜底。
+/var/log/xr-harness/watchdog/*.jsonl {
+    daily
+    rotate 7
+    missingok
+    notifempty
+    compress
+}
+# 事故包与失联记录：保留期与采样一致，双保险（主清理在 watchdog sweep）。
+/var/log/xr-harness/incident/*.json {
+    weekly
+    rotate 4
+    missingok
+    notifempty
+    compress
+}

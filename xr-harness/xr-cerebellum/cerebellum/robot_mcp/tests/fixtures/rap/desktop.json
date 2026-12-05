@@ -1,0 +1,1593 @@
+{
+  "protocol_version": "2",
+  "runtime_id": "desktop",
+  "capabilities": [
+    {
+      "instance_id": "master_left",
+      "definition": {
+        "profile": "rap://motion/arm-ee-trajectory/v1",
+        "summary": "\u6309\u76ee\u6807\u5b9e\u4f8b\u540c\u6b65\u6267\u884c\u4e3b\u81c2\u3001\u4ece\u81c2\u6216\u56db\u81c2\u672b\u7aef\u8f68\u8ff9",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "control_dt_s": {
+              "minimum": 0.005,
+              "type": "number",
+              "maximum": 0.1
+            },
+            "interpolation": {
+              "minimum": 1.0,
+              "type": "integer",
+              "maximum": 20.0
+            },
+            "interpolation_mode": {
+              "enum": [
+                "linear",
+                "pchip",
+                "smootherstep"
+              ]
+            },
+            "completion": {
+              "enum": [
+                "target_reached",
+                "commands_sent"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 1.0,
+              "items": {
+                "type": "array",
+                "minItems": 7.0,
+                "prefixItems": [
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "minimum": -0.1,
+                        "type": "number",
+                        "maximum": 4.0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                ],
+                "items": false,
+                "maxItems": 7.0
+              },
+              "maxItems": 256.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "steps",
+            "control_dt_s"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "target_groups": [
+            [
+              "slave_left",
+              "slave_right"
+            ],
+            [
+              "master_left",
+              "master_right"
+            ],
+            [
+              "master_left",
+              "master_right",
+              "slave_left",
+              "slave_right"
+            ]
+          ],
+          "null_policy": "first_step_measured_state_then_previous_target_within_chunk",
+          "input_policy": "ordered",
+          "reference_frame": "master_left_arm_neutral",
+          "max_position_step_m": 0.08,
+          "default_completion": "target_reached",
+          "side": "left",
+          "layout": "xyz_rpy_gripper",
+          "queue_capacity": 2.0,
+          "gripper_range": [
+            -0.1,
+            4.0
+          ],
+          "max_rotation_step_rad": 1.0471975511965976,
+          "angle_unit": "rad",
+          "arm_role": "master",
+          "gripper_writable": false,
+          "pausable": true,
+          "control_scope": "robot",
+          "gripper_unit": "rad",
+          "position_unit": "m"
+        }
+      },
+      "verification": "untested",
+      "capability": "follow_trajectory",
+      "channels": []
+    },
+    {
+      "instance_id": "master_right",
+      "definition": {
+        "profile": "rap://motion/arm-ee-trajectory/v1",
+        "summary": "\u6309\u76ee\u6807\u5b9e\u4f8b\u540c\u6b65\u6267\u884c\u4e3b\u81c2\u3001\u4ece\u81c2\u6216\u56db\u81c2\u672b\u7aef\u8f68\u8ff9",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "control_dt_s": {
+              "minimum": 0.005,
+              "type": "number",
+              "maximum": 0.1
+            },
+            "interpolation": {
+              "minimum": 1.0,
+              "type": "integer",
+              "maximum": 20.0
+            },
+            "interpolation_mode": {
+              "enum": [
+                "linear",
+                "pchip",
+                "smootherstep"
+              ]
+            },
+            "completion": {
+              "enum": [
+                "target_reached",
+                "commands_sent"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 1.0,
+              "items": {
+                "type": "array",
+                "minItems": 7.0,
+                "prefixItems": [
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "minimum": -0.1,
+                        "type": "number",
+                        "maximum": 4.0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                ],
+                "items": false,
+                "maxItems": 7.0
+              },
+              "maxItems": 256.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "steps",
+            "control_dt_s"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "target_groups": [
+            [
+              "slave_left",
+              "slave_right"
+            ],
+            [
+              "master_left",
+              "master_right"
+            ],
+            [
+              "master_left",
+              "master_right",
+              "slave_left",
+              "slave_right"
+            ]
+          ],
+          "null_policy": "first_step_measured_state_then_previous_target_within_chunk",
+          "input_policy": "ordered",
+          "reference_frame": "master_right_arm_neutral",
+          "max_position_step_m": 0.08,
+          "default_completion": "target_reached",
+          "side": "right",
+          "layout": "xyz_rpy_gripper",
+          "queue_capacity": 2.0,
+          "gripper_range": [
+            -0.1,
+            4.0
+          ],
+          "max_rotation_step_rad": 1.0471975511965976,
+          "angle_unit": "rad",
+          "arm_role": "master",
+          "gripper_writable": false,
+          "pausable": true,
+          "control_scope": "robot",
+          "gripper_unit": "rad",
+          "position_unit": "m"
+        }
+      },
+      "verification": "untested",
+      "capability": "follow_trajectory",
+      "channels": []
+    },
+    {
+      "instance_id": "slave_left",
+      "definition": {
+        "profile": "rap://motion/arm-ee-trajectory/v1",
+        "summary": "\u6309\u76ee\u6807\u5b9e\u4f8b\u540c\u6b65\u6267\u884c\u4e3b\u81c2\u3001\u4ece\u81c2\u6216\u56db\u81c2\u672b\u7aef\u8f68\u8ff9",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "control_dt_s": {
+              "minimum": 0.005,
+              "type": "number",
+              "maximum": 0.1
+            },
+            "interpolation": {
+              "minimum": 1.0,
+              "type": "integer",
+              "maximum": 20.0
+            },
+            "interpolation_mode": {
+              "enum": [
+                "linear",
+                "pchip",
+                "smootherstep"
+              ]
+            },
+            "completion": {
+              "enum": [
+                "target_reached",
+                "commands_sent"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 1.0,
+              "items": {
+                "type": "array",
+                "minItems": 7.0,
+                "prefixItems": [
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "minimum": -0.1,
+                        "type": "number",
+                        "maximum": 4.0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                ],
+                "items": false,
+                "maxItems": 7.0
+              },
+              "maxItems": 256.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "steps",
+            "control_dt_s"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "target_groups": [
+            [
+              "slave_left",
+              "slave_right"
+            ],
+            [
+              "master_left",
+              "master_right"
+            ],
+            [
+              "master_left",
+              "master_right",
+              "slave_left",
+              "slave_right"
+            ]
+          ],
+          "null_policy": "first_step_measured_state_then_previous_target_within_chunk",
+          "input_policy": "ordered",
+          "reference_frame": "adapter_robot_base",
+          "max_position_step_m": 0.08,
+          "default_completion": "target_reached",
+          "side": "left",
+          "layout": "xyz_rpy_gripper",
+          "queue_capacity": 2.0,
+          "gripper_range": [
+            -0.1,
+            4.0
+          ],
+          "max_rotation_step_rad": 1.0471975511965976,
+          "angle_unit": "rad",
+          "arm_role": "slave",
+          "gripper_writable": true,
+          "pausable": true,
+          "control_scope": "robot",
+          "gripper_unit": "rad",
+          "position_unit": "m"
+        }
+      },
+      "verification": "untested",
+      "capability": "follow_trajectory",
+      "channels": []
+    },
+    {
+      "instance_id": "slave_right",
+      "definition": {
+        "profile": "rap://motion/arm-ee-trajectory/v1",
+        "summary": "\u6309\u76ee\u6807\u5b9e\u4f8b\u540c\u6b65\u6267\u884c\u4e3b\u81c2\u3001\u4ece\u81c2\u6216\u56db\u81c2\u672b\u7aef\u8f68\u8ff9",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "control_dt_s": {
+              "minimum": 0.005,
+              "type": "number",
+              "maximum": 0.1
+            },
+            "interpolation": {
+              "minimum": 1.0,
+              "type": "integer",
+              "maximum": 20.0
+            },
+            "interpolation_mode": {
+              "enum": [
+                "linear",
+                "pchip",
+                "smootherstep"
+              ]
+            },
+            "completion": {
+              "enum": [
+                "target_reached",
+                "commands_sent"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 1.0,
+              "items": {
+                "type": "array",
+                "minItems": 7.0,
+                "prefixItems": [
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "minimum": -0.1,
+                        "type": "number",
+                        "maximum": 4.0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                ],
+                "items": false,
+                "maxItems": 7.0
+              },
+              "maxItems": 256.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "steps",
+            "control_dt_s"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "target_groups": [
+            [
+              "slave_left",
+              "slave_right"
+            ],
+            [
+              "master_left",
+              "master_right"
+            ],
+            [
+              "master_left",
+              "master_right",
+              "slave_left",
+              "slave_right"
+            ]
+          ],
+          "null_policy": "first_step_measured_state_then_previous_target_within_chunk",
+          "input_policy": "ordered",
+          "reference_frame": "adapter_robot_base",
+          "max_position_step_m": 0.08,
+          "default_completion": "target_reached",
+          "side": "right",
+          "layout": "xyz_rpy_gripper",
+          "queue_capacity": 2.0,
+          "gripper_range": [
+            -0.1,
+            4.0
+          ],
+          "max_rotation_step_rad": 1.0471975511965976,
+          "angle_unit": "rad",
+          "arm_role": "slave",
+          "gripper_writable": true,
+          "pausable": true,
+          "control_scope": "robot",
+          "gripper_unit": "rad",
+          "position_unit": "m"
+        }
+      },
+      "verification": "untested",
+      "capability": "follow_trajectory",
+      "channels": []
+    },
+    {
+      "instance_id": "slave_left",
+      "definition": {
+        "profile": "rap://motion/arm-gripper-position/v1",
+        "summary": "\u540c\u6b65\u8bbe\u7f6e\u4ece\u81c2\u5939\u722a\u4f4d\u7f6e",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "position": {
+              "minimum": -0.1,
+              "type": "number",
+              "maximum": 4.0
+            },
+            "duration_s": {
+              "minimum": 0.05,
+              "type": "number",
+              "maximum": 10.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "position"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "required_instances": [
+            "slave_left",
+            "slave_right"
+          ],
+          "control_scope": "robot",
+          "position_unit": "rad"
+        }
+      },
+      "verification": "untested",
+      "capability": "set_gripper_position",
+      "channels": []
+    },
+    {
+      "instance_id": "slave_right",
+      "definition": {
+        "profile": "rap://motion/arm-gripper-position/v1",
+        "summary": "\u540c\u6b65\u8bbe\u7f6e\u4ece\u81c2\u5939\u722a\u4f4d\u7f6e",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "position": {
+              "minimum": -0.1,
+              "type": "number",
+              "maximum": 4.0
+            },
+            "duration_s": {
+              "minimum": 0.05,
+              "type": "number",
+              "maximum": 10.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "position"
+          ],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "required_instances": [
+            "slave_left",
+            "slave_right"
+          ],
+          "control_scope": "robot",
+          "position_unit": "rad"
+        }
+      },
+      "verification": "untested",
+      "capability": "set_gripper_position",
+      "channels": []
+    },
+    {
+      "instance_id": "master_left",
+      "definition": {
+        "profile": "rap://motion/arm-hand-guiding/v1",
+        "summary": "\u4e3b\u81c2\u91cd\u529b\u8865\u507f\uff1b\u6d41\u5f0f\u7eed\u79df\uff0c\u7ed3\u675f\u540e\u6062\u590d\u4f4d\u7f6e\u63a7\u5236",
+        "kind": "action",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "required_instances": [
+            "master_left",
+            "master_right"
+          ],
+          "arm_role": "master",
+          "pausable": false,
+          "lease_step_s": 0.05,
+          "combined_with": "slave follow_trajectory targets with commands_sent completion",
+          "control_scope": "robot",
+          "queue_capacity": 2.0,
+          "input_policy": "ordered",
+          "release_on_completion": true
+        }
+      },
+      "verification": "untested",
+      "capability": "hand_guiding",
+      "channels": []
+    },
+    {
+      "instance_id": "master_right",
+      "definition": {
+        "profile": "rap://motion/arm-hand-guiding/v1",
+        "summary": "\u4e3b\u81c2\u91cd\u529b\u8865\u507f\uff1b\u6d41\u5f0f\u7eed\u79df\uff0c\u7ed3\u675f\u540e\u6062\u590d\u4f4d\u7f6e\u63a7\u5236",
+        "kind": "action",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "required_instances": [
+            "master_left",
+            "master_right"
+          ],
+          "arm_role": "master",
+          "pausable": false,
+          "lease_step_s": 0.05,
+          "combined_with": "slave follow_trajectory targets with commands_sent completion",
+          "control_scope": "robot",
+          "queue_capacity": 2.0,
+          "input_policy": "ordered",
+          "release_on_completion": true
+        }
+      },
+      "verification": "untested",
+      "capability": "hand_guiding",
+      "channels": []
+    },
+    {
+      "instance_id": "master_left",
+      "definition": {
+        "profile": "rap://motion/desktop-four-arm-home/v1",
+        "summary": "\u4e3b\u4ece\u56db\u81c2\u540c\u6b65\u56de\u4f4d",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "duration_s": {
+              "minimum": 1.0,
+              "type": "number",
+              "maximum": 30.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "required_instances": [
+            "master_left",
+            "master_right",
+            "slave_left",
+            "slave_right"
+          ],
+          "control_scope": "robot",
+          "arms": [
+            "master_left",
+            "master_right",
+            "slave_left",
+            "slave_right"
+          ]
+        }
+      },
+      "verification": "untested",
+      "capability": "return_home",
+      "channels": []
+    },
+    {
+      "instance_id": "master_right",
+      "definition": {
+        "profile": "rap://motion/desktop-four-arm-home/v1",
+        "summary": "\u4e3b\u4ece\u56db\u81c2\u540c\u6b65\u56de\u4f4d",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "duration_s": {
+              "minimum": 1.0,
+              "type": "number",
+              "maximum": 30.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "required_instances": [
+            "master_left",
+            "master_right",
+            "slave_left",
+            "slave_right"
+          ],
+          "control_scope": "robot",
+          "arms": [
+            "master_left",
+            "master_right",
+            "slave_left",
+            "slave_right"
+          ]
+        }
+      },
+      "verification": "untested",
+      "capability": "return_home",
+      "channels": []
+    },
+    {
+      "instance_id": "slave_left",
+      "definition": {
+        "profile": "rap://motion/desktop-four-arm-home/v1",
+        "summary": "\u4e3b\u4ece\u56db\u81c2\u540c\u6b65\u56de\u4f4d",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "duration_s": {
+              "minimum": 1.0,
+              "type": "number",
+              "maximum": 30.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "required_instances": [
+            "master_left",
+            "master_right",
+            "slave_left",
+            "slave_right"
+          ],
+          "control_scope": "robot",
+          "arms": [
+            "master_left",
+            "master_right",
+            "slave_left",
+            "slave_right"
+          ]
+        }
+      },
+      "verification": "untested",
+      "capability": "return_home",
+      "channels": []
+    },
+    {
+      "instance_id": "slave_right",
+      "definition": {
+        "profile": "rap://motion/desktop-four-arm-home/v1",
+        "summary": "\u4e3b\u4ece\u56db\u81c2\u540c\u6b65\u56de\u4f4d",
+        "kind": "action",
+        "input": {
+          "properties": {
+            "duration_s": {
+              "minimum": 1.0,
+              "type": "number",
+              "maximum": 30.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "required_instances": [
+            "master_left",
+            "master_right",
+            "slave_left",
+            "slave_right"
+          ],
+          "control_scope": "robot",
+          "arms": [
+            "master_left",
+            "master_right",
+            "slave_left",
+            "slave_right"
+          ]
+        }
+      },
+      "verification": "untested",
+      "capability": "return_home",
+      "channels": []
+    },
+    {
+      "instance_id": "slave_left",
+      "definition": {
+        "profile": "rap://motion/arm-gripper-zero/v1",
+        "summary": "\u4ece\u81c2\u53cc\u5939\u722a\u96f6\u4f4d\u6821\u51c6",
+        "kind": "action",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "required_instances": [
+            "slave_left",
+            "slave_right"
+          ],
+          "control_scope": "robot"
+        }
+      },
+      "verification": "untested",
+      "capability": "calibrate_gripper_zero",
+      "channels": []
+    },
+    {
+      "instance_id": "slave_right",
+      "definition": {
+        "profile": "rap://motion/arm-gripper-zero/v1",
+        "summary": "\u4ece\u81c2\u53cc\u5939\u722a\u96f6\u4f4d\u6821\u51c6",
+        "kind": "action",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "executed_steps": {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "completion": {
+              "type": "string",
+              "enum": [
+                "target_reached",
+                "commands_sent",
+                "operation_completed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "completion"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "required_instances": [
+            "slave_left",
+            "slave_right"
+          ],
+          "control_scope": "robot"
+        }
+      },
+      "verification": "untested",
+      "capability": "calibrate_gripper_zero",
+      "channels": []
+    },
+    {
+      "instance_id": "slave_left",
+      "definition": {
+        "profile": "rap://state/arm/v1",
+        "summary": "slave_left \u4f4d\u59ff\u548c\u5939\u722a\u72b6\u6001",
+        "kind": "state",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "joints_vel": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "end_pose": {
+              "type": "array",
+              "minItems": 7.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 7.0
+            },
+            "joints_pos": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "gripper": {
+              "type": "number"
+            },
+            "wrench_local": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "end_pose",
+            "gripper"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "gripper_unit": "rad",
+          "angle_unit": "rad",
+          "arm_role": "slave",
+          "timestamp_quality": "aggregate; per-joint timestamps unavailable from current driver",
+          "max_rate_hz": 20.0,
+          "side": "left",
+          "pose_format": "xyz_xyzw",
+          "reference_frame": "adapter_robot_base",
+          "position_unit": "m"
+        }
+      },
+      "verification": "untested",
+      "capability": "state",
+      "channels": []
+    },
+    {
+      "instance_id": "slave_right",
+      "definition": {
+        "profile": "rap://state/arm/v1",
+        "summary": "slave_right \u4f4d\u59ff\u548c\u5939\u722a\u72b6\u6001",
+        "kind": "state",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "joints_vel": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "end_pose": {
+              "type": "array",
+              "minItems": 7.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 7.0
+            },
+            "joints_pos": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "gripper": {
+              "type": "number"
+            },
+            "wrench_local": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "end_pose",
+            "gripper"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "gripper_unit": "rad",
+          "angle_unit": "rad",
+          "arm_role": "slave",
+          "timestamp_quality": "aggregate; per-joint timestamps unavailable from current driver",
+          "max_rate_hz": 20.0,
+          "side": "right",
+          "pose_format": "xyz_xyzw",
+          "reference_frame": "adapter_robot_base",
+          "position_unit": "m"
+        }
+      },
+      "verification": "untested",
+      "capability": "state",
+      "channels": []
+    },
+    {
+      "instance_id": "master_left",
+      "definition": {
+        "profile": "rap://state/arm/v1",
+        "summary": "master_left \u4f4d\u59ff\u548c\u5939\u722a\u72b6\u6001",
+        "kind": "state",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "joints_vel": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "end_pose": {
+              "type": "array",
+              "minItems": 7.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 7.0
+            },
+            "joints_pos": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "gripper": {
+              "type": "number"
+            },
+            "wrench_local": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "end_pose",
+            "gripper"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "gripper_unit": "rad",
+          "angle_unit": "rad",
+          "arm_role": "master",
+          "timestamp_quality": "aggregate; per-joint timestamps unavailable from current driver",
+          "max_rate_hz": 20.0,
+          "side": "left",
+          "pose_format": "xyz_xyzw",
+          "reference_frame": "master_left_arm_neutral",
+          "position_unit": "m"
+        }
+      },
+      "verification": "untested",
+      "capability": "state",
+      "channels": []
+    },
+    {
+      "instance_id": "master_right",
+      "definition": {
+        "profile": "rap://state/arm/v1",
+        "summary": "master_right \u4f4d\u59ff\u548c\u5939\u722a\u72b6\u6001",
+        "kind": "state",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "joints_vel": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "end_pose": {
+              "type": "array",
+              "minItems": 7.0,
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 7.0
+            },
+            "joints_pos": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "gripper": {
+              "type": "number"
+            },
+            "wrench_local": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "end_pose",
+            "gripper"
+          ],
+          "type": "object"
+        },
+        "semantics": {
+          "gripper_unit": "rad",
+          "angle_unit": "rad",
+          "arm_role": "master",
+          "timestamp_quality": "aggregate; per-joint timestamps unavailable from current driver",
+          "max_rate_hz": 20.0,
+          "side": "right",
+          "pose_format": "xyz_xyzw",
+          "reference_frame": "master_right_arm_neutral",
+          "position_unit": "m"
+        }
+      },
+      "verification": "untested",
+      "capability": "state",
+      "channels": []
+    },
+    {
+      "instance_id": "camera.front",
+      "definition": {
+        "profile": "rap://vision/rgb-image/v1",
+        "summary": "primary_front_view RGB \u56fe\u50cf",
+        "kind": "observation",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "contentMediaType": "image/jpeg",
+          "contentEncoding": "binary",
+          "type": "string"
+        },
+        "semantics": {
+          "max_rate_hz": 20.0,
+          "encoding": "jpeg",
+          "role": [
+            "primary_front_view"
+          ]
+        }
+      },
+      "verification": "untested",
+      "capability": "rgb",
+      "channels": []
+    },
+    {
+      "instance_id": "camera.left_wrist",
+      "definition": {
+        "profile": "rap://vision/rgb-image/v1",
+        "summary": "left_wrist_view RGB \u56fe\u50cf",
+        "kind": "observation",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "contentMediaType": "image/jpeg",
+          "contentEncoding": "binary",
+          "type": "string"
+        },
+        "semantics": {
+          "max_rate_hz": 20.0,
+          "encoding": "jpeg",
+          "role": [
+            "left_wrist_view"
+          ]
+        }
+      },
+      "verification": "untested",
+      "capability": "rgb",
+      "channels": []
+    },
+    {
+      "instance_id": "camera.right_wrist",
+      "definition": {
+        "profile": "rap://vision/rgb-image/v1",
+        "summary": "right_wrist_view RGB \u56fe\u50cf",
+        "kind": "observation",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "contentMediaType": "image/jpeg",
+          "contentEncoding": "binary",
+          "type": "string"
+        },
+        "semantics": {
+          "max_rate_hz": 20.0,
+          "encoding": "jpeg",
+          "role": [
+            "right_wrist_view"
+          ]
+        }
+      },
+      "verification": "untested",
+      "capability": "rgb",
+      "channels": []
+    },
+    {
+      "instance_id": "camera.front",
+      "definition": {
+        "profile": "rap://vision/depth-image/v1",
+        "summary": "\u524d\u76f8\u673a\u538b\u7f29\u6df1\u5ea6\u56fe",
+        "kind": "observation",
+        "input": {
+          "properties": {},
+          "additionalProperties": false,
+          "required": [],
+          "type": "object"
+        },
+        "output": {
+          "contentEncoding": "binary",
+          "type": "string"
+        },
+        "semantics": {
+          "max_rate_hz": 20.0,
+          "encoding": "driver-provided; inspect Sample.encoding before decoding",
+          "role": [
+            "primary_front_view"
+          ]
+        }
+      },
+      "verification": "untested",
+      "capability": "depth",
+      "channels": []
+    }
+  ]
+}

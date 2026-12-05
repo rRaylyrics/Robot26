@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "title": "XR 具身プラットフォーム",
+    "description": "プラットフォーム接続、接続テスト、MCP ツールとタスク開始。"
+  },
+  "ui": {
+    "probe.action": "接続をテスト",
+    "probe.running": "確認中…",
+    "probe.ok": "接続可能",
+    "probe.unreachable": "接続不可",
+    "probe.mcp": "MCP",
+    "probe.cerebellum": "小脳",
+    "mcp.title": "プラットフォームの MCP ツール",
+    "mcp.refresh": "更新",
+    "mcp.loading": "読み込み中…",
+    "mcp.empty": "プラットフォームは MCP ツールを公開していません。",
+    "mcp.unreachable": "ツール一覧を取得できません",
+    "mcp.robotNote": "接続先サーバーが公開するツールです。タスクで使えるツールと操作は、そのタスクのプロファイルと権限で決まります。",
+    "conn.title": "有効な接続",
+    "conn.cerebellum": "小脳",
+    "conn.control": "制御",
+    "conn.sameAsCerebellum": "小脳と同じ",
+    "conn.mcp": "MCP",
+    "conn.mcpOff": "MCP 接続先が未設定",
+    "conn.tls": "TLS",
+    "conn.caSet": "CA 証明書",
+    "conn.caUnset": "Node 信頼ストア（NODE_EXTRA_CA_CERTS）",
+    "conn.lastProbe": "前回の確認",
+    "conn.never": "未確認",
+    "conn.unconfigured": "プラットフォーム URL が未設定",
+    "mcp.filter": "名前・操作・引数で絞り込み",
+    "mcp.noMatches": "一致するツールはありません。",
+    "mcp.operations": "操作",
+    "mcp.parameters": "引数",
+    "mcp.required": "必須",
+    "mcp.example": "1 回の呼び出しで状態、タスクの情報、カメラ画像を取得"
+  }
+}

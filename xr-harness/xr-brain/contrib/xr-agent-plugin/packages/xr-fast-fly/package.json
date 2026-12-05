@@ -1,0 +1,38 @@
+{
+  "name": "@x2robot/xr-fast-fly",
+  "version": "0.3.0-linh.4",
+  "description": "Direct XR task startup followed by original-Agent in-flight review",
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./client": "./client.js"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "locale",
+    "icons",
+    "client.js"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.5 <4.2.0",
+    "@deepseek-ai/schemastery": ">=3.18.5 <3.20.0",
+    "@deepseek-ai/dsh-agent": "0.2.2-rc.2",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.2"
+  },
+  "license": "MIT",
+  "icon": "icons/icon.svg",
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-api-settings-controller"
+      ],
+      "platform": "web"
+    }
+  }
+}

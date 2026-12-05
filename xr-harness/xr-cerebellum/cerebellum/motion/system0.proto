@@ -1,0 +1,17 @@
+syntax = "proto3";
+package cerebellum.system0.v1;
+import "google/protobuf/empty.proto";
+import "google/protobuf/struct.proto";
+
+// Additive discovery service, independent of generated motion stubs.
+// Struct schema is versioned and validated before activation (docs/REMOTE_CAPABILITIES.md).
+service Adapter {
+  // Describe v1 optionally includes capability_manifest (system0-rpc schema v1).
+  rpc Describe(google.protobuf.Empty) returns (google.protobuf.Struct);
+  // {scene: id}; accepts asynchronously. Status returns scene_state
+  // (loading|ready|failed), selected_scene, current_scene, operation_id,
+  // started_at, detail and error. During loading motion must fail closed.
+  rpc SelectScene(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc Status(google.protobuf.Empty) returns (google.protobuf.Struct);
+  rpc StreamInputs(google.protobuf.Empty) returns (stream google.protobuf.Struct);
+}

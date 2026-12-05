@@ -1,0 +1,37 @@
+# MediaMTX v1.21.3 example for docs/operations/whep-bridge.md
+# Copy this example beside the external MediaMTX binary; keep site values private.
+# Adds only the assigned RTSP/ICE/WHEP/API ports; no Docker/global sysctl.
+
+logLevel: warn
+
+rtsp: yes
+rtspAddress: 127.0.0.1:19520
+rtspTransports: [tcp]
+
+rtmp: no
+hls: no
+srt: no
+moq: no
+
+webrtc: yes
+webrtcAddress: 0.0.0.0:19580
+# Tighten to the actual browser origin where practical.
+webrtcAllowOrigins: ['*']
+webrtcLocalUDPAddress: :19540
+webrtcLocalTCPAddress: :19560
+webrtcIPsFromInterfaces: false
+# Add 127.0.0.1 as well only for a loopback browser test.
+webrtcAdditionalHosts: [192.0.2.10]
+
+api: yes
+apiAddress: 127.0.0.1:19620
+
+paths:
+  # One entry per runtime/camera path emitted by WhepBridge. The bridge pushes
+  # RTSP to the matching path; MediaMTX exposes /<path>/whep to WHEP clients.
+  "rap/site-runtime/camera1":
+    source: publisher
+  # "rap/site-runtime/camera2":
+  #   source: publisher
+  # "rap/site-runtime/camera3":
+  #   source: publisher

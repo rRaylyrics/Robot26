@@ -1,0 +1,848 @@
+syntax = "proto3";
+
+package cerebellum.motion.v1;
+
+service CerebellumMotion {
+  rpc Health(HealthRequest) returns (HealthResponse);
+  // Deprecated compatibility no-ops. Control leases were removed in v0.6.
+  rpc AcquireLease(AcquireLeaseRequest) returns (LeaseResponse);
+  rpc RenewLease(RenewLeaseRequest) returns (LeaseResponse);
+  rpc ReleaseLease(ReleaseLeaseRequest) returns (OperationResponse);
+  rpc GetState(GetStateRequest) returns (RobotState);
+  rpc GetObs(GetObsRequest) returns (RobotObservation);
+  // Authoritative slave observation stream. One batch contains the three
+  // camera images captured by the same adapter read; WHEP remains preview-only.
+  rpc StreamObs(StreamObsRequest) returns (stream RobotObservation);
+  // Master input stream. Adapters that do not expose a master input leave this
+  // RPC unimplemented and advertise that capability during discovery.
+  rpc StreamInput(StreamInputRequest) returns (stream InputFrame);
+  rpc CameraPointToAction(CameraPointToActionRequest)
+      returns (CameraPointToActionResponse);
+  rpc StreamState(StreamStateRequest) returns (stream RobotState);
+  rpc GetReplayStatus(GetReplayStatusRequest) returns (ReplayStatus);
+  rpc StartReplay(StartReplayRequest) returns (ReplayStatus);
+  rpc StopReplay(StopReplayRequest) returns (ReplayStatus);
+  rpc GetReplayFrame(GetReplayFrameRequest) returns (ReplaySample);
+  rpc PreviewReplay(PreviewReplayRequest) returns (ReplaySample);
+  rpc SetReplayFollow(SetReplayFollowRequest) returns (OperationResponse);
+  // Continuous task-command replay used by takeover adjustment. These
+  // messages intentionally contain no camera/video payloads.
+  rpc StartReplayControl(ReplayControlStartRequest) returns (ReplayControlStatus);
+  rpc UpdateReplayControl(ReplayControlUpdateRequest) returns (ReplayControlStatus);
+  rpc StopReplayControl(ReplayControlStopRequest) returns (ReplayControlStatus);
+  rpc StreamReplay(StreamReplayRequest) returns (stream ReplaySample);
+  rpc ExecuteActionChunk(ExecuteActionChunkRequest)
+      returns (ExecuteActionChunkResponse);
+  // RTC owns one continuous publisher across chunk replacements. Counts are
+  // successful dual-arm command publications, NOT measured robot arrivals.
+  rpc SubmitRtcChunk(SubmitRtcChunkRequest) returns (RtcStreamState);
+  rpc GetRtcState(GetRtcStateRequest) returns (RtcStreamState);
+  rpc FinishRtcStream(FinishRtcStreamRequest) returns (RtcStreamState);
+  rpc SetGrippers(SetGrippersRequest) returns (OperationResponse);
+  rpc SafeStop(SafeStopRequest) returns (OperationResponse);
+  // Graceful service shutdown (关闭服务): SafeStop, then exit the motion server.
+  rpc Shutdown(ShutdownRequest) returns (OperationResponse);
+  // Hand-eye auto-calibration (手眼自动标定): a marked gripper walks a
+  // slow waypoint grid inside the vendor workspace; RGB-D marker sight +
+  // FK pairs solve camera_from_neutral (Kabsch). Start is fire-and-forget,
+  // progress via HandEyeCalibrationStatus, cancel via
+  // CancelHandEyeCalibration (safe_stop also cancels implicitly).
+  rpc StartHandEyeCalibration(HandEyeCalibrationStartRequest)
+      returns (HandEyeCalibrationStartResponse);
+  rpc HandEyeCalibrationStatus(HandEyeCalibrationStatusRequest)
+      returns (HandEyeCalibrationStatusResponse);
+  rpc CancelHandEyeCalibration(HandEyeCalibrationCancelRequest)
+      returns (OperationResponse);
+  rpc ReturnHome(ReturnHomeRequest) returns (OperationResponse);
+  // 抓夹零点校准（维护手动触发，用户定调 2026-09-19：不归并进关节归零——
+  // 耗时长，平台面板留专门按钮）。厂商 auto-zero 双侧压硬止点重设编码器零点，
+  // 完成后拉回 gripper 位置控制器并做闭合验证。有动作在飞时拒绝（busy）。
+  rpc CalibrateGripperZero(CalibrateGripperZeroRequest)
+      returns (CalibrateGripperZeroResponse);
+  // Vendor teleoperation task (摇操任务, vendor EnumTaskType=1): lets a human
+  // operator drive the arms via the vendor master-arm/pupitre chain while the
+  // cerebellum only observes/records (platform 运动执行方案=人工遥操).
+  // operation 1=START, 2=STOP, 3=QUERY (no task operation sent).
+  rpc Teleoperation(TeleoperationRequest) returns (TeleoperationResponse);
+  // 主从跟随（master-slave follow）: vendor SDK task start 的 master_arm_mode——
+  // FOLLOW 时厂商切到「推理模式主臂跟随」控制器（主臂实时镜像从臂）；仅模型
+  // 驱动路径有意义，人工遥操（Teleoperation）不受影响。
+  rpc SetMasterFollow(MasterFollowRequest) returns (MasterFollowResponse);
+  rpc GetRecordStatus(GetRecordStatusRequest) returns (RecordStatus);
+  rpc StartRecord(StartRecordRequest) returns (RecordOperationResponse);
+  rpc StopRecord(StopRecordRequest) returns (RecordOperationResponse);
+  // Vendor bag queue management. These proxy the robot-side recorder services
+  // (recorder_upload / upload_bags_batch / recorder_bag_inventory /
+  // recorder_bag_check / recorder_bag_delete), which only manage bags recorded
+  // with bag_process_mode 0 (upload queue). Local-only bags (mode 1) are
+  // invisible to them.
+  rpc UploadRecordBags(RecordUploadRequest) returns (RecordUploadResponse);
+  rpc ListRecordBags(ListRecordBagsRequest) returns (ListRecordBagsResponse);
+  rpc CheckRecordBag(CheckRecordBagRequest) returns (CheckRecordBagResponse);
+  rpc DeleteRecordBags(DeleteRecordBagsRequest) returns (DeleteRecordBagsResponse);
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  bool healthy = 1;
+  string version = 2;
+  string backend = 3;
+  bool robot_ready = 4;
+  bool busy = 5;
+  bool lease_held = 6;       // Deprecated; always false.
+  string lease_client_id = 7; // Deprecated; always empty.
+  string error = 8;
+  bool record_ready = 9;
+  uint32 record_status = 10;
+  string record_status_name = 11;
+  bool replay_running = 12;
+  uint32 replay_sample_count = 13;
+  int64 replay_earliest_timestamp_unix_ms = 14;
+  int64 replay_latest_timestamp_unix_ms = 15;
+}
+
+message AcquireLeaseRequest {
+  string client_id = 1;
+  int32 ttl_ms = 2;
+}
+
+message RenewLeaseRequest {
+  string lease_token = 1;
+  int32 ttl_ms = 2;
+}
+
+message ReleaseLeaseRequest {
+  string lease_token = 1;
+  string reason = 2;
+}
+
+message LeaseResponse {
+  bool acquired = 1;
+  string lease_token = 2;
+  string client_id = 3;
+  int32 ttl_ms = 4;
+  int64 expires_at_unix_ms = 5;
+  string error = 6;
+}
+
+message GetStateRequest {}
+
+message GetObsRequest {
+  // true => the server skips the vendor depth read (RGB-only observation). The
+  // depth field on RobotObservation stays empty; older clients omit the flag
+  // entirely and keep the legacy full-depth payload.
+  bool rgb_only = 1;
+}
+
+message EncodedImage {
+  bytes data = 1;
+  string format = 2;
+  string frame_id = 3;
+  int64 timestamp_unix_ms = 4;
+  // Where timestamp_unix_ms came from (时间对齐原则): "header" = the
+  // producer's ROS header stamp (frame production time, the t_frame truth
+  // source); "fallback" = the motion service's local wall clock substituted
+  // because the header stamp was missing/zero — consumers must treat it as
+  // read-time, not frame-time. Empty means an older server (unknown).
+  string timestamp_source = 5;
+  uint64 source_sequence = 6;
+}
+
+message RobotObservation {
+  int64 timestamp_unix_ms = 1;
+  EncodedImage camera_front = 2;
+  EncodedImage camera_left = 3;
+  EncodedImage camera_right = 4;
+  EncodedImage depth = 5;
+  string error = 6;
+  string batch_id = 7;
+  int64 capture_timestamp_unix_ms = 8;
+}
+
+message StreamObsRequest {
+  double rate_hz = 1;
+  bool rgb_only = 2;
+}
+
+message StreamInputRequest {
+  double rate_hz = 1;
+}
+
+message InputFrame {
+  uint64 input_sequence = 1;
+  int64 source_timestamp_unix_ms = 2;
+  repeated double left_pose = 3;
+  repeated double right_pose = 4;
+  double left_gripper = 5;
+  double right_gripper = 6;
+  string button_state = 7;
+  uint64 source_epoch = 8;
+}
+
+message CameraPointToActionRequest {
+  // Initially only the fixed head RGB optical frame is supported. "head" is
+  // accepted as an alias for the configured frame name.
+  string camera_frame = 1;
+  repeated double point_xyz = 2;            // metres in camera_frame
+  string arm = 3;                           // "left" or "right"
+  string orientation_mode = 4;              // "keep_current" or "explicit_rpy"
+  repeated double orientation_rpy = 5;      // radians; required by explicit_rpy
+  repeated double approach_offset_xyz = 6;  // metres in the arm-neutral frame
+  bool override_gripper = 7;
+  double gripper_command = 8;
+}
+
+message CameraPointToActionResponse {
+  bool ok = 1;
+  string error = 2;
+  string camera_frame = 3;
+  string arm = 4;
+  repeated double point_neutral_xyz = 5;
+  // Poses use [x, y, z, qx, qy, qz, qw] in the selected arm-neutral frame.
+  repeated double target_tcp_pose = 6;
+  repeated double target_flange_pose = 7;
+  // [left x,y,z,roll,pitch,yaw,gripper,
+  //  right x,y,z,roll,pitch,yaw,gripper]
+  repeated double action_14d = 8;
+  repeated double transform_neutral_from_camera = 9;  // row-major 4x4
+  string calibration_date = 10;
+  string robot_sn = 11;
+  int64 state_timestamp_unix_ms = 12;
+  string orientation_mode = 13;
+  repeated double tcp_offset = 14;
+}
+
+message StreamStateRequest {
+  double rate_hz = 1;
+}
+
+message GetReplayStatusRequest {}
+
+message StartReplayRequest {
+  // Zero keeps the configured/current value.
+  double window_s = 1;
+  double sample_hz = 2;
+  bool clear_buffer = 3;
+  // Recording-session owner (platform run task_id). A non-empty owner always
+  // takes over the session — that is how a newly launched run reclaims the
+  // store from a finished/leaked predecessor. An empty owner is anonymous and
+  // is honored only while the session is unowned; while another session holds
+  // the store the call is denied (status returned with denied=true).
+  string owner = 4;
+}
+
+message StopReplayRequest {
+  bool clear_buffer = 1;
+  // Session owner. A non-empty owner must match the current session owner;
+  // an empty owner is anonymous and is honored only while unowned. A denied
+  // stop leaves sampling, buffer and trajectory dump untouched (status
+  // returned with denied=true) so a finished/neighbour run can never cut or
+  // truncate another run's recording session.
+  string owner = 2;
+}
+
+message ReplayStatus {
+  bool running = 1;
+  double window_s = 2;
+  double sample_hz = 3;
+  uint32 sample_count = 4;
+  double buffered_s = 5;
+  int64 earliest_timestamp_unix_ms = 6;
+  int64 latest_timestamp_unix_ms = 7;
+  int64 disk_bytes = 8;
+  int64 max_disk_bytes = 9;
+  int64 started_at_unix_ms = 10;
+  int64 last_capture_unix_ms = 11;
+  int64 attempt_count = 12;
+  int64 capture_count = 13;
+  int64 error_count = 14;
+  string last_error = 15;
+  string storage_path = 16;
+  bool already_running = 17;
+  bool cleared = 18;
+  // Current recording-session owner ("" = unowned/standby).
+  string owner = 19;
+  // True when the request was refused because the session is owned by a
+  // different owner; nothing was applied.
+  bool denied = 20;
+}
+
+message GetReplayFrameRequest {
+  // Zero means the latest stored sample; offset_ms is then relative to latest.
+  int64 timestamp_unix_ms = 1;
+  int64 offset_ms = 2;
+}
+
+message PreviewReplayRequest {
+  // Select a buffered frame and smoothly move the robot to that frame. This is
+  // used only during the optional takeover replay-adjustment phase.
+  string lease_token = 1;
+  string request_id = 2;
+  int64 timestamp_unix_ms = 3;
+  int64 offset_ms = 4;
+  double duration_s = 5;
+}
+
+message SetReplayFollowRequest {
+  // Temporarily mirror replay-preview targets to both master arms. This does
+  // not change the persisted master_follow setting.
+  string lease_token = 1;
+  string request_id = 2;
+  bool enabled = 3;
+}
+
+message ReplayControlStartRequest {
+  string lease_token = 1;
+  string request_id = 2;
+  // Negative means the last command in the frozen task trajectory.
+  int64 start_index = 3;
+  // Optional per-session cursor speed cap, relative to the recorded control
+  // cadence. Zero keeps the motion-service configured default.
+  double max_speed_ratio = 4;
+}
+
+message ReplayControlUpdateRequest {
+  string lease_token = 1;
+  string request_id = 2;
+  // Horizontal axis: negative=backward, positive=forward.
+  double axis = 3;
+}
+
+message ReplayControlStopRequest {
+  string lease_token = 1;
+  string request_id = 2;
+  string reason = 3;
+}
+
+message ReplayControlStatus {
+  bool ok = 1;
+  bool active = 2;
+  double cursor_index = 3;
+  int64 cursor_total = 4;
+  double cursor_fraction = 5;
+  double axis = 6;
+  string direction = 7;
+  double speed = 8;
+  bool at_earliest = 9;
+  bool at_latest = 10;
+  int64 trajectory_point_count = 11;
+  int64 trajectory_generation = 12;
+  string error = 13;
+}
+
+message StreamReplayRequest {
+  // Absolute start, or zero to address relative to the latest sample.
+  int64 start_timestamp_unix_ms = 1;
+  int64 start_offset_ms = 2;
+  // Zero streams through the latest available sample.
+  int64 duration_ms = 3;
+  uint32 max_samples = 4;
+}
+
+message ReplaySample {
+  int64 timestamp_unix_ms = 1;
+  int64 requested_timestamp_unix_ms = 2;
+  int64 requested_delta_ms = 3;
+  EncodedImage camera_front = 4;
+  EncodedImage camera_left = 5;
+  EncodedImage camera_right = 6;
+  RobotState state = 7;
+}
+
+message ArmState {
+  repeated double end_pose = 1;      // [x, y, z, qx, qy, qz, qw]
+  double gripper = 2;
+  repeated double joints_pos = 3;
+  repeated double joints_vel = 4;
+  repeated double wrench_local = 5;  // [fx, fy, fz, tx, ty, tz]
+  repeated double joints_cur = 6;    // 关节电流/effort（云端 rosbag-parse 需要 follow_*_joint_cur）
+  // 夹爪电机电流/effort（夹爪 joint_states 的 effort[0]；归位末段堵转校零与
+  // 状态面板共用。只读旧 proto 的消费者直接忽略本字段）。
+  double gripper_effort = 7;
+  optional double gripper_native = 8; // Native policy target; separate from measured opening.
+  // Same-source-capture policy observation, separate from the world EE pose.
+  // [x,y,z,roll,pitch,yaw,normalized_gripper]. No receipt-time side cache.
+  repeated double policy_state = 9;
+  string policy_pose_reference = 10;
+  // Bounds/unit of the measured gripper field from this arm's binding;
+  // independent of native policy command or another machine's UI defaults.
+  repeated double gripper_range = 11;
+  string gripper_unit = 12;
+}
+
+message RobotState {
+  int64 timestamp_unix_ms = 1;
+  string backend = 2;
+  bool busy = 3;
+  string lease_client_id = 4;
+  int32 lease_expires_in_ms = 5;
+  ArmState left = 6;
+  ArmState right = 7;
+  string last_stop_reason = 8;
+  string error = 9;
+  // Where timestamp_unix_ms came from: "header" = every telemetry sample's
+  // own message header stamp (state production time); "mixed" = some samples
+  // lacked stamps (the read-time receipt clock filled those); "read" = the
+  // motion service's wall clock at read time. Empty = older server.
+  string timestamp_source = 10;
+}
+
+message ActionStep {
+  // VLA end-pose action:
+  // [left x,y,z,roll,pitch,yaw,gripper,
+  //  right x,y,z,roll,pitch,yaw,gripper]
+  repeated double values = 1;
+}
+
+message ExecuteActionChunkRequest {
+  repeated NullableActionStep nullable_steps = 10;
+  bool start_paused = 11;
+  bool skip_endpoint_convergence = 12;
+  string lease_token = 1;  // Deprecated; ignored.
+  string request_id = 2;
+  string instruction = 3;
+  repeated ActionStep steps = 4;
+  double control_dt_s = 5;
+  int32 interpolation = 6;
+  string interpolation_mode = 7;  // "pchip", "smootherstep", or "linear"
+  // 8 = ActionChunkAlignment alignment —— chunk 裁剪（对齐丢弃）已整链移除
+  // （2026-09-10）：chunk 一律按推理原样执行，回执里也不再带 alignment 元数据。
+  reserved 8;
+}
+
+message ExecuteActionChunkResponse {
+  bool ok = 1;
+  string request_id = 2;
+  int32 requested_steps = 3;
+  int32 interpolated_steps = 4;
+  int32 executed_steps = 5;
+  double elapsed_ms = 6;
+  bool deduplicated = 7;
+  string stop_reason = 8;
+  string error = 9;
+  RobotState final_state = 10;
+  // Ground-truth execution window (replay-alignment-audit.md F3): wall clocks
+  // of the first/last command that actually reached the backend in this chunk.
+  // Zero means unknown (nothing sent yet, or an older motion service).
+  int64 first_command_unix_ms = 11;
+  int64 last_command_unix_ms = 12;
+  // Delivery truth for the ros_topic hot path (时间对齐原则): executed_steps
+  // counts commands handed to the backend; delivered_steps counts those the
+  // publisher actually put on the wire, and superseded_steps counts frames
+  // the newest-wins queue dropped WITHOUT ever transmitting them — a frame
+  // counted here physically never happened. Zero on older services means
+  // "unmeasured" (all sends were synchronous then and supersession did not
+  // exist).
+  int32 delivered_steps = 13;
+  int32 superseded_steps = 14;
+}
+
+message SubmitRtcChunkRequest {
+  string session_id = 1;
+  string request_id = 2;
+  string instruction = 3;
+  repeated ActionStep steps = 4;
+  double control_dt_s = 5;
+  int32 interpolation = 6;
+  string interpolation_mode = 7;
+  bool first_chunk = 8;
+  // The previously accepted chunk on which this inference was based. Empty
+  // is allowed only for the first chunk or a confirmed drained-queue reanchor.
+  string source_request_id = 9;
+  // Absolute command counter corresponding to this model chunk's row zero.
+  uint64 origin_published_steps = 10;
+  // Last immutable CONTROL tick (inclusive), measured from row zero.
+  // Zero denotes a cold chunk without a previous-plan prefix.
+  uint32 prefix_steps = 11;
+  // Model row zero, followed by future rows in steps. Empty only on a cold
+  // start, where the service uses the current measured dual-arm pose.
+  repeated double anchor = 12;
+}
+
+message GetRtcStateRequest {
+  string session_id = 1;
+  int64 observation_timestamp_unix_ms = 2;
+}
+
+message FinishRtcStreamRequest {
+  string session_id = 1;
+  string request_id = 2;
+  // False truncates future commands and settles the last published target;
+  // true finishes the accepted queue before the final endpoint hold.
+  bool drain = 3;
+  string reason = 4;
+}
+
+message RtcStreamState {
+  bool ok = 1;
+  string session_id = 2;
+  string request_id = 3;
+  bool active = 4;
+  uint64 published_steps = 5;
+  uint32 remaining_steps = 6;
+  // Accepted [start,end) in the submitted CONTROL-grid trajectory.
+  uint32 accepted_start = 7;
+  uint32 accepted_end = 8;
+  uint64 load_published_steps = 9;
+  double control_dt_s = 10;
+  string error = 11;
+  bool queue_drained = 12;
+  uint64 observation_published_steps = 13;
+  bool observation_clock_valid = 14;
+}
+
+message SetGrippersRequest {
+  string lease_token = 1;  // Deprecated; ignored.
+  string request_id = 2;
+  double left = 3;
+  double right = 4;
+  double duration_s = 5;
+}
+
+message SafeStopRequest {
+  string reason = 1;
+}
+
+// Hand-eye auto-calibration (手眼自动标定). Intrinsics come from the
+// platform settings (authoritative) — the client never self-declares them.
+message HandEyeCalibrationStartRequest {
+  string token = 1;
+  string request_id = 2;
+  string arm = 3;            // left | right（开关臂：标记球贴的那只）
+  string marker_color = 4;   // red | orange | yellow | green | blue
+  float fx = 5;              // face/head 相机内参（平台 settings 权威值）
+  float fy = 6;
+  float cx = 7;
+  float cy = 8;
+  float speed_hint_mps = 9;  // 建议线速度；服务端硬钳进 [0.01, 0.08] × 慢档
+}
+
+message HandEyeCalibrationStartResponse {
+  bool accepted = 1;
+  string error = 2;
+  // 拒单理由粗分（UI 据此把「占线拒」与「参数拒」分开提示）。
+  string reason = 3;  // busy | invalid | ready_guard | ""
+  // 受理后实际采用的速度/网格规模（慢档、内缩 grid）。
+  string message = 4;
+}
+
+message HandEyeCalibrationStatusRequest {}
+
+message HandEyeCalibrationPoint {
+  int32 index = 1;
+  repeated double target = 2;
+  // pending | moving | sampling | ok | sample_failed | skipped_unreachable
+  string phase = 3;
+  repeated double neutral_xyz = 4;   // 采样时厂商 FK 真值（基座系）
+  repeated double camera_xyz = 5;    // 多帧深度反投影中位数（相机系）
+  double residual_px = 6;            // 求解后逐点重投影残差（未求解 -1）
+}
+
+message HandEyeCalibrationStatusResponse {
+  bool busy = 1;                 // run 还在跑（moving/sampling/收尾）
+  string arm = 2;
+  string marker_color = 3;
+  double applied_speed_mps = 4;
+  int32 done = 5;                // ok 点数
+  int32 sampled = 6;             // 已落段的点数（ok+失败）
+  repeated HandEyeCalibrationPoint points = 7;
+  int32 active_waypoint = 8;     // -1 = 无
+  string error = 9;              // 失败终态的错误文案
+  // 求解终态（busy=false、error="" 时有效）
+  repeated double camera_from_neutral = 10;  // 16 行主序
+  double rms_px = 11;
+  int32 pairs_used = 12;
+  int32 pairs_rejected = 13;
+  bool solved = 14;              // 结果字段就绪（区分「完成无解」）
+}
+
+message HandEyeCalibrationCancelRequest {
+  string token = 1;
+  string request_id = 2;
+}
+
+message ShutdownRequest {
+  string reason = 1;
+}
+
+message ReturnHomeRequest {
+  string lease_token = 1;  // Deprecated; ignored.
+  string request_id = 2;
+  double duration_s = 3;
+  double gripper_open_position = 4;
+  double gripper_open_duration_s = 5;
+}
+
+// 抓夹零点校准（维护手动触发；与归位解耦，见 service 段注释）。
+message CalibrateGripperZeroRequest {
+  string lease_token = 1;  // Deprecated; ignored.
+  string request_id = 2;
+}
+
+// 单侧校准后闭合保持读数：stop_position 应 ≈ 0（零点语义 0=闭合、1.53=全开）；
+// stop_effort 如实记录电流（空夹保持个体差异大，只诊断不判据）。
+message GripperZeroSideResult {
+  double stop_position = 1;
+  double stop_effort = 2;
+}
+
+message CalibrateGripperZeroResponse {
+  bool ok = 1;
+  string request_id = 2;
+  double elapsed_ms = 3;
+  string error = 4;
+  GripperZeroSideResult left = 5;
+  GripperZeroSideResult right = 6;
+}
+
+message TeleoperationRequest {
+  string lease_token = 1;  // Deprecated; ignored.
+  string request_id = 2;
+  int32 operation = 3;         // 1=START teleop, 2=STOP teleop, 3=QUERY current task only.
+  int32 tele_mode = 4;         // 0=backend/env default; vendor EnumTeleMode:
+                               // 1=主臂关节控制, 2=主臂末端位姿, 3=全身运控, 4=VR双臂
+  int32 teleoperator_type = 5; // 0=backend/env default; vendor EnumTeleoperatorType:
+                               // 1=机械臂主臂, 2=外骨骼, 3=tracker, 4=VR, 5=手外骨骼+跳舞毯+VR
+  bool takeover = 6;           // true = 模型 run 的接管语义。厂商 inference
+                               // 任务走 INFERENCE_TAKEOVER/REALTIME_START；小脑 VLA
+                               // 的 SDK 任务保持原会话，热切
+                               // ENDPOSE_TELEOP+databridge（无 PURE/无回零）；
+                               // false/缺省 = 纯摇操 PURE（manual 方案 run / 厂商控制台语义）
+}
+
+message TeleoperationResponse {
+  bool ok = 1;
+  string request_id = 2;
+  int32 operation = 3;
+  int32 task_type = 4;    // vendor task type (1 = TASK_TYPE_TELEOPERATION)
+  int32 task_status = 5;  // vendor task status (3 = RUNNING)
+  string error = 6;
+}
+
+message MasterFollowRequest {
+  string lease_token = 1;  // Deprecated; ignored.
+  string request_id = 2;
+  bool enabled = 3;  // true = vendor master_arm_mode FOLLOW（主从跟随）, false = HOMING（默认）
+}
+
+message MasterFollowResponse {
+  bool ok = 1;
+  string request_id = 2;
+  bool enabled = 3;  // 已存的期望状态
+  bool applied = 4;  // 厂商侧已读回目标模式（SDK 会话运行中且 master_arm_mode 吻合）
+  bool pending = 5;  // SDK 会话当前未活动——下一次模型运动启动时生效
+  int32 task_type = 6;    // vendor task type (5 = TASK_TYPE_SDK)
+  int32 task_status = 7;  // vendor task status (3 = RUNNING)
+  // 当前会话的 master_arm_mode 记账值（0=HOMING, 1=FOLLOW；-1 = 无活动会话）。
+  // 注意: 此固件的 TASK_TYPE_SDK 不回读模式（InferenceInfo 恒零），该值来自
+  // 本服务 START 会话时的本地账本，非厂商回显。
+  int32 master_arm_mode = 8;
+  string detail = 9;  // 人读说明（applied/pending 的具体情形）
+}
+
+message OperationResponse {
+  bool ok = 1;
+  string request_id = 2;
+  double elapsed_ms = 3;
+  bool deduplicated = 4;
+  string error = 5;
+  RobotState final_state = 6;
+}
+
+message GetRecordStatusRequest {}
+
+message RecordStatus {
+  uint32 status = 1;
+  string status_name = 2;
+  uint32 upload_status = 3;
+  uint32 upload_percent = 4;
+  uint32 bag_num = 5;
+  uint32 recording_duration_sec = 6;
+  bool session_owned = 7;
+  string bag_name = 8;
+  string topic_name = 9;
+  string instruction = 10;
+  string correlation_id = 11;
+  int64 started_at_unix_ms = 12;
+  bool unexpected_stop = 13;
+  string error = 14;
+  // Record backend implementation ("ros2"/"ros2_owned"/"mock") — surfaces the
+  // in-memory mock so callers never mistake a simulated ok for a real bag.
+  string record_backend = 15;
+  // Vendor bag_process_mode in effect for new sessions (0 = upload queue,
+  // 1 = local-only).
+  uint32 bag_process_mode = 16;
+}
+
+message StartRecordRequest {
+  double sample_hz = 20;
+  bool include_depth = 21;
+  string lease_token = 1;  // Deprecated; ignored.
+  string request_id = 2;
+  string bag_name = 3;
+  string topic_name = 4;
+  string instruction = 5;
+  string correlation_id = 6;
+  string collection_id = 7;
+  string task_id = 8;
+  string data_id = 9;
+  double wait_for_idle_timeout_s = 10;
+  double wait_for_recording_timeout_s = 11;
+  // Where the compressed tar lands: 0 = server default
+  // (CEREBELLUM_MOTION_RECORD_BAG_PROCESS_MODE), 1 = local-only (vendor
+  // management services cannot see it), 2 = upload-managed queue.
+  uint32 bag_process_mode = 12;
+}
+
+message StopRecordRequest {
+  // Recommended session handle returned by StartRecord. Empty stops the
+  // current session as a recovery fallback.
+  string recording_token = 1;
+  string lease_token = 2;  // Deprecated; ignored.
+  string request_id = 3;
+  double wait_for_idle_timeout_s = 4;
+}
+
+message RecordOperationResponse {
+  bool ok = 1;
+  string request_id = 2;
+  string recording_token = 3;
+  string bag_name = 4;
+  bool deduplicated = 5;
+  bool already_stopped = 6;
+  bool compression_observed = 7;
+  repeated string record_failed_topics = 8;
+  string recorder_error = 9;
+  double elapsed_ms = 10;
+  string error = 11;
+  RecordStatus status = 12;
+}
+
+// ── Vendor bag queue management ─────────────────────────────────────────────
+
+message RecordUploadRequest {
+  string request_id = 1;
+  // Vendor RecorderUpload act: 1 UPLOAD_BAG, 2 UPLOAD_BAG_AND_STOP,
+  // 3 STOP_UPLOAD_BAG, 4 ENABLE_UPLOAD_ON_RECORD, 5 DISABLE_UPLOAD_ON_RECORD.
+  // Ignored when bag_names is non-empty (batch upload path).
+  uint32 action = 2;
+  // Non-empty routes to vendor UploadBagsBatch for exactly these bags; empty
+  // applies action to the recorder-managed upload queue.
+  repeated string bag_names = 3;
+  // Correlation ids echoed through the vendor upload-result pipeline
+  // (batch path only; may be empty).
+  string correlation_id = 4;
+  string task_id = 5;
+  string data_id = 6;
+}
+
+message RecordUploadFailedBag {
+  string bag_name = 1;
+  uint32 error_code = 2;
+}
+
+message RecordUploadResponse {
+  bool ok = 1;
+  string request_id = 2;
+  repeated RecordUploadFailedBag failed_bags = 3;
+  double elapsed_ms = 4;
+  string error = 5;
+}
+
+message ListRecordBagsRequest {
+  uint32 start_index = 1;
+  uint32 max_nums = 2;
+}
+
+message ListRecordBagsResponse {
+  bool ok = 1;
+  repeated string bags = 2;
+  string error = 3;
+}
+
+message CheckRecordBagRequest {
+  // Bag name or tar path managed by the vendor recorder.
+  string bag_name = 1;
+}
+
+message CheckRecordBagResponse {
+  bool ok = 1;
+  // True when every topic the recorder was configured to capture is present.
+  bool complete = 2;
+  repeated string missing_topics = 3;
+  string error = 4;
+}
+
+message DeleteRecordBagsRequest {
+  string request_id = 1;
+  // True deletes the entire recorder-managed queue (bag_names ignored).
+  bool delete_all = 2;
+  repeated string bag_names = 3;
+}
+
+message DeleteRecordBagsResponse {
+  bool ok = 1;
+  string request_id = 2;
+  string error = 3;
+}
+
+
+// Recording data models retained by the platform.
+message ActionValue {
+  oneof kind {
+    double value = 1;
+    bool hold = 2;
+  }
+}
+
+message NullableActionStep {
+  repeated ActionValue values = 1;
+}
+
+message SetActionPausedRequest {
+  string request_id = 1;
+  bool paused = 2;
+}
+
+message ActionPauseState {
+  string request_id = 1;
+  bool active = 2;
+  bool pause_requested = 3;
+  bool paused = 4;
+  int32 executed_steps = 5;
+}
+
+message GetRecordArtifactsRequest {
+  string recording_token = 1;
+}
+
+message RecordArtifact {
+  string artifact_id = 1;
+  string name = 2;
+  uint64 size_bytes = 3;
+  string sha256 = 4;
+  string media_type = 5;
+}
+
+message RecordArtifacts {
+  string recording_id = 1;
+  string task_id = 2;
+  string status = 3;
+  repeated RecordArtifact artifacts = 4;
+  int64 started_at_unix_ms = 5;
+  int64 ended_at_unix_ms = 6;
+  string clock_id = 7;
+  string error = 8;
+  uint64 sample_count = 9;
+}
+
+message DownloadRecordArtifactRequest {
+  string recording_token = 1;
+  string artifact_id = 2;
+}
+
+message RecordArtifactChunk {
+  uint64 offset = 1;
+  bytes data = 2;
+}

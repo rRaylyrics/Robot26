@@ -1,0 +1,21 @@
+[Unit]
+Description=XR Harness crash kernel forensics collector
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/xr-harness/host_watchdog/xr-crash-collector.py --out-dir /var/log/xr-harness/crash
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/log/xr-harness
+# CAP_SYSLOG：dmesg 内核日志读取权（部分地区受限时这行可去掉，读取失败静默）。
+# CAP_DAC_OVERRIDE：uid 属主的 /var/crash/*.crash 是 0640（Chrome SIGTRAP 正是
+# 这种），root 不带它就永久 EACCES 漏收，每分钟空转。
+CapabilityBoundingSet=CAP_SYSLOG CAP_DAC_OVERRIDE
+AmbientCapabilities=CAP_SYSLOG CAP_DAC_OVERRIDE
+
+[Install]
+WantedBy=multi-user.target

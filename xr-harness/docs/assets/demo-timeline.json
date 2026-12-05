@@ -1,0 +1,192 @@
+{
+  "message": {
+    "title": "From intent to action",
+    "goal": "Find the message on the table and follow it.",
+    "duration": 42,
+    "note": "The user specifies an intent. The scene supplies the objects, destinations, and next actions.",
+    "provenance": "Authored from the original external-camera footage, robot-camera keyframes, and supplied task breakdown. Cards are editorial summaries, not verbatim live reasoning. Robot-camera stills are selected checkpoints, not synchronized video. The supplied offline reasoning uses independent mock sessions.",
+    "steps": [
+      {
+        "start": 0,
+        "label": "Clear the cube",
+        "subgoal": "Expose the message",
+        "observation": "A cube and toast cover the paper. The final object and destination are not yet specified.",
+        "action": "Move the Rubik’s Cube off the paper and onto the bare tabletop.",
+        "result": "The first part of the drawing becomes visible."
+      },
+      {
+        "start": 8,
+        "label": "Clear the toast",
+        "subgoal": "Read the complete drawing",
+        "observation": "Part of the drawing is exposed, but the toast still covers the source of the arrow.",
+        "action": "Move the slice of bread off the paper and onto the bare tabletop.",
+        "result": "The apple, arrow, and basket can now be read together."
+      },
+      {
+        "start": 21,
+        "label": "Resolve the goal",
+        "subgoal": "Turn the drawing into a task",
+        "observation": "The revealed drawing says “apple → basket.” The scene contains an apple on the plate and a yellow basket.",
+        "action": "Next action: put the apple from the plate into the yellow basket.",
+        "result": "Object: apple · Source: plate · Destination: yellow basket",
+        "kind": "interpret"
+      },
+      {
+        "start": 24,
+        "label": "Execute the action",
+        "subgoal": "Carry out the message",
+        "observation": "The abstract request is now a specific object-transfer instruction.",
+        "action": "Put the apple from the plate into the yellow basket.",
+        "result": "The robot grasps, carries, and releases the apple into the basket."
+      },
+      {
+        "start": 39,
+        "label": "Check the outcome",
+        "subgoal": "Match the outcome to the message",
+        "observation": "The apple is visible inside the basket.",
+        "action": "Goal reached: the apple has been placed in the yellow basket.",
+        "result": "Abstract request → scene-grounded task → concrete action",
+        "kind": "result"
+      }
+    ]
+  },
+  "tower": {
+    "title": "Cup-tower detour — feedback-driven replanning",
+    "goal": "Put the red marker on the plate without touching or disturbing the cup tower.",
+    "duration": 64,
+    "note": "When the far-side route is not viable, revise the instructions and guide the model around the near side.",
+    "provenance": "Authored from original robot footage and the supplied task breakdown. Action cards summarize the recorded sequence; they are not a synchronized live planner trace. Robot-camera stills are selected checkpoints. Offline reasoning includes an independent checkpoint session. Zero contact and exact clearance were not measured.",
+    "steps": [
+      {
+        "start": 0,
+        "label": "Acquire the marker",
+        "subgoal": "Prepare the transfer",
+        "observation": "The cup tower separates the marker from the plate.",
+        "action": "Pick up the red marker while keeping clear of the cups.",
+        "result": "The task goal remains unchanged: place the marker on the plate."
+      },
+      {
+        "start": 18.5,
+        "label": "Assess the far-side route",
+        "subgoal": "Identify the route constraint",
+        "observation": "The tower and the far table boundary leave insufficient room for a far-side transfer.",
+        "action": "The far-side route is not viable for transferring the marker.",
+        "result": "The system needs a different route to reach the plate-side gripper.",
+        "actionLabel": "Route assessment"
+      },
+      {
+        "start": 22,
+        "label": "Replan via the near side",
+        "subgoal": "Revise the transfer route",
+        "observation": "The near side of the table provides an alternative path around the tower.",
+        "action": "Move around the white-cup end, then carry the marker along the near side toward the other gripper.",
+        "result": "The system changes the route while preserving the original task goal.",
+        "actionLabel": "Updated instruction"
+      },
+      {
+        "start": 28,
+        "label": "Follow the revised route",
+        "subgoal": "Execute the near-side transfer",
+        "observation": "The marker is repositioned at the white-cup end before continuing around the tower.",
+        "action": "Pick up the marker at the tower’s end and carry it along the near side to the handoff position.",
+        "result": "Regrasping and transport carry out the revised plan."
+      },
+      {
+        "start": 46,
+        "label": "Complete the handoff",
+        "subgoal": "Transfer to the plate-side gripper",
+        "observation": "The receiving gripper approaches the marker at the new handoff position.",
+        "action": "Have the right gripper grasp the marker before the left gripper releases it.",
+        "result": "The other gripper takes over after the near-side transfer."
+      },
+      {
+        "start": 54,
+        "label": "Place on the plate",
+        "subgoal": "Finish the original task",
+        "observation": "The marker is now held on the plate side of the tower.",
+        "action": "Lower the marker onto the plate and release it.",
+        "result": "The revised route leads to the original placement goal."
+      },
+      {
+        "start": 61,
+        "label": "Check the outcome",
+        "subgoal": "Verify task completion",
+        "observation": "The marker is on the plate and the cup tower remains upright.",
+        "action": "The marker has reached the plate.",
+        "result": "Route constraint → revised instructions → task completion.",
+        "kind": "result"
+      }
+    ]
+  },
+  "cleanup": {
+    "goal": "Clean up the table.",
+    "duration": 175.6,
+    "steps": [
+      {
+        "start": 0.0,
+        "instruction": "Pick up the banana and place it inside the basket.",
+        "label": "Banana → basket"
+      },
+      {
+        "start": 16.0,
+        "instruction": "Pick up the green apple and place it inside the basket.",
+        "label": "Green apple → basket"
+      },
+      {
+        "start": 24.0,
+        "instruction": "Pick up the red-and-yellow apple and place it inside the basket.",
+        "label": "Red-and-yellow apple → basket"
+      },
+      {
+        "start": 34.0,
+        "instruction": "Pick up the black marker and place it inside the open cardboard box.",
+        "label": "Black marker → box"
+      },
+      {
+        "start": 41.0,
+        "instruction": "Pick up the white marker with the red cap and place it inside the open cardboard box.",
+        "label": "White marker → box"
+      },
+      {
+        "start": 49.0,
+        "instruction": "Pick up the black marker and place it inside the open cardboard box.",
+        "label": "Return to black marker"
+      },
+      {
+        "start": 59.0,
+        "instruction": "Pick up the small beige wrapped item on the white plate and place it inside the open cardboard box.",
+        "label": "Wrapped item → box"
+      },
+      {
+        "start": 71.0,
+        "instruction": "Pick up the small white oval remote control and place it inside the open cardboard box.",
+        "label": "Remote control → box"
+      },
+      {
+        "start": 85.0,
+        "instruction": "Pick up the black spring clamp with orange tips and place it inside the open cardboard box.",
+        "label": "Spring clamp → box"
+      },
+      {
+        "start": 99.0,
+        "instruction": "Pick up the black binder clip closest to the cardboard box and place it inside the box.",
+        "label": "Nearest binder clip → box"
+      },
+      {
+        "start": 127.0,
+        "instruction": "Pick up the remaining black binder clip and place it inside the open cardboard box.",
+        "label": "Remaining binder clip → box"
+      },
+      {
+        "start": 147.0,
+        "instruction": "Put the blue toy into the cardboard box.",
+        "label": "Blue toy → box"
+      },
+      {
+        "start": 156.0,
+        "instruction": "Pick up the orange plate and place it on top of the white plate. Keep the white plate in place.",
+        "label": "Stack the plates"
+      }
+    ]
+  }
+}
