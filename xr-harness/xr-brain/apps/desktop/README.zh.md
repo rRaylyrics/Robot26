@@ -4,6 +4,8 @@ description: "Desktop 在原生应用中运行 Harness 工作区。本参考文�
 
 # DeepSeek Harness 桌面端
 
+Robot26 参赛操作入口见[原生 Windows 操作台说明](../../../DESKTOP.zh.md)。
+
 [English](README.md) | 中文
 
 ## 概述

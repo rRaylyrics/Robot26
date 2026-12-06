@@ -6,6 +6,8 @@ RAP Runtime implements the Robot Agent Protocol (RAP), providing the device inte
 
 Adapters wrap existing device or simulator capabilities. They declare inputs, outputs, units, frames, and completion conditions, and report native faults and measured feedback. An adapter adds behavior only when needed to fulfill a declared contract. The native system enforces device limits. The application decides whether to retry or end a task. See the [adapter implementation guidelines](docs/adapter-compatibility.md#native-capability-boundary).
 
+For the Robot26 competition robot, use the [official EX001 Client deployment](../README.md#robot26-competition-profile). The RAP documentation below covers the general XR Harness device and simulator integration.
+
 ## Architecture
 
 <picture>

@@ -2,6 +2,8 @@
 
 RAP owns the public device protocol, shared runtime mechanisms, and device or simulator adapters in the XR Harness checkout.
 
+Robot26’s competition EX001 connection uses the [official Client bridge](../AGENTS.md#robot26-competition-deployment). Use the RAP adapter instructions below for generic devices and simulation.
+
 | Working on | Start here |
 | --- | --- |
 | Native SDK or simulator behavior | The selected adapter under `rap/adapters/` and the [adapter guide](docs/platform-adapters.md) |

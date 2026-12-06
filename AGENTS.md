@@ -12,6 +12,11 @@
 - **机器人 Linux 主机负责 SSH 接入。** 每步规划完成后，笔记本通过 SSH 登录该主机，经 `docker exec` 将动作参数交给官方 EX001 Client 容器。容器通过 SDK 提供观测，通过官方 `start_ex001.sh` 发起 Wall-X 推理与执行，并将状态回传笔记本。
 - 在小组文档中用“笔记本上的 Harness 核心服务”和“机器人 Linux 主机”区分两个位置。项目部署、排查和交接以本节和[小组部署指南](docs/架构设计/EX001-XR-Harness小组Agent.md)为准。部署位置见[北大比赛答疑，第 4 页第 11 题第 3 小问](docs/赛事资料/北大-比赛答疑.pdf)，Client 执行入口见[官方文档](https://x2robot.com/docs/quantax1pro/v1/model-development/wallx-api/client-run)。
 
+## Windows 操作台和 RTC 的当前状态
+
+- 比赛操作入口是笔记本上的 Windows 原生 `Robot26.exe`。通过界面配置连接、输入整项任务、编辑叠衣预设和选择 RTC，启动后由 System 2 自主拆解。操作台显示三路图像、双臂状态、已发布的规划事件和 Client 启动参数。Harness 服务运行在同一台笔记本的 WSL2 中。[桌面部署与使用](xr-harness/DESKTOP.zh.md)
+- 勾选 RTC 后，官方 Client 以 `--infer-type async` 和 `algorithm=training_time_rtc` 启动。Windows 界面显示本次启动参数。官方 Client 可能因高延迟回退同步，当前桥接未回传实际生效模式或回退事件。同步与 RTC 共用基于停止确认、最新图像和机械臂状态的验收流程。模拟测试覆盖 RTC 参数传递与回执，真机端到端 RTC 仍待验证。 [官方 Client 文档](https://x2robot.com/docs/quantax1pro/v1/model-development/wallx-api/client-run)
+
 ## 设计和评审方案时
 
 - 围绕标准工作台上的自主任务展开设计。写方案时说明用户需求、道具、初始摆放和可观察的完成条件。对于衣物整理，分别说明怎样判定一件衣物分对了、怎样判定它叠好了。

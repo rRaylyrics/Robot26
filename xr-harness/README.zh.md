@@ -14,6 +14,14 @@
 
 **开发者预览版。** XR Harness 现已提供开源开发者预览版。我们将持续更新，改进其功能、性能和可靠性。欢迎开发者和研究人员试用 XR Harness、分享反馈，并参与项目开发。
 
+## Robot26 参赛配置
+
+Windows 原生操作台运行在组员笔记本上，XR Brain 和 Cerebellum 运行在同一台笔记本的 WSL2 中。System 2 在笔记本上分解衣物任务、跟踪证据并验收，通过 SSH 和 Docker 将每步指令交给机器人主机上的官方 EX001 Client。Client 发起 Wall-X 推理并执行动作。[桌面操作台说明](DESKTOP.zh.md) · [小组部署指南](../docs/架构设计/EX001-XR-Harness小组Agent.md)
+
+勾选 RTC 后，官方 Client 以 `--infer-type async` 和 `algorithm=training_time_rtc` 启动。Windows 界面显示本次启动参数。官方 Client 可能因高延迟回退同步，当前桥接未回传实际生效模式或回退事件。同步与 RTC 共用基于停止确认、最新图像和机械臂状态的验收流程。模拟测试覆盖 RTC 参数传递与回执，真机端到端 RTC 仍待验证。
+
+## 上游 XR Harness
+
 推荐用你常用的 Agent 来熟悉这个项目。让它先读 [AGENTS.md](AGENTS.md)，再告诉它你想做什么——理解架构、配置环境，或是接入机器人、扩展功能。
 
 **接入机器人或仿真的 Agent 提示词**

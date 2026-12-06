@@ -11,6 +11,8 @@ WebUI → platform/server → motion_loop → cerebellum_robot → VLA / motion 
 
 In a managed XR Harness stack, Link and Monitor use Brain's default vision model when their own model URL and name are blank. Link P12a tests scoring and falls back to JSON on the same model when needed. Wall Brain requires a dedicated scoring endpoint.
 
+Robot26 operators use the [native Windows console](../../DESKTOP.zh.md) for competition tasks, monitoring and RTC selection. This Web console documents the general Cerebellum test and workspace interface.
+
 ## Run modes
 
 Select the `run_mode` in the form.

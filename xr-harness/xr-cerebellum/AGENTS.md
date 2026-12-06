@@ -2,6 +2,8 @@
 
 Cerebellum owns application orchestration, HTTP/MCP, and the operator UI in the XR Harness checkout.
 
+In the [Robot26 profile](../AGENTS.md), Cerebellum runs on the laptop. The EX001 SDK and official Client run in the robot-side container. Check the official-Client execution guard when changing the planning or control plane.
+
 | Working on | Start here |
 | --- | --- |
 | Application service or HTTP/MCP | `cerebellum/platform/`, `cerebellum/client/`, and [interface references](docs/reference/) |

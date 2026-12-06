@@ -4,6 +4,8 @@ In XR Harness, this directory owns the Brain service and XR plugins. XR-specific
 
 DeepSeek Harness is an all-plugin Cordis agent harness. Read [docs/architecture.md](docs/architecture.md) before changing `packages/`; follow [docs/AGENTS.md](docs/AGENTS.md) for documentation.
 
+For Robot26, run Brain on the operator’s laptop. Follow the [team deployment instructions](../AGENTS.md) and use the XR plugin’s EX001 tools for observation, planning, dispatch and verification. Treat the RTC flag as a requested Client launch mode. System 2 relies on measured execution feedback for physical verification.
+
 ## Pre-stable APIs and released Session data
 
 Public APIs are pre-stable; update every consumer. Follow [version/status](docs/session-format-status.md) and [type acknowledgements](docs/cookbook/reviewing-persistence-type-changes.md). [Adjacent migration](.agents/notes/implemented/architecture/2026-08-31-released-session-format-migrations.md) may add a version-named successor but never move, overwrite, or delete committed generations; predecessors imply neither fallback nor downgrade support. SQLite uses monotonic `SCHEMA_VERSION`.

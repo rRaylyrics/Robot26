@@ -8,6 +8,9 @@ Use this checkout for changes to the integrated stack. Each component is a sourc
 - The laptop runs `ex001_ssh.py laptop` and sends each planned step to the robot's Linux host via SSH. On that host, `docker exec` reaches the official EX001 Client container. The container-side bridge provides SDK observations and launches the official Client, which requests Wall-X inference and executes the returned actions.
 - In upstream deployment documentation, the **core host** for this team's profile means the laptop. Use the [Robot26 deployment guide](../docs/架构设计/EX001-XR-Harness小组Agent.md) for this topology.
 
+- The competition operator uses the [native Windows console](DESKTOP.zh.md) on the laptop. Capture the initial goal, garment preset and RTC choice at task start. Surface the published plan events and the actual Client launch arguments with secrets redacted.
+- With RTC selected, the official Client starts with `--infer-type async` and `algorithm=training_time_rtc`. The Windows console displays the launch parameters. The Client can fall back to sync under high latency. The bridge does not report the effective mode or fallback events. Both modes use the same physical verification loop after a confirmed stop, using fresh images and measured arm state. Mock coverage verifies parameter forwarding and the launch receipt. End-to-end RTC on hardware is pending.
+
 | Working on | Start here |
 | --- | --- |
 | Agent behavior, sessions, chat, or XR plugins | [XR Brain AGENTS](xr-brain/AGENTS.md) |

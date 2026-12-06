@@ -6,6 +6,8 @@ XR Cerebellum is the System 1 component of [XR Harness](../README.md). It turns 
 
 Cerebellum connects to robot and simulator capabilities through RAP. Model adapters prepare inputs and interpret action-model outputs; device execution uses the capabilities declared by the selected RAP instance. Vendor SDKs and hardware implementation remain in RAP Runtime.
 
+For Robot26, Cerebellum runs on the operator’s laptop. The profile contributes garment planning criteria through the agent run planner and guards against competing control paths while the official EX001 Client owns execution. See the [team deployment and RTC status](../README.md#robot26-competition-profile).
+
 ## Architecture
 
 <picture>

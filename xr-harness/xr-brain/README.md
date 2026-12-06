@@ -6,6 +6,8 @@ XR Brain is the System 2 component of [XR Harness](../README.md). It uses a visi
 
 Built on DeepSeek Harness, Brain combines model access, sessions, tools, and a chat interface with XR-specific planning and robot integration plugins. The user goal, tool results, and new observations stay available to the Agent as the task progresses.
 
+For Robot26, this Brain service runs on the operator’s laptop and provides garment planning, evidence review and task events to the [Windows console](../DESKTOP.zh.md). The EX001 tools dispatch planned actions to the official Client through the laptop SSH relay. See the [team deployment and RTC status](../README.md#robot26-competition-profile).
+
 ## Architecture
 
 <picture>

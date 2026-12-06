@@ -1,5 +1,7 @@
 # XR Brain 插件套件
 
+小组 EX001 参赛配置由笔记本上的 XR Brain 规划和验收，官方 Client 在机器人侧发起 Wall-X 推理与执行。[Windows 操作台说明](../../../DESKTOP.zh.md)
+
 [English](README.md) | 中文
 
 套件为 XR Brain 提供 XR Agent 预设、Cerebellum 工具、邮箱、操作界面。可以通过 XR Harness 安装器安装，也可以安装到已有的 XR Brain profile。
