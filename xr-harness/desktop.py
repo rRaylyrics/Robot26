@@ -19,6 +19,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 from PIL import Image, ImageTk
+from desktop_credentials import decrypt_key, encrypt_key
 from ex001_ssh import ssh_command
 
 CONFIG = Path(os.getenv("ROBOT26_DATA_DIR") or (Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "Robot26"))
@@ -38,7 +39,8 @@ FIELDS = {
     "XR_EX001_CLIENT_TOKEN": ("控制凭据", ""),
     "XR_EX001_MONITOR_TOKEN": ("只读监视凭据", ""),
 }
-SECRETS = {"XR_API_KEY", "WALLX_API_KEY", "XR_EX001_CLIENT_TOKEN", "XR_EX001_MONITOR_TOKEN"}
+API_KEYS = ("XR_API_KEY", "WALLX_API_KEY")
+SECRETS = {*API_KEYS, "XR_EX001_CLIENT_TOKEN", "XR_EX001_MONITOR_TOKEN"}
 DEFAULT_PRESET = "逐件建立衣物身份，按任务指定的折形和目的区分别验收。遮挡时保留未确认状态，停稳后复核。"
 
 
@@ -73,15 +75,28 @@ class Console:
             saved = json.loads((CONFIG / "settings.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             saved = {}
+        if not isinstance(saved, dict):
+            saved = {}
+        encrypted = saved.get("encrypted_api_keys")
+        self.encrypted_api_keys = encrypted if isinstance(encrypted, dict) else {}
+        keys = {}
+        unreadable_keys = False
+        for key in API_KEYS:
+            if key in self.encrypted_api_keys:
+                try:
+                    keys[key] = decrypt_key(self.encrypted_api_keys[key])
+                except (OSError, ValueError):
+                    unreadable_keys = True
         self.token = saved.get("_desktop_token") or secrets.token_hex(32)
-        self.fields = {key: tk.StringVar(value=os.getenv(key, "") if key in SECRETS
+        self.fields = {key: tk.StringVar(value=keys.get(key, os.getenv(key, "")) if key in SECRETS
                        else saved.get(key, os.getenv(key, default))) for key, (_, default) in FIELDS.items()}
         for key in ("XR_EX001_CLIENT_TOKEN", "XR_EX001_MONITOR_TOKEN"):
             if not self.fields[key].get():
                 self.fields[key].set(hashlib.sha256((self.token + key).encode()).hexdigest())
         self.rtc = tk.BooleanVar(value=saved.get("rtc", False))
         self.motion = tk.BooleanVar(value=False)
-        self.status = tk.StringVar(value="请先在连接设置启动服务")
+        self.status = tk.StringVar(value="部分已存密钥无法读取，请重新输入并保存" if unreadable_keys
+                                   else "请先在连接设置启动服务")
         self.sensor = tk.StringVar(value="等待观测")
         heading = ttk.Frame(root, padding=14)
         heading.pack(fill="x")
@@ -97,7 +112,7 @@ class Console:
         self.preset = tk.Text(page, wrap="word", font=("Microsoft YaHei UI", 11))
         self.preset.pack(expand=True, fill="both", pady=8)
         self.preset.insert("1.0", saved.get("preset", DEFAULT_PRESET))
-        ttk.Button(page, text="保存预设", command=self.save).pack(anchor="e")
+        ttk.Button(page, text="保存预设", command=lambda: self.save(remember_keys=False)).pack(anchor="e")
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(100, self.drain)
 
@@ -164,11 +179,28 @@ class Console:
         ttk.Label(page, text=f"配置与服务日志 · {CONFIG}").grid(
             row=len(FIELDS) + 2, column=0, columnspan=2, sticky="w", pady=8)
 
-    def save(self):
+    def save(self, *, remember_keys=True):
         values = {key: value.get().strip() for key, value in self.fields.items() if key not in SECRETS}
         values.update(preset=self.preset.get("1.0", "end-1c"), rtc=self.rtc.get(), _desktop_token=self.token)
-        (CONFIG / "settings.json").write_text(json.dumps(values, ensure_ascii=False, indent=2), encoding="utf-8")
-        self.status.set("已保存普通设置与预设")
+        try:
+            encrypted = self.encrypted_api_keys
+            if remember_keys:
+                encrypted = {key: encrypt_key(value) for key in API_KEYS
+                             if (value := self.fields[key].get().strip())}
+            values["encrypted_api_keys"] = encrypted
+            target = CONFIG / "settings.json"
+            temporary = CONFIG / f".settings-{uuid4().hex}.tmp"
+            try:
+                temporary.write_text(json.dumps(values, ensure_ascii=False, indent=2), encoding="utf-8")
+                temporary.replace(target)
+            finally:
+                temporary.unlink(missing_ok=True)
+        except (OSError, ValueError):
+            messagebox.showerror("保存失败", "无法加密密钥或写入设置文件。请检查 Windows 账户和配置目录。")
+            return False
+        self.encrypted_api_keys = encrypted
+        self.status.set("已保存设置与 API Key" if remember_keys else "已保存普通设置与预设")
+        return True
 
     def spawn(self, name, args, settings=None, keep=False):
         with (CONFIG / f"{name}.log").open("wb") as log:
@@ -195,7 +227,8 @@ class Console:
         if values["XR_EX001_CLIENT_TOKEN"] == values["XR_EX001_MONITOR_TOKEN"]:
             messagebox.showerror("凭据重复", "控制和监视需要不同的凭据。")
             return
-        self.save()
+        if not self.save(remember_keys=False):
+            return
         self.connecting = True
         self.status.set("正在连接并准备本机 Harness…")
         threading.Thread(target=self.connect_worker, args=(values, motion), daemon=True).start()
@@ -386,9 +419,12 @@ class Console:
 
 
 def main():
+    global CONFIG
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.smoke:
+        CONFIG = args.smoke.with_suffix(".settings")
     root = tk.Tk()
     app = Console(root)
     if args.smoke:
@@ -403,7 +439,19 @@ def main():
             app.drain()
             assert len(app.images) == 3 and "fixture" in app.arms.cget("text")
             assert "Fold the towel." in app.log.get("1.0", "end")
-            args.smoke.write_text("Robot26 native GUI initialized\n", encoding="utf-8")
+            samples = {"XR_API_KEY": "fixture-vision-key", "WALLX_API_KEY": "fixture-wallx-key"}
+            for name, value in samples.items():
+                app.fields[name].set(value)
+            assert app.save()
+            written = (CONFIG / "settings.json").read_text(encoding="utf-8")
+            assert all(value not in written for value in samples.values())
+            restored = Console(tk.Toplevel(root))
+            assert all(restored.fields[name].get() == value for name, value in samples.items())
+            restored.fields["WALLX_API_KEY"].set("")
+            assert restored.save()
+            remaining = json.loads((CONFIG / "settings.json").read_text(encoding="utf-8"))["encrypted_api_keys"]
+            assert set(remaining) == {"XR_API_KEY"}
+            args.smoke.write_text("Native GUI initialized; API keys saved, restored and cleared\n", encoding="utf-8")
             root.destroy()
         root.after(300, verify)
     root.mainloop()

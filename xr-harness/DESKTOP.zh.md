@@ -17,7 +17,7 @@
 4. 在启用自主运动的连接中，填写整批任务描述、选择是否启用 **RTC**，点击 **启动整项任务**。**中止任务**用于终止本次自主任务。
 5. 任务区显示 System 2 发布的步骤及证据摘要、发往容器的请求、Client 实际启动参数和停止回执。同步模式显示 `infer-type=sync` 和 `algorithm=sync`。RTC 显示 `infer-type=async`、`algorithm=training_time_rtc` 和 `camera-resize-width=448`。Client 内部可能按官方协议在高延迟时回退同步。界面显示脚本接收的参数，掩码替换密钥，地址查询串省略。[官方 Client 文档](https://x2robot.com/docs/quantax1pro/v1/model-development/wallx-api/client-run)
 
-普通设置和预设保存在 `%LOCALAPPDATA%/Robot26/settings.json`。视觉模型密钥和控制令牌写入 WSL 服务的私有配置。赛方 Wall-X 密钥经 SSH 标准输入交给容器。
+点击「保存设置」会把普通设置、预设和两个 API Key 保存到 `%LOCALAPPDATA%/Robot26/settings.json`。密钥由 Windows 为当前账户加密，重新打开 GUI 时会自动填入。要移除某个已存密钥，清空对应输入框后再点击「保存设置」。服务日志仅用于排查。运行时，视觉模型密钥和控制令牌写入 WSL 服务的私有配置，赛方 Wall-X 密钥经 SSH 标准输入交给容器。
 
 ## 从源代码打包
 
