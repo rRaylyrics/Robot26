@@ -133,6 +133,7 @@ class Console:
         self.start_button.pack(side="left")
         ttk.Button(row, text="中止任务", command=self.cancel).pack(side="left", padx=8)
         ttk.Checkbutton(row, text="启用 RTC（异步）", variable=self.rtc).pack(side="left")
+        ttk.Label(row, text="Wall-X 服务端 Agent：关闭（官方默认）").pack(side="left", padx=(16, 0))
         ttk.Label(page, text="System 2 计划、Client 实发参数与任务结果").pack(anchor="w", pady=(14, 4))
         panel = ttk.Frame(page)
         panel.pack(fill="both", expand=True)

@@ -81,6 +81,8 @@ def _copy_log(stream, output, key):
 def client_command(instruction, embodiment, address, key, rtc):
     """Build the vendor argv and the corresponding public parameter receipt."""
     mode = "async" if rtc else "sync"
+    # The public_v2 API defaults to bare VLA when use_agent is absent.
+    # The official launcher doesn't document a use_agent option in --infer-params.
     params = {
         "action_horizon": 32, "control_dt": 0.005,
         "interpolate_multiplier": 8 if rtc else 7,

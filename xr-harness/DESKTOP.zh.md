@@ -19,6 +19,8 @@
 
 点击「保存设置」会把普通设置、预设和两个 API Key 保存到 `%LOCALAPPDATA%/Robot26/settings.json`。密钥由 Windows 为当前账户加密，重新打开 GUI 时会自动填入。要移除某个已存密钥，清空对应输入框后再点击「保存设置」。服务日志仅用于排查。运行时，视觉模型密钥和控制令牌写入 WSL 服务的私有配置，赛方 Wall-X 密钥经 SSH 标准输入交给容器。
 
+自主任务默认关闭 Wall-X 服务端 Agent。官方 Client 按文档启动，利用 API 省略 `use_agent` 时的裸 VLA 默认行为。同步与 RTC 均使用这一默认行为，小组 System 2 继续在笔记本上负责拆解和验收。[Wall-X API 入参](https://x2robot.com/docs/quantax1pro/v1/model-development/wallx-api/api-usage-instruction)
+
 ## 从源代码打包
 
 在 Windows Python 装好 `Pillow` 和 `PyInstaller` 后运行 `powershell -ExecutionPolicy Bypass -File xr-harness/deploy/build_desktop.ps1`。输出位于 `xr-harness/var/desktop-release/Robot26.exe`。
