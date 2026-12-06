@@ -20,6 +20,7 @@ export function apply(ctx) {
       const blocks = options.messages.flatMap(m => m.content ?? []);
       calls.push({ names, at_ms: Date.now(), provider: options.provider, model: options.model, effort: options.reasoningEffort,
         overrideSkillInPrompt: JSON.stringify(options.messages).includes('SITE_TASK_RULES_MARKER'),
+        officialClientPersona: blocks.some(b => b.type === 'text' && b.text.includes('角色：EX001 衣物整理 Agent')),
         images: options.messages.flatMap(m => m.content ?? []).filter(b => b.type === 'image').length,
         feedback: blocks.filter(b => b.type === 'text' && b.text.startsWith('XR execution feedback')).map(b => b.text),
         fixedInput: fast ? blocks.filter(b => b.type === 'text' && /^[123]\. /.test(b.text)).map(b => b.text.split('\n')[0].replace(/ \(.*$/, '')) : undefined,

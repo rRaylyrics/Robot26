@@ -21,7 +21,7 @@ async function command(args, env, timeout = 45000) {
     return output;
   } finally { clearTimeout(timer); }
 }
-for (const scenario of ['enabled', 'disabled', 'action-only', 'aggregate', 'aggregate-busy', 'replace', 'edit-active', 'review-limit', 'mail', 'feedback', 'observe', 'text-model', 'explicit-budget', 'unconfigured', 'toggle', 'hedge', 'revision-conflict', 'unknown-ack', 'native-error', 'disconnect', 'skill-override', 'skill-alternate', 'skill-missing', 'config-only', 'preset-switched', 'session-mode', 'model-declined', 'workflow-output', 'cancel-before-submit', 'steer-before-submit', 'busy-before-submit', 'read-only', 'read-only-write', 'scene-instruction', 'scene-question', 'greeting', 'user-image', 'no-motion-conflict', 'locale-live']) test(`packed install and real Loader: ${scenario}`, { timeout: 120000 }, async t => {
+for (const scenario of ['enabled', 'disabled', 'official-client', 'action-only', 'aggregate', 'aggregate-busy', 'replace', 'edit-active', 'review-limit', 'mail', 'feedback', 'observe', 'text-model', 'explicit-budget', 'unconfigured', 'toggle', 'hedge', 'revision-conflict', 'unknown-ack', 'native-error', 'disconnect', 'skill-override', 'skill-alternate', 'skill-missing', 'config-only', 'preset-switched', 'session-mode', 'model-declined', 'workflow-output', 'cancel-before-submit', 'steer-before-submit', 'busy-before-submit', 'read-only', 'read-only-write', 'scene-instruction', 'scene-question', 'greeting', 'user-image', 'no-motion-conflict', 'locale-live']) test(`packed install and real Loader: ${scenario}`, { timeout: 120000 }, async t => {
   const home = await mkdtemp(join(tmpdir(), 'xr-linh-test-'));
   t.after(() => rm(home, { recursive: true, force: true }));
   const writes = [], writeTimes = [];
@@ -89,6 +89,8 @@ for (const scenario of ['enabled', 'disabled', 'action-only', 'aggregate', 'aggr
   const env = { ...process.env, DSH_HOME: home, XR_CEREBELLUM_URL: `http://127.0.0.1:${server.address().port}`,
     XR_TEST_DISCONNECT: scenario === 'disconnect' ? '1' : '0', XR_TEST_HEDGE: scenario === 'hedge' ? '1' : '0', XR_TEST_TOGGLE: scenario === 'toggle' ? '1' : '0', XR_PACK_DIR: join(home, 'dist'), XR_TEST_MAIL: scenario === 'mail' ? '1' : '0', XR_TEST_TEXT_MODEL: scenario === 'text-model' ? '1' : '0', XR_TEST_BUDGET: scenario === 'explicit-budget' ? '1' : '0',
     XR_TEST_RESULT: join(home, 'result.json'), XR_TEST_REPLACE: ['replace', 'edit-active', 'revision-conflict', 'unknown-ack'].includes(scenario) ? '1' : '0' };
+  env.XR_EX001_CLIENT_URL = scenario === 'official-client' ? env.XR_CEREBELLUM_URL : '';
+  env.XR_EX001_CLIENT_TOKEN = scenario === 'official-client' ? 'fixture-ex001-client-token' : '';
   env.XR_TEST_SWITCH_PRESET = scenario === 'preset-switched' ? '1' : '0';
   env.XR_TEST_WORKSPACE_WRITE = scenario === 'aggregate' ? '1' : '0';
   env.XR_TEST_SESSION_MODE = scenario === 'session-mode' ? '1' : '0';
@@ -98,7 +100,7 @@ for (const scenario of ['enabled', 'disabled', 'action-only', 'aggregate', 'aggr
   env.XR_TEST_CANCEL_STARTUP = scenario === 'cancel-before-submit' ? '1' : '0';
   env.XR_TEST_STEER = scenario === 'steer-before-submit' ? '1' : '0';
   env.XR_TEST_READONLY = ['read-only', 'read-only-write'].includes(scenario) ? '1' : '0';
-  env.XR_TEST_INPUT = ({ 'scene-instruction': '你看下当前画面是要做什么？你去按要求做了', 'scene-question': '你看看现在的画面能？能做啥', greeting: '你好', 'user-image': '这张图里有什么？' })[scenario] || '';
+  env.XR_TEST_INPUT = ({ 'official-client': '把条纹围巾对折，放到同款围巾旁边。', 'scene-instruction': '你看下当前画面是要做什么？你去按要求做了', 'scene-question': '你看看现在的画面能？能做啥', greeting: '你好', 'user-image': '这张图里有什么？' })[scenario] || '';
   env.XR_TEST_NO_MOTION = ['read-only', 'scene-question', 'greeting', 'user-image', 'no-motion-conflict'].includes(scenario) ? '1' : '0';
   env.XR_TEST_USER_IMAGE = scenario === 'user-image' ? '1' : '0';
   env.XR_TEST_CONFLICT = scenario === 'no-motion-conflict' ? '1' : '0';
@@ -133,6 +135,18 @@ for (const scenario of ['enabled', 'disabled', 'action-only', 'aggregate', 'aggr
   }
   const errors = result.events.filter(e => e.type === 'turn/end' && e.data.reason.kind === 'error');
   assert.deepEqual(errors, [], JSON.stringify({ errors, log }));
+  if (scenario === 'official-client') {
+    assert.equal(result.fastFlyState.reason_code, 'ex001_client_mode');
+    assert.equal(result.fastFlyState.masterEnabled, false);
+    assert.deepEqual(result.platformTools, []);
+    assert.deepEqual(result.calls.map(call => call.effort), ['high']);
+    const [call] = result.calls;
+    assert.equal(call.officialClientPersona, true);
+    for (const name of ['ex001_observe', 'ex001_start', 'ex001_status', 'ex001_stop', 'ex001_garments']) assert(call.names.includes(name));
+    assert.deepEqual(evidenceReads, []);
+    assert.deepEqual(writes, []);
+    return;
+  }
   if (scenario !== 'unconfigured') assert.deepEqual(result.platformTools, ['platform', 'motion', 'look']);
   if (aggregate) {
     assert.equal(evidenceReads.length, 4);

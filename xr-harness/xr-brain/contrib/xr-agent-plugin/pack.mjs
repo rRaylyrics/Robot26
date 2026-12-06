@@ -7,7 +7,12 @@ import { spawnSync } from 'node:child_process';
 import { syncClientLocales } from './sync-client-locales.mjs';
 const suite = dirname(fileURLToPath(import.meta.url));
 function packPackage(cwd, destination) {
-  const result = spawnSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', destination],
+  // Windows npm.cmd cannot be executed directly by spawnSync. Use npm's JS
+  // entry point when supplied by the caller, keeping paths as argv entries.
+  const npmCli = process.env.npm_execpath;
+  const useCli = process.platform === 'win32' && npmCli && /npm-cli\.js$/i.test(npmCli);
+  const args = ['pack', '--ignore-scripts', '--json', '--pack-destination', destination];
+  const result = spawnSync(useCli ? process.execPath : 'npm', useCli ? [npmCli, ...args] : args,
     { cwd, encoding: 'utf8' });
   if (result.status !== 0) throw new Error(result.stderr || 'npm pack failed');
   const [record] = JSON.parse(result.stdout);

@@ -1,4 +1,5 @@
 /** Dynamic platform tools, dispatched inside DSH's executor. */
+import { requireSessionWrite } from './write-permission.mjs';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { classifyTool, pipelineChild } from './classify.mjs';
@@ -79,20 +80,6 @@ export async function canonicalResult(result, attachments) {
   }
   return output;
 }
-/** Resolve XR write admission from the same effective session policy as the permission selector. */
-function sessionWritePolicy(ctx, session, fastFlyStartup = false) {
-  const presets = ctx.get('permissionPresets');
-  const name = presets?.current(session);
-  const sandbox = ctx.get('sandboxPolicy');
-  if (name === 'read-only' || (sandbox?.overrideOf(session) ?? sandbox?.defaultMode) === 'read-only') return 'read-only';
-  if (name === 'danger-full-access') {
-    const spec = presets.resolve(name);
-    if (spec.sandbox === 'danger-full-access' && spec.approval === 'never') return 'direct';
-  }
-  if (fastFlyStartup && name === 'workspace-write' && presets.resolve(name).sandbox === 'workspace-write') return 'direct';
-  return 'approval';
-}
-
 export async function hostPlatformTools(ctx, config, runtime) {
   const connection = ctx.get('xrCerebellum');
   const endpoint = () => connection ? connection.effectiveMcpUrl()
@@ -133,21 +120,10 @@ export async function hostPlatformTools(ctx, config, runtime) {
           const refused = runtime.discipline.writeRefusal();
           if (refused) throw new Error(refused);
           if (runtime.writeInFlight) throw new Error('Another XR write is awaiting acknowledgement; reconcile before retrying.');
-          const session = exec.agent?.session;
-          if (!session) throw new Error('XR writes require an active session and its approval channel.');
           const startup = runtime.fastFlyStartup?.getStore();
-          const fastFlyStartup = startup?.session === session && startup.callId === exec.callId
-            && typeof exec.callId === 'string' && spec.name === 'motion' && args.op === 'run' && args.params?.mode === 'queue';
-          const policy = sessionWritePolicy(ctx, session, fastFlyStartup);
-          if (policy === 'read-only') throw new Error('This session is read-only. XR platform writes are disabled.');
-          if (policy === 'approval') {
-            const approval = ctx.get('approval');
-            if (!approval) throw new Error('XR write requires an available session approval channel.');
-            const result = await approval.request({ agent: exec.agent, toolName: spec.name, callId: exec.callId,
-              reason: 'Approve this XR platform write.', signal: exec.signal });
-            if (result !== 'allowed-once') throw new Error('XR platform write was not approved.');
-            if (sessionWritePolicy(ctx, session) === 'read-only') throw new Error('This session is read-only. XR platform writes are disabled.');
-          }
+          const fastFlyStartup = Boolean(startup && startup.session === exec.agent?.session && startup.callId === exec.callId
+            && typeof exec.callId === 'string' && spec.name === 'motion' && args.op === 'run' && args.params?.mode === 'queue');
+          await requireSessionWrite(ctx, exec, spec.name, fastFlyStartup);
           if (endpoint() !== installedEndpoint) throw new Error("XR platform changed; retry only after inspecting the new connection.");
           if (runtime.writeInFlight) throw new Error('Another XR write started during approval.');
         }

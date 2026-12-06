@@ -1,5 +1,6 @@
 """Public goal API lifecycle, native submission fences and structured plan evidence."""
 import contextlib
+import io
 import json
 import threading
 import time
@@ -235,7 +236,6 @@ def test_planner_calls_provider_once_with_images(monkeypatch, thinking):
 
     def open_request(request, *, timeout):
         requests.append(request)
-        import io
         return io.BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(RESULT)}}]}).encode())
 
     monkeypatch.setattr(urllib.request, "build_opener", lambda *_: SimpleNamespace(open=open_request))
@@ -254,8 +254,40 @@ def test_planner_calls_provider_once_with_images(monkeypatch, thinking):
     assert wire["messages"][1]["content"][-1]["image_url"]["url"] == "data:image/jpeg;base64,abc"
 
 
+def test_garment_plan_passes_fold_and_sort_evidence_to_watcher(monkeypatch, tmp_path):
+    goal = "把条纹茶巾对折，放到装其他条纹茶巾的绿色托盘里。"
+    fold = {"instruction": "Fold the striped tea towel in half and release it on the table.",
+            "success_condition": "The released striped tea towel holds a half-fold with aligned corners.",
+            "effect": {"striped tea towel fold": "half-fold with aligned corners"}}
+    sort = {"instruction": "Place the folded striped tea towel in the green tray, keeping it folded.",
+            "success_condition": "The same folded tea towel rests entirely in the green striped-towel tray.",
+            "effect": {"striped tea towel location": "green striped-towel tray"}}
+    answer = {"ready": True, "evidence": "The striped tea towel and marked green tray are visible.",
+              "steps": [fold, sort]}
+
+    def open_request(request, *, timeout):
+        messages = json.loads(request.data)["messages"]
+        assert "Keep coordinated two-corner folding together" in " ".join(messages[0]["content"].split())
+        assert "make both independently verifiable" in messages[0]["content"]
+        assert "never infer unseen stack members or counts" in messages[0]["content"]
+        assert json.loads(messages[1]["content"][0]["text"]) == {"goal": goal}
+        return io.BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(answer)}}]}).encode())
+
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *_: SimpleNamespace(open=open_request))
+    proposal = plan_goal(MODEL, goal, [{"stream_id": "front", "media_type": "image/jpeg", "base64": "abc"}])
+    profile = agent_runs.Profile("robot", TOKEN, MODEL, "wallx", 7, MODEL)
+    request = agent_runs._run_request("ar-garment", {**BODY, "goal": goal}, profile, proposal, rtc=False)
+    path = str(tmp_path / "plan.json")
+    document = plan.create(path, goal, request["instructions"], True, step_meta=request["step_meta"])
+    judge = JudgeTextMixin()
+    assert fold["success_condition"] in judge._plan_evidence_context(document)
+    assert plan.confirmed_effects(document) == {}
+    plan.close_step(path, document, "complete", advance=True)
+    assert sort["success_condition"] in judge._plan_evidence_context(document)
+    assert plan.confirmed_effects(document) == fold["effect"]
+
+
 def test_planner_distinguishes_a_response_truncated_by_thinking(monkeypatch):
-    import io
 
     wire = {"choices": [{"finish_reason": "length",
                           "message": {"content": "", "reasoning_content": "a draft"}}]}

@@ -48,7 +48,9 @@ export async function apply(ctx, c) {
   const recent = [];
   const controllers = new Map();
   const connection = ctx.get('xrCerebellum');
-  const enabledFor = sessionId => !closed && c.enabled.get() && (!sessionId || c.sessionModes.get()[sessionId] !== false);
+  const officialClient = Boolean(process.env.XR_EX001_CLIENT_URL?.trim());
+  const masterEnabled = () => !closed && !officialClient && c.enabled.get();
+  const enabledFor = sessionId => masterEnabled() && (!sessionId || c.sessionModes.get()[sessionId] !== false);
   const toolReadiness = agent => {
     const hosts = [...(ctx.get('xrRuntime').toolHosts?.values() ?? [])]
       .filter(host => host.endpoint === connection.effectiveMcpUrl());
@@ -60,14 +62,15 @@ export async function apply(ctx, c) {
   };
   const state = sessionId => {
     const enabled = enabledFor(sessionId);
-    const reason = !enabled ? 'disabled' : !connection.getUrl() ? 'unconfigured'
+    const reason = officialClient ? 'ex001_client_mode' : !enabled ? 'disabled' : !connection.getUrl() ? 'unconfigured'
       : toolReadiness(sessionId && ctx.get('agents').get(sessionId)) || (mounted.length !== 1 ? 'loading' : '');
-    return { enabled, masterEnabled: !closed && c.enabled.get(), ready: !reason, reason_code: reason,
-      reason: ({ disabled: '已关闭快启动，使用普通规划', unconfigured: '尚未配置平台连接',
+    return { enabled, masterEnabled: masterEnabled(), ready: !reason, reason_code: reason,
+      reason: ({ ex001_client_mode: 'EX001 官方 Client 模式使用逐步观测和执行',
+        disabled: '已关闭快启动，使用普通规划', unconfigured: '尚未配置平台连接',
         tools_pending: '等待平台工具就绪', queue_unavailable: '当前工具权限未授予 motion.run，使用普通规划', loading: '正在加载快飞' })[reason] ?? '',
       recent: recent.filter(event => !sessionId || event.parent_session_id === sessionId).slice(-12) };
   };
-  ctx.provide('xrFastFly', { isEnabled: enabledFor, canStart: agent => !toolReadiness(agent), whenSettled: () => updates, state,
+  ctx.provide('xrFastFly', { isEnabled: enabledFor, canStart: agent => !officialClient && !toolReadiness(agent), whenSettled: () => updates, state,
     sessionSignal(sessionId) {
       if (!controllers.has(sessionId)) controllers.set(sessionId, new AbortController());
       const controller = controllers.get(sessionId);
@@ -99,11 +102,11 @@ export async function apply(ctx, c) {
         controller.abort(); controllers.delete(sessionId);
       }
       const url = (c.cerebellumUrl || connection.getUrl()).replace(/\/cerebellum\/?$/, '').replace(/\/$/, '');
-      const key = JSON.stringify([c.enabled.get(), url]);
+      const key = JSON.stringify([masterEnabled(), url]);
       if (key === previous) return;
       for (const fiber of mounted.reverse()) await fiber.dispose();
       mounted = []; previous = key;
-      if (!c.enabled.get() || !url) return;
+      if (!masterEnabled() || !url) return;
       try {
         mounted.push(await ctx.plugin(FirstMotion, startupConfig(c, url)));
       } catch (error) {

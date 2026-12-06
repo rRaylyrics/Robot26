@@ -5,6 +5,7 @@ from __future__ import annotations
 import unittest
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import control_plane
 import data_sources.vla_registry as vla_registry
@@ -38,6 +39,18 @@ class ControlPlaneContractTests(unittest.TestCase):
         self.assertIn("settings", payload["domains"])
         self.assertIn("cards", payload["domains"])
         self.assertIn("X-Control-Lock", payload["lock"]["headers"])
+
+    def test_official_client_owns_robot_writes(self):
+        with patch.dict("os.environ", XR_EX001_CLIENT_URL="http://127.0.0.1:8765"):
+            for route in ("/run", "/master_follow", "/system0/rap/action", "/api/v1/runs"):
+                with self.subTest(route=route), self.assertRaises(control_plane.ControlPlaneError) as exc:
+                    with control_plane.request_guard(control_plane.path_domains(route)):
+                        self.fail("Native writer was admitted")
+                self.assertEqual(exc.exception.code, "ex001_client_owns_execution")
+            with control_plane.request_guard(("run",), safety=True):
+                pass
+            with control_plane.request_guard(("settings",)):
+                pass
 
     def test_acquire_guard_renew_release(self):
         acquired = control_plane.acquire_lock("collector-01", ["settings"], ttl_s=5)

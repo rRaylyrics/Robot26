@@ -689,6 +689,12 @@ def request_guard(domains, *, token=None, owner=None, actor=None, safety=False,
          永远不会被租约安装插队。
     """
     requested = normalize_domains(domains)
+    if (os.environ.get("XR_EX001_CLIENT_URL", "").strip() and not safety
+            and ("run" in requested or "system0" in requested)):
+        raise ControlPlaneError(
+            "This folding profile uses the official EX001 Client for robot control",
+            status=409, code="ex001_client_owns_execution",
+        )
     supplied_token, supplied_owner = _token_from(token, owner)
     with _LOCK_CONDITION:
         _expire_locked()

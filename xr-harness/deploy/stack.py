@@ -149,6 +149,30 @@ def managed_model(c):
     return model if url else None
 
 
+def configure_ex001(path, *, model_url, model_id, client_url):
+    """Create the folding team's managed Brain profile, with a robot-side Client."""
+    if path.exists():
+        raise ValueError(f'{path} already exists; edit it or choose another --config')
+    if not model_url or not model_id or not model_id.strip():
+        raise ValueError('Set --model-url and --model-id for an image-capable model')
+    endpoint = urlsplit(model_url)
+    if endpoint.scheme not in ('http', 'https') or not endpoint.hostname or endpoint.username is not None:
+        raise ValueError('--model-url must be an HTTP(S) model endpoint without credentials')
+    bridge = urlsplit(client_url)
+    if (bridge.scheme != 'http' or bridge.hostname not in ('127.0.0.1', 'localhost', '::1')
+            or not bridge.port or bridge.username is not None or bridge.path not in ('', '/')
+            or bridge.query or bridge.fragment):
+        raise ValueError('--client-url must be a loopback HTTP origin with an explicit port')
+    c = read(ROOT / 'deploy/site.example.json')
+    c['dataRoot'] = 'var/robot26-folding'
+    c['harness'].update(profile='robot26-folding', fastFly=False)
+    c['harness']['model'].update(baseURL=model_url, id=model_id)
+    c['environment']['XR_EX001_CLIENT_URL'] = client_url.rstrip('/')
+    validate(c)
+    write(path, c, private=True)
+    print(f'Created folding site {path}. Supply XR_API_KEY and XR_EX001_CLIENT_TOKEN to the core.')
+
+
 def environment(c, cfg):
     env = os.environ.copy()
     secret = cfg.parent / 'secrets.json'
@@ -614,7 +638,11 @@ def doctor(c, cfg, role):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['configure', 'verify', 'install', 'start', 'stop', 'restart', 'run', 'link', 'doctor'])
+    parser.add_argument('command', choices=['configure', 'configure-ex001', 'verify', 'install', 'start', 'stop', 'restart', 'run', 'link', 'doctor'])
+    parser.add_argument('--model-url', help='OpenAI-compatible multimodal endpoint for configure-ex001')
+    parser.add_argument('--model-id', help='Enabled image-capable model ID for configure-ex001')
+    parser.add_argument('--client-url', default='http://127.0.0.1:8765',
+                        help='Local endpoint of the SSH tunnel to the EX001 bridge')
     parser.add_argument('--config', type=Path, default=ROOT / 'var/site.json')
     parser.add_argument('--role', choices=['core', 'rap', 'all'])
     parser.add_argument('--reuse-build', action='store_true', help='Use existing build artifacts for the current source trees')
@@ -623,6 +651,9 @@ def main(argv=None):
     if role != 'core' and args.command not in ('install', 'doctor', 'configure', 'verify'):
         raise ValueError('start/stop/restart/link/run manage core services only; manage an owned RAP container explicitly with Docker')
     cfg = args.config.expanduser().resolve()
+    if args.command == 'configure-ex001':
+        configure_ex001(cfg, model_url=args.model_url, model_id=args.model_id, client_url=args.client_url)
+        return
     if args.command == 'configure':
         configure(cfg)
         return

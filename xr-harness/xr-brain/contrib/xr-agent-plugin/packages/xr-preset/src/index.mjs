@@ -28,7 +28,9 @@ export async function apply(ctx, c) {
   const standard = patch.flatMap(row => row.insert ?? []).find(row => row.id === 'preset-standard')?.config?.plugins;
   if (!standard) throw new Error('XR preset requires the installed web standard preset.');
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(c.taskPlanningSkill)) throw new Error('XR taskPlanningSkill must be a skill name.');
-  const persona = (c.personaOverride.trim() || readFileSync(new URL('./persona.md', import.meta.url), 'utf8'))
+  const officialClient = Boolean(process.env.XR_EX001_CLIENT_URL?.trim());
+  const personaFile = officialClient ? './persona-ex001.md' : './persona.md';
+  const persona = (c.personaOverride.trim() || readFileSync(new URL(personaFile, import.meta.url), 'utf8'))
     + `\n\n开始任务拆分、编写或修改运动计划之前，必须读取 ${c.taskPlanningSkill}；快飞已按本会话技能优先级加载并注入正文与摘要时直接复用，否则用 skill 工具读取。按当前加载版本的 L1～L3、语言、粒度与约束规则规划；技能不可用时明确说明并恢复技能，不能凭旧规则下发动作。技能中的计划不是物理完成证据，也不能替代授权、设备声明或当前工具 schema。`;
   ctx.provide('xrTaskPlanning', { skillName: c.taskPlanningSkill });
   ctx.get('xrRuntime').discipline.cooldownThreshold = c.cooldownThreshold;

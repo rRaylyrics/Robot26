@@ -2,7 +2,13 @@
 
 本仓库是 ENGI-X 2026 具身智能黑客松挑战赛产品创新赛道的小组项目。目标是在标准工作台上，让 EX001 双臂机器人自主完成衣物分类与折叠，并根据执行后的观测决定下一步。[赛事介绍](https://mp.weixin.qq.com/s/Y8lYVp51eSaLL3oOfdKksA)
 
-## 第二版 · Qwen 动态任务 Agent
+## XR Harness 小组 Agent
+
+本分支的运行入口在 [xr-harness/](xr-harness/)。XR Brain 根据用户的自然语言目标和三路相机画面，选择当前衣物、生成一个动作并验收执行结果。机载官方 EX001 Client 接收动作指令，笔记本的只读监视页显示相机与机械臂实测状态。
+
+从[部署与联调指南](docs/架构设计/EX001-XR-Harness小组Agent.md)开始。它给出了机载桥接、Linux 核心服务和笔记本监视的启动顺序，以及用新衣物、不同分组规则和遮挡场景验证泛化的方法。独立源码基于上游提交 `d7d2ccfc`。[XR Harness 官方仓库](https://github.com/X-Square-Robot/xr-harness)
+
+## 历史版本 · Qwen 动态任务 Agent
 
 [第二版入口](action/agent.py)使用两层 FSM。任务规划每轮选择原句直发、一个库内动作或一个自定义动作；单动作 FSM 根据 Qwen 的多模态反馈验收、补观测或修订指令。通过验收后再处理余令。[第二版架构与数据流](docs/架构设计/EX001-小组Agent架构方案V2.md)
 

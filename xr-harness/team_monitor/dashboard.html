@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EX001 真机监控</title>
+  <style>
+    :root { color-scheme: dark; font: 16px system-ui, sans-serif; color: #e9efed; background: #111a19; }
+    body { max-width: 1360px; margin: auto; padding: 2rem clamp(1rem, 4vw, 3.5rem); }
+    h1 { font-size: clamp(1.65rem, 4vw, 2.5rem); margin: 0; }
+    h2 { font-size: 1.25rem; margin: 1.6rem 0 .75rem; }
+    header { display: flex; justify-content: space-between; gap: .8rem 2rem; align-items: center; flex-wrap: wrap; }
+    #status { margin: 0; border: 1px solid currentColor; border-radius: 6px; padding: .45rem .7rem; font-weight: 650; color: #e8b875; }
+    #status[data-status="fresh"] { color: #93dfa8; }
+    #status[data-status="disconnected"], #status[data-status="unavailable"] { color: #ffab9e; }
+    #details, #client { margin: .6rem 0 1.2rem; min-height: 1.5rem; color: #b8c8c4; overflow-wrap: anywhere; }
+    .cameras, .arms { display: grid; gap: 1rem; }
+    .cameras { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+    .arms { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+    figure, article { margin: 0; border: 1px solid #364d48; border-radius: 8px; background: #1a2926; overflow: hidden; }
+    figcaption, h3 { margin: 0; padding: .75rem 1rem; font-size: 1rem; font-weight: 650; }
+    .view { display: grid; place-items: center; aspect-ratio: 4 / 3; background: #0c1413; color: #a4b6b1; }
+    .view img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: .55rem 1rem; margin: 0; padding: .25rem 1rem 1rem; }
+    dt { color: #b8c8c4; }
+    dd { margin: 0; font: .88rem ui-monospace, Consolas, monospace; overflow-wrap: anywhere; align-self: center; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>EX001 真机监控</h1>
+    <p id="status" role="status">正在连接监控服务</p>
+  </header>
+  <p id="details">等待机器人观测</p>
+  <p id="client" hidden></p>
+  <section aria-label="相机画面" class="cameras">
+    <figure><figcaption>正面相机</figcaption><div class="view"><img id="front" alt="正面相机画面" hidden><span>暂无实时画面</span></div></figure>
+    <figure><figcaption>左腕相机</figcaption><div class="view"><img id="left_wrist" alt="左腕相机画面" hidden><span>暂无实时画面</span></div></figure>
+    <figure><figcaption>右腕相机</figcaption><div class="view"><img id="right_wrist" alt="右腕相机画面" hidden><span>暂无实时画面</span></div></figure>
+  </section>
+  <h2>机械臂实测状态</h2>
+  <section aria-label="机械臂实测状态" class="arms">
+    <article><h3>左臂</h3><dl id="left"></dl></article>
+    <article><h3>右臂</h3><dl id="right"></dl></article>
+  </section>
+  <script>
+    const labels = {
+      fresh: '观测正常', waiting: '等待首组观测', stale: '观测已过期',
+      unavailable: 'SDK 观测失败', disconnected: '监控连接断开',
+    };
+    const status = document.getElementById('status');
+    const details = document.getElementById('details');
+    const client = document.getElementById('client');
+    const cameras = ['front', 'left_wrist', 'right_wrist'].map(id => document.getElementById(id));
+    const sides = ['left', 'right'];
+    let current;
+    let received;
+    let displayedId;
+
+    function format(value) {
+      return typeof value === 'number' ? value.toFixed(4) : '—';
+    }
+
+    function showArm(side, arm) {
+      const fields = [
+        ['参考坐标系', arm?.frame_id || '—'],
+        ['末端位置 (m)', arm?.position_m?.map(format).join(', ') || '—'],
+        ['姿态 (xyzw)', arm?.orientation_xyzw?.map(format).join(', ') || '—'],
+        ['夹爪 (rad)', format(arm?.gripper_rad)],
+      ];
+      const nodes = fields.flatMap(([label, value]) => {
+        const term = document.createElement('dt');
+        const data = document.createElement('dd');
+        term.textContent = label;
+        data.textContent = value;
+        return [term, data];
+      });
+      document.getElementById(side).replaceChildren(...nodes);
+    }
+
+    function clearObservation() {
+      if (!displayedId) return;
+      displayedId = undefined;
+      for (const camera of cameras) {
+        camera.hidden = true;
+        camera.removeAttribute('src');
+        camera.nextElementSibling.hidden = false;
+        camera.nextElementSibling.textContent = '暂无实时画面';
+      }
+      for (const side of sides) showArm(side);
+    }
+
+    function renderClient() {
+      if (current.status === 'disconnected' && !client.hidden) {
+        client.textContent = 'Client 会话 · 监控连接已断开';
+        return;
+      }
+      client.hidden = !current.client;
+      if (client.hidden) return;
+      if (current.client.unavailable) {
+        client.textContent = 'Client 会话 · 暂不可用';
+        return;
+      }
+      const run = current.client.active || current.client.latest;
+      if (!run) {
+        client.textContent = 'Client 会话 · 空闲';
+        return;
+      }
+      const states = { running: '运行中', stopped: '已停止', timed_out: '超时', error: '错误', cancelled: '已撤销启动' };
+      const stopped = run.stop_confirmed === true ? 'Client 已确认停机' : '';
+      client.textContent = ['Client 会话', states[run.state] || run.state, run.instruction, stopped].filter(Boolean).join(' · ');
+    }
+
+    function render() {
+      if (!current) return;
+      renderClient();
+      const age = current.age_s == null ? null : current.age_s + (performance.now() - received) / 1000;
+      const expired = age != null && age > current.stale_after_s;
+      const state = current.status === 'fresh' && expired ? 'stale' : current.status;
+      if (state !== status.dataset.status) {
+        status.textContent = labels[state];
+        status.dataset.status = state;
+      }
+      const sourceAge = age == null ? '' : `最早样本距今 ${age.toFixed(1)} 秒`;
+      if (state !== 'fresh') {
+        clearObservation();
+        details.textContent = [current.detail, sourceAge].filter(Boolean).join(' · ') || '等待机器人观测';
+        return;
+      }
+      const snapshot = current.observation;
+      const capture = new Date(snapshot.captured_at).toLocaleTimeString('zh-CN', {hour12: false});
+      details.textContent = `采样 ${capture} · ${sourceAge} · 样本最大时间差 ${Math.round(snapshot.skew_s * 1000)} ms`;
+      if (displayedId === snapshot.id || !snapshot.images) return;
+      displayedId = snapshot.id;
+      for (const camera of cameras) {
+        camera.src = `data:image/jpeg;base64,${snapshot.images[camera.id]}`;
+        camera.hidden = false;
+        camera.nextElementSibling.hidden = true;
+      }
+      for (const side of sides) showArm(side, snapshot.arms[side]);
+    }
+
+    async function poll() {
+      const started = performance.now();
+      const timeout = new AbortController();
+      const timer = setTimeout(() => timeout.abort(), 2500);
+      try {
+        const url = displayedId ? `/snapshot?after=${encodeURIComponent(displayedId)}` : '/snapshot';
+        const response = await fetch(url, { cache: 'no-store', signal: timeout.signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        current = await response.json();
+        received = performance.now();
+        if (current.age_s != null) current.age_s += (received - started) / 1000;
+      } catch {
+        current = {status: 'disconnected', detail: '无法读取监控服务，等待重连'};
+      } finally {
+        clearTimeout(timer);
+        render();
+        setTimeout(poll, 500);
+      }
+    }
+
+    for (const camera of cameras) {
+      camera.addEventListener('error', () => {
+        camera.hidden = true;
+        camera.nextElementSibling.hidden = false;
+        camera.nextElementSibling.textContent = '图像解码失败';
+      });
+    }
+    for (const side of sides) showArm(side);
+    setInterval(render, 250);
+    poll();
+  </script>
+</body>
+</html>

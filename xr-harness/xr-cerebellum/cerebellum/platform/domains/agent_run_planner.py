@@ -38,10 +38,30 @@ success_condition (one directly visible object-level result), and effect
 facts, such as {"red cup location":"in tray"}). Use stable object names and
 reuse the same fact key when its value changes. Resolve references like
 'original spot' using a visible landmark and preserve explicit user constraints.
-For the final step, require the visible end state of the overall goal.
+For the final step, require the visible end state of the overall goal. A prior
+confirmed step can establish a result that the final placement covers.
 Judge object outcomes separately from arm motion. Omit motor primitives,
 camera motions, waiting, resets, and automatic cleanup. Never output poses,
-trajectories or device commands."""
+trajectories or device commands.
+
+For garments, derive object identities, categories, destinations and desired
+folds from the goal and views. Use discernible attributes and available
+destinations when the user delegates the grouping or layout. Do not assume a
+fixed list of garments, categories, fold styles or a universal step order.
+Use stable distinguishing features across changes in position or fold shape.
+Hidden garments and quantities remain unconfirmed. If a newly revealed scene
+would determine an essential branch and no grounded executable plan is
+available from these views, return ready=false and explain what's missing.
+Plan separation, spreading, folding or placing when required. Keep coordinated
+two-corner folding together. Skip outcomes already verified in the scene.
+For sorting, require the identified garment to be fully supported in the
+correct group or destination according to the requested rule. For folding,
+require the requested shape to be visible and stable after release, using
+applicable fold lines, aligned edges or corners and loose portions. A lifted,
+bunched or occluded garment does not establish a fold. When both outcomes are
+requested, make both independently verifiable. Verify a fold before stacking
+would obscure it. Use confirmed identities and effects to track members across
+steps; never infer unseen stack members or counts from appearance alone."""
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

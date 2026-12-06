@@ -20,6 +20,24 @@ spec.loader.exec_module(stack)
 
 
 class DeploymentBoundaries(unittest.TestCase):
+    def test_folding_site_resolves_local_sources_and_uses_one_execution_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            site = Path(directory) / 'site.json'
+            args = ['configure-ex001', '--config', str(site), '--model-url',
+                    'https://model.example/v1', '--model-id', 'vision']
+            stack.main(args)
+            config = stack.read(site)
+            env, specs = stack.core_spec(config, site)
+            self.assertEqual(env['XR_EX001_CLIENT_URL'], 'http://127.0.0.1:8765')
+            self.assertEqual(config['harness']['profile'], 'robot26-folding')
+            self.assertFalse(config['harness']['fastFly'])
+            self.assertFalse(config['rap']['address'])
+            self.assertFalse(config['platform']['vlaRegistry'])
+            self.assertIn('image', config['harness']['model']['input'])
+            self.assertEqual([cwd for _, _, cwd in specs],
+                             [stack.ROOT / 'xr-cerebellum', stack.ROOT / 'xr-brain'])
+            with self.assertRaisesRegex(ValueError, 'already exists'):
+                stack.main(args)
     def test_reuse_rejects_incomplete_harness_before_changing_install_receipts(self):
         for missing in ('native', 'web'):
             with self.subTest(missing=missing), tempfile.TemporaryDirectory() as temporary:
