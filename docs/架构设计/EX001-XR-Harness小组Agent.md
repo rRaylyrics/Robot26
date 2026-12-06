@@ -4,31 +4,46 @@
 
 ## 运行分工
 
-| 位置 | 运行内容 | 输入与输出 |
-| --- | --- | --- |
-| Linux 核心主机 | XR Brain、XR 插件和 Cerebellum Web 工作区 | Brain 从自然语言目标和带时间戳的图像规划当前动作，保存每件衣物的目标与证据 |
-| EX001 官方 Linux Client 容器 | 机载桥接、厂商 SDK、官方 Client | SDK 采集正面与左右腕部图像、两臂位姿及夹爪位置。Client 将动作指令送至赛方 Wall-X 并驱动双臂 |
-| 本地笔记本 | 只读监视程序及浏览器 | 通过 SSH 隧道读取机器人状态、实测图像与采样时间 |
+比赛答疑第 11 题第 3 小问明确要求 Agent 在选手自己的笔记本运行，并说明可通过机器 IP 查看实时画面。第 2 小问说明 Wall-X 没有动作完成信号，由 Agent 判断是否结束。官方文档的 Quanta_X1_Pro 小节给出 SSH 进入机器、在官方 Client 容器中用 `start_ex001.sh` 启动推理的路径。[北大比赛答疑，第 4 页](../赛事资料/北大-比赛答疑.pdf) · [官方 Client 启动推理](https://x2robot.com/docs/quantax1pro/v1/model-development/wallx-api/client-run)
 
-上游 Brain 的 XR preset 加载衣物规划技能。小组 profile 选择官方 Client 工具，Cerebellum 提供 Web 工作区。上游原生 RAP/VLA 执行链可在单独的配置中用于模拟设备。小组比赛的执行链由官方 Client 持有。
+| 位置 | 职责 |
+| --- | --- |
+| 小组笔记本 | 运行 XR Harness 的 Brain、Cerebellum Web 工作区和只读监视。处理自然语言和三路图像，生成英文单步指令，保存衣物台账、判据和验收证据 |
+| 机器人 Linux 主机 | 接受笔记本的 SSH 登录，通过 `docker exec -i` 把每个请求交给官方 Client 容器 |
+| 官方 Client 容器 | SDK 提供带时间戳的三路图像和双臂实测状态。执行桥接校验请求和限时，调用官方 Client 脚本启动或停止。官方 Client 自行取得 Wall-X 所需观测并执行动作块 |
 
 ```mermaid
 flowchart LR
-    Task["自然语言目标"] --> Brain["XR Brain · 衣物任务规划与验收"]
-    Brain <-->|"观测、起停、动作回执"| Bridge["EX001 桥接"]
-    Bridge -->|"单步指令"| Client["官方 Client"]
+    subgraph Laptop["小组笔记本"]
+        Brain["XR Brain · 规划、衣物台账、验收"]
+        Monitor["只读监视"]
+        Proxy["本地 SSH 转发进程"]
+        Brain <--> Proxy
+        Monitor <--> Proxy
+    end
+    Proxy <-->|"SSH · JSON 参数与观测回执"| Host["机器人 Linux 主机"]
+    Host <-->|"docker exec -i"| Bridge["官方 Client 容器 · 执行桥接与 SDK"]
+    Bridge -->|"start_ex001.sh"| Client["官方 EX001 Client"]
     Client <-->|"推理与动作块"| Wall["赛方 Wall-X"]
-    Client --> Robot["EX001 双臂"]
-    Robot --> SDK["厂商 SDK · 三路图像与本体状态"]
-    SDK --> Bridge
-    Bridge -->|"只读凭据与 SSH 隧道"| Monitor["笔记本监视页"]
 ```
+
+每一步先在笔记本完成目标识别、动作规划和验收条件设定。随后发送 `instruction`、`observation_id`、`request_id` 和 `timeout_s`。通过 SSH 标准输入传送 JSON，指令和凭据无需拼进 SSH 命令。模型地址、夹爪型号和 Wall-X 密钥在容器配置，推理脚本使用官方双臂同步参数。逐步折叠期间省略示例中的 `--home-on-stop`，以保留当前动作终态供复验，实际停机与夹持需真机确认。停止后，笔记本根据新观测判断折形或归位，再决定下一步。
 
 ## 启动顺序
 
-1. **机器人侧**。在装有厂商 `x2robot` SDK、Pillow 和官方 Client 脚本的 Linux 容器中检出本分支。从仓库根目录执行 `python xr-harness/ex001_bridge.py`。在进程环境设置 `XR_EX001_SDK_SERVER`、`XR_EX001_CLIENT_TOKEN`、`XR_EX001_MONITOR_TOKEN`。控制凭据与只读凭据分别配置。先在只读模式确认机型、相机、时间戳和夹爪状态。启用实际动作时，按[机载桥接用法](../../xr-harness/ex001_bridge.py)配置机型与运动开关，并将赛方地址与密钥提供给官方 Client。头部与腕部图像需为可解码的 RGB JPEG/PNG，纯 H.265 配置需要配套的同步解码器。
-2. **打通连接**。核心主机和笔记本需要各自能访问机器人桥接。在连接方执行 `ssh -N -L 8765:127.0.0.1:8765 USER@ROBOT_SSH_HOST`。远端 SSH 服务要能访问桥接监听地址。使用隔离网络的容器时，先按实机网络拓扑将该端口接入 SSH 服务所在网络空间。若核心与笔记本共用同一台主机，同一条隧道即可使用。
-3. **Linux 核心**。准备 Python 3.12+、Node 24.9+、pnpm 和上游要求的原生编译工具。设置 `XR_API_KEY` 为已开通图像输入的模型密钥，`XR_EX001_CLIENT_TOKEN` 与机器人桥接匹配。执行下面的命令。实际模型接口和型号由小组账号提供。[上游安装说明](../../xr-harness/DEPLOY.md)
+1. **机器人侧**。确认 SSH 主机和官方 EX001 Client 容器名。将 `xr-harness/ex001_bridge.py`、`xr-harness/ex001_ssh.py` 与 `xr-harness/ex001/` 放在同一个容器目录，例如 `/opt/robot26`。在装有厂商 `x2robot` SDK 和 Pillow 的容器内配置 `XR_EX001_SDK_SERVER`、`XR_EX001_CLIENT_TOKEN` 和独立的 `XR_EX001_MONITOR_TOKEN`，然后从笔记本开一个终端启动桥接。下列主机名为 SSH 配置别名，容器名按现场替换。端口留在容器回环接口。
+
+```sh
+ssh -t ex001-team 'docker exec -it OFFICIAL_CLIENT python3 /opt/robot26/ex001_bridge.py'
+```
+
+2. **笔记本 SSH 接入**。使用赛方允许的非交互 SSH 认证方式并核对主机指纹。在笔记本的 `xr-harness/` 目录执行。每次请求由 OpenSSH 进入实际 Linux 主机，再由 Docker 在 Client 容器内转给执行桥接。
+
+```sh
+python3 ex001_ssh.py laptop --host ex001-team --container OFFICIAL_CLIENT --remote-dir /opt/robot26
+```
+
+3. **笔记本运行 XR Harness**。在笔记本的 Linux 环境运行以下命令。Windows 笔记本可将 XR Harness、SSH 接入和监视程序放在同一个 WSL2 环境。准备 Python 3.12+、Node 24.9+、pnpm 和上游原生编译工具。设置 `XR_API_KEY` 为已开通图像输入的模型密钥，`XR_EX001_CLIENT_TOKEN` 与容器匹配。[上游安装说明](../../xr-harness/DEPLOY.md)
 
 ```sh
 cd xr-harness
@@ -39,8 +54,7 @@ cd xr-harness
 ./xr-harness doctor --config var/folding.json
 ```
 
-4. **提交任务**。核心运行后，在核心主机打开 `http://127.0.0.1:5006` 的 Brain 工作区，选择 XR-Agent，为每批衣物新建会话，使用图像模型。首轮可以输入“只观察桌面，描述每件可见衣物及两臂状态”。需要动作时，按赛前锁定的目标、摆放、约束与允许动作提交任务。已安装服务可用 `./xr-harness start --config var/folding.json` 和 `./xr-harness stop --config var/folding.json` 管理。停止服务前先在当前会话停止机载动作并确认回执。
-5. **本地监视**。在笔记本的 `xr-harness/` 目录设置 `XR_EX001_MONITOR_TOKEN` 后执行 `python -m team_monitor`，打开 `http://127.0.0.1:18765`。笔记本通过只读凭据查看最新图像、双臂和当前动作。当前 SDK 样本过期或连接中断时，以监视页显示的采集状态为准。[监视程序说明](../../xr-harness/team_monitor/README.md)
+4. **笔记本提交与监视**。在本机打开 `http://127.0.0.1:5006` 的 Brain 工作区，选择 XR-Agent。初次联调先发只观察任务。每批衣物新建会话，按锁定流程提交任务。另开终端设置 `XR_EX001_MONITOR_TOKEN` 并在 `xr-harness/` 运行 `python3 -m team_monitor`，页面地址为 `http://127.0.0.1:18765`。使用 WSL2 时可先验证 Windows 浏览器能访问这两个本地端口。[监视程序说明](../../xr-harness/team_monitor/README.md)
 
 ## 从目标到验收
 
@@ -57,15 +71,15 @@ cd xr-harness
 
 ## 执行授权与计时
 
-机载桥接默认只读。运动需要在官方 Client Linux 容器内设置 `XR_EX001_ENABLE_MOTION=1`、`XR_EX001_EMBODIMENT`（`quanta_x1_pro/gripper-g` 或 `quanta_x1_pro/gripper-h`，按实物选取）、`WALLX_MODEL_ADDRESS` 和 `WALLX_API_KEY`。Brain 会话同时检查 XR 的写权限。只读会话适合检查图像；逐次批准模式适合调试。现场自主运行需要赛前在专用核心主机配置并确认具备自主写权限的比赛会话。每批使用新会话，台账当前状态在该会话运行期间维护，判据和证据也随工具调用进入会话记录。
+机载桥接默认只读。运动需要在官方 Client Linux 容器内设置 `XR_EX001_ENABLE_MOTION=1`、`XR_EX001_EMBODIMENT`（`quanta_x1_pro/gripper-g` 或 `quanta_x1_pro/gripper-h`，按实物选取）、`WALLX_MODEL_ADDRESS` 和 `WALLX_API_KEY`。Brain 会话同时检查 XR 的写权限。只读会话适合检查图像；逐次批准模式适合调试。现场自主运行需要赛前在笔记本配置并确认具备自主写权限的比赛会话。每批使用新会话，台账当前状态在该会话运行期间维护，判据和证据也随工具调用进入会话记录。
 
-单条 Client 动作限时 30 秒。默认批次窗口从首次接受动作起算，适合调试。比赛应在正式开始时用 `python xr-harness/ex001_bridge.py --remaining-seconds 480` 启动桥接；若现场计时已经开始，传入实际剩余秒数。桥接按窗口约束后续动作时长。整项成绩还包括观察、推理和最终验收，须用现场墙钟复核。
+单条 Client 动作限时 30 秒。默认批次窗口从首次接受动作起算，适合调试。比赛应在正式开始时用 `python3 /opt/robot26/ex001_bridge.py --remaining-seconds 480` 启动桥接；若现场计时已经开始，传入实际剩余秒数。桥接按窗口约束后续动作时长。整项成绩还包括观察、推理和最终验收，须用现场墙钟复核。
 
 比赛现场按签字锁定的流程执行。泛化用例用于研发与自测。现场提测前应实测从任务提交到最终验收的整段耗时、停机响应、夹持稳定性、折叠成功率与归类正确率。
 
 ## 离线复验
 
-在项目的 `xr-harness/` 目录运行。前两项使用模拟 SDK 与模拟 Client，串联实际 JavaScript 工具、Python HTTP 桥接、衣物台账和监视页数据接口。测试期间不需要模型密钥或 EX001。
+在项目的 `xr-harness/` 目录运行。前两项使用模拟 SDK 与模拟 Client，串联实际 JavaScript 工具、SSH 标准输入输出转发程序、容器内桥接、衣物台账和监视页数据接口。测试期间不需要模型密钥或 EX001。
 
 ```sh
 python -m unittest discover -s deploy -p test_ex001_bridge.py -v

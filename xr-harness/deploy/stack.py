@@ -150,7 +150,7 @@ def managed_model(c):
 
 
 def configure_ex001(path, *, model_url, model_id, client_url):
-    """Create the folding team's managed Brain profile, with a robot-side Client."""
+    """Create the laptop Brain profile for the robot-side EX001 Client."""
     if path.exists():
         raise ValueError(f'{path} already exists; edit it or choose another --config')
     if not model_url or not model_id or not model_id.strip():
@@ -170,7 +170,7 @@ def configure_ex001(path, *, model_url, model_id, client_url):
     c['environment']['XR_EX001_CLIENT_URL'] = client_url.rstrip('/')
     validate(c)
     write(path, c, private=True)
-    print(f'Created folding site {path}. Supply XR_API_KEY and XR_EX001_CLIENT_TOKEN to the core.')
+    print(f'Created folding site {path}. Supply XR_API_KEY and XR_EX001_CLIENT_TOKEN on the laptop.')
 
 
 def environment(c, cfg):
@@ -642,7 +642,7 @@ def main(argv=None):
     parser.add_argument('--model-url', help='OpenAI-compatible multimodal endpoint for configure-ex001')
     parser.add_argument('--model-id', help='Enabled image-capable model ID for configure-ex001')
     parser.add_argument('--client-url', default='http://127.0.0.1:8765',
-                        help='Local endpoint of the SSH tunnel to the EX001 bridge')
+                        help='Laptop loopback endpoint of ex001_ssh.py')
     parser.add_argument('--config', type=Path, default=ROOT / 'var/site.json')
     parser.add_argument('--role', choices=['core', 'rap', 'all'])
     parser.add_argument('--reuse-build', action='store_true', help='Use existing build artifacts for the current source trees')

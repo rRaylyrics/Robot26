@@ -38,4 +38,4 @@
 
 ## 技术栈
 
-本分支以 [XR Brain、EX001 Client 与本地监视的部署指南](docs/架构设计/EX001-XR-Harness小组Agent.md)为准。XR Brain 持有目标与执行反馈，通过图像模型规划和验收。机器人侧使用 EX001 SDK 与官方 Client，笔记本使用只读监视端。
+本分支以 [XR Brain、EX001 Client 与本地监视的部署指南](docs/架构设计/EX001-XR-Harness小组Agent.md)为准。XR Brain 在组员笔记本上持有任务、规划动作、记录衣物台账并验收。笔记本通过 SSH 登录机器人 Linux 主机，经 Docker 进入官方 EX001 Client 容器执行推理并读取 SDK 观测。只读监视也运行于笔记本。
