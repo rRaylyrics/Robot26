@@ -9,7 +9,9 @@ from pathlib import Path
 from queue import Empty, Queue
 import secrets
 import shlex
+import shutil
 import subprocess
+import sys
 import threading
 import time
 import tkinter as tk
@@ -25,7 +27,7 @@ from ex001_ssh import ssh_command
 CONFIG = Path(os.getenv("ROBOT26_DATA_DIR") or (Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "Robot26"))
 CAMERAS = {"front": "正面相机", "left_wrist": "左腕相机", "right_wrist": "右腕相机"}
 FIELDS = {
-    "workspace": ("WSL 中的 xr-harness 路径", "/mnt/d/Robot26/xr-harness"),
+    "workspace": ("Windows 上的 xr-harness 路径", r"D:\Robot26\xr-harness"),
     "host": ("SSH 别名或 user@host", ""),
     "container": ("官方 Client 容器名", ""),
     "remote_dir": ("容器内的部署目录", "/opt/robot26"),
@@ -77,6 +79,8 @@ class Console:
             saved = {}
         if not isinstance(saved, dict):
             saved = {}
+        if str(saved.get("workspace", "")).startswith(("/home/", "/mnt/")):
+            saved.pop("workspace")
         encrypted = saved.get("encrypted_api_keys")
         self.encrypted_api_keys = encrypted if isinstance(encrypted, dict) else {}
         keys = {}
@@ -88,6 +92,7 @@ class Console:
                 except (OSError, ValueError):
                     unreadable_keys = True
         self.token = saved.get("_desktop_token") or secrets.token_hex(32)
+        self.harness_token = ""
         self.fields = {key: tk.StringVar(value=keys.get(key, os.getenv(key, "")) if key in SECRETS
                        else saved.get(key, os.getenv(key, default))) for key, (_, default) in FIELDS.items()}
         for key in ("XR_EX001_CLIENT_TOKEN", "XR_EX001_MONITOR_TOKEN"):
@@ -202,11 +207,11 @@ class Console:
         self.status.set("已保存设置与 API Key" if remember_keys else "已保存普通设置与预设")
         return True
 
-    def spawn(self, name, args, settings=None, keep=False):
+    def spawn(self, name, args, settings=None, keep=False, cwd=None, env=None):
         with (CONFIG / f"{name}.log").open("wb") as log:
             process = subprocess.Popen(args, stdin=subprocess.PIPE if settings is not None else subprocess.DEVNULL,
                                        stdout=log, stderr=subprocess.STDOUT,
-                                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                                       cwd=cwd, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.processes[name] = process
         if settings is not None:
             process.stdin.write(json.dumps(settings).encode() + b"\n")
@@ -234,17 +239,45 @@ class Console:
         threading.Thread(target=self.connect_worker, args=(values, motion), daemon=True).start()
 
     def connect_worker(self, values, motion):
-        wsl = ["wsl.exe", "--cd", values["workspace"], "--exec"]
         try:
+            workspace = Path(values["workspace"]).expanduser().resolve(strict=True)
+            if not (workspace / "deploy/desktop_core.py").is_file():
+                raise ValueError("请选择 Windows Git 检出中的 xr-harness 目录。")
+            python = shutil.which("python.exe")
+            if not python:
+                raise RuntimeError("请安装 Windows 版 Python 3.12+ 并加入 PATH。")
+            check_python = subprocess.run(
+                [python, "-c", "import sys; sys.exit(sys.version_info < (3,12))"],
+                capture_output=True, timeout=10, creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+            if check_python.returncode:
+                raise RuntimeError("PATH 上的 Windows Python 需要 3.12 或更高版本。")
+            self.harness_token = secrets.token_hex(32)
+            values["XR_DESKTOP_TOKEN"] = self.harness_token
+            env = os.environ.copy()
+            portable_node = Path(sys.executable).parent / "runtime" / "node"
+            if getattr(sys, "frozen", False) and (portable_node / "node.exe").is_file():
+                env["PATH"] = str(portable_node) + os.pathsep + env.get("PATH", "")
+            harness = self.spawn("harness", [python, "-u", "deploy/desktop_core.py"], values,
+                                 keep=True, cwd=workspace, env=env)
+            while not self.closing and harness.poll() is None:
+                try:
+                    if request(18766, "/health", self.harness_token, timeout=1).get("ready"):
+                        break
+                except (OSError, RuntimeError, ValueError):
+                    pass
+                time.sleep(0.5)
+            else:
+                raise RuntimeError("Windows Harness 启动失败，请检查 harness.log。")
             ssh = ssh_command(values["host"], values["container"], values["remote_dir"], 8765)[:-1]
             remote = ["docker", "exec", "-i", values["container"], "python3",
                       values["remote_dir"].rstrip("/") + "/ex001_bridge.py", "--env-stdin"]
             bridge = {key: values[key] for key in FIELDS if key.startswith(("WALLX_", "XR_EX001_"))}
             bridge["XR_EX001_ENABLE_MOTION"] = "1" if motion else "0"
-            self.spawn("client", wsl + ssh + [shlex.join(remote)], bridge, keep=True)
-            proxy = self.spawn("ssh", wsl + ["python3", "ex001_ssh.py", "laptop", "--port", "18767",
+            self.spawn("client", ssh + [shlex.join(remote)], bridge, keep=True)
+            proxy = self.spawn("ssh", [python, "ex001_ssh.py", "laptop", "--port", "18767",
                                "--host", values["host"], "--container", values["container"],
-                               "--remote-dir", values["remote_dir"]])
+                               "--remote-dir", values["remote_dir"]], cwd=workspace)
             token = values["XR_EX001_MONITOR_TOKEN"]
             for _ in range(18):
                 if self.closing or any(p.poll() is not None for p in self.processes.values()):
@@ -255,16 +288,12 @@ class Console:
                 except (RuntimeError, OSError):
                     time.sleep(0.5)
             else:
-                raise RuntimeError("无法读取容器状态，请检查 SSH 日志和 WSL localhost 转发。")
+                raise RuntimeError("无法读取容器状态，请检查 Windows SSH 和容器桥接日志。")
             if self.closing:
                 return
             threading.Thread(target=self.monitor, args=(token, proxy), daemon=True).start()
-            values["XR_DESKTOP_TOKEN"] = self.token
-            if self.spawn("harness", wsl + ["python3", "-u", "deploy/desktop_core.py"], values).wait():
-                raise RuntimeError("本机 Harness 启动失败，请检查 harness.log")
-            request(18766, "/health", self.token, timeout=4)
             self.events.put(("connected", motion))
-        except (OSError, ValueError, RuntimeError) as error:
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
             self.stop_links()
             self.events.put(("error", str(error)))
 
@@ -303,13 +332,13 @@ class Console:
     def task_worker(self, task_id, payload):
         path, cursor, missing = "/task/" + task_id, 0, 0
         try:
-            pending = request(18766, path, self.token, payload, timeout=8)
+            pending = request(18766, path, self.harness_token, payload, timeout=8)
         except (OSError, RuntimeError) as error:
             self.events.put(("log", ("提交状态待核实", str(error))))
             pending = None
         while not self.closing:
             try:
-                value = pending or request(18766, f"{path}?after={cursor}", self.token, timeout=4)
+                value = pending or request(18766, f"{path}?after={cursor}", self.harness_token, timeout=4)
                 pending = None
                 cursor = value["next"]
                 for event in value["events"]:
@@ -333,7 +362,7 @@ class Console:
 
     def cancel_worker(self, task_id):
         try:
-            request(18766, f"/task/{task_id}/cancel", self.token, {}, timeout=4)
+            request(18766, f"/task/{task_id}/cancel", self.harness_token, {}, timeout=4)
             result = "等待 Agent 结束和 Client 停止回执"
         except (OSError, RuntimeError) as error:
             result = f"中止请求未确认 · {error}"
@@ -391,12 +420,22 @@ class Console:
             widget.configure(image="", text="等待画面")
 
     def stop_links(self):
-        client = self.processes.get("client")
-        if client and client.stdin and not client.stdin.closed:
-            client.stdin.close()
-        for name, process in list(self.processes.items()):
-            if name != "client" and process.poll() is None:
-                process.terminate()
+        for name in ("client", "harness"):
+            process = self.processes.get(name)
+            if process and process.stdin and not process.stdin.closed:
+                try:
+                    process.stdin.close()
+                except OSError:
+                    pass
+        proxy = self.processes.get("ssh")
+        if proxy and proxy.poll() is None:
+            proxy.terminate()
+        harness = self.processes.get("harness")
+        if harness and harness.poll() is None:
+            try:
+                harness.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                self.events.put(("log", ("Harness 收尾", "仍在退出，请检查 harness.log。")))
         self.processes.clear()
 
     def disconnect(self):
@@ -409,6 +448,9 @@ class Console:
         self.status.set("已断开")
 
     def close(self):
+        if self.connecting:
+            messagebox.showinfo("正在启动", "请等待本机 Harness 和连接启动完成。")
+            return
         if self.task_id:
             self.cancel()
             messagebox.showinfo("正在收尾", "已请求中止。任务结束后可以关闭窗口。")

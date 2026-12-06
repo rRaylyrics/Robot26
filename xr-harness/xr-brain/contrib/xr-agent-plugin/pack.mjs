@@ -9,7 +9,8 @@ const suite = dirname(fileURLToPath(import.meta.url));
 function packPackage(cwd, destination) {
   // Windows npm.cmd cannot be executed directly by spawnSync. Use npm's JS
   // entry point when supplied by the caller, keeping paths as argv entries.
-  const npmCli = process.env.npm_execpath;
+  const npmCli = /npm-cli\.js$/i.test(process.env.npm_execpath ?? '') ? process.env.npm_execpath
+    : join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
   const useCli = process.platform === 'win32' && npmCli && /npm-cli\.js$/i.test(npmCli);
   const args = ['pack', '--ignore-scripts', '--json', '--pack-destination', destination];
   const result = spawnSync(useCli ? process.execPath : 'npm', useCli ? [npmCli, ...args] : args,

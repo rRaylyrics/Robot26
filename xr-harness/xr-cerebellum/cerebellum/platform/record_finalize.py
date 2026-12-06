@@ -247,7 +247,7 @@ def _acquire_finalize_slot(package_dir: str) -> tuple[object | None, bool]:
     返回 (锁句柄, 是否真的拿到)。进程退出/句柄关闭即自动释放。锁文件放包目录的
     父目录（$DATA/task_packages/.finalize.lock），随数据卷持久、跨 run 可见。
     """
-    import fcntl
+    import file_lock
     import time
 
     lock_path = os.path.join(
@@ -259,7 +259,7 @@ def _acquire_finalize_slot(package_dir: str) -> tuple[object | None, bool]:
     deadline = time.monotonic() + max(0.0, _LOCK_WAIT_S)
     while True:
         try:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            file_lock.flock(handle.fileno(), file_lock.LOCK_EX | file_lock.LOCK_NB)
             return handle, True
         except OSError:
             if time.monotonic() >= deadline:

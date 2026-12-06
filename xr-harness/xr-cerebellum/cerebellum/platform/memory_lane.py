@@ -31,7 +31,7 @@ from __future__ import annotations
 import argparse
 import base64
 import contextlib
-import fcntl
+import file_lock
 import io
 import json
 import os
@@ -699,15 +699,15 @@ def _bridge_lock_path(txt_path):
 
 @contextlib.contextmanager
 def _flocked(lock_path):
-    """fcntl.flock 排他锁上下文（跨进程串行；flock 绑定 open 描述符，同进程
+    """file_lock.flock 排他锁上下文（跨进程串行；flock 绑定 open 描述符，同进程
     不同线程各自 open 也互斥）。读写统一 LOCK_EX——临界区只有几毫秒的文件操作。
     进程消亡时 OS 自动释放，持锁方崩溃不会留下死锁。"""
     with open(lock_path, "a", encoding="utf-8") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+        file_lock.flock(handle, file_lock.LOCK_EX)
         try:
             yield
         finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+            file_lock.flock(handle, file_lock.LOCK_UN)
 
 
 def _read_meta_unlocked(meta_path):

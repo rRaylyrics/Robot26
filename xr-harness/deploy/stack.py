@@ -26,14 +26,14 @@ COMPONENTS = ('xr-brain', 'xr-cerebellum', 'rap-runtime')
 
 
 def read(path):
-    return json.loads(Path(path).read_text())
+    return json.loads(Path(path).read_text(encoding='utf-8'))
 
 
 def write(path, value, private=False):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + '.tmp')
-    with temporary.open('w') as stream:
+    with temporary.open('w', encoding='utf-8') as stream:
         if private:
             os.chmod(temporary, 0o600)
         json.dump(value, stream, ensure_ascii=False, indent=2)
@@ -43,11 +43,13 @@ def write(path, value, private=False):
 
 def run(args, cwd=None, env=None):
     # Configuration values are argv entries, never shell fragments.
-    subprocess.run([str(a) for a in args], cwd=cwd, env=env, check=True)
+    subprocess.run([str(a) for a in args], cwd=cwd, env=env, check=True, stdin=subprocess.DEVNULL)
 
 
 def output(args, cwd=None, env=None):
-    return subprocess.check_output([str(a) for a in args], cwd=cwd, env=env, text=True).strip()
+    return subprocess.check_output([str(a) for a in args], cwd=cwd, env=env,
+                                   stdin=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                   text=True, timeout=30).strip()
 
 
 def sources():
@@ -61,7 +63,7 @@ def rap_package_root(checkout):
     raise ValueError('RAP package not found in the checkout')
 
 
-def verify():
+def verify(*, allow_worktree=False):
     """Find the component source trees in the current XR Harness checkout."""
     entries = {}
     for line in output(['git', 'ls-tree', 'HEAD', '--', *COMPONENTS], ROOT).splitlines():
@@ -73,12 +75,30 @@ def verify():
     for name, path in components.items():
         if name not in entries or not path.is_dir():
             raise ValueError(f'{name}: expected a source directory tracked by XR Harness')
-    clean = subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', *COMPONENTS], cwd=ROOT)
+    result = {name: dict(revision=entries[name], path=str(path))
+              for name, path in components.items()}
+    if allow_worktree:
+        def git_bytes(*args):
+            return subprocess.check_output(['git', *args], cwd=ROOT, stdin=subprocess.DEVNULL,
+                                           stderr=subprocess.PIPE, timeout=30)
+
+        tracked = git_bytes('diff', '--binary', '--no-ext-diff', 'HEAD', '--', *COMPONENTS)
+        untracked = git_bytes('ls-files', '-z', '--others', '--exclude-standard', '--', *COMPONENTS)
+        if tracked or untracked:
+            digest = hashlib.sha256(tracked)
+            for name in untracked.decode('utf-8').split('\0'):
+                if name:
+                    path = ROOT / name
+                    digest.update(name.encode('utf-8') + b'\0')
+                    digest.update(hashlib.sha256(path.read_bytes()).digest())
+            result['worktree_sha256'] = digest.hexdigest()
+        return result
+    clean = subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', *COMPONENTS],
+                           cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
     if clean.returncode == 1:
         raise ValueError('Commit tracked component source changes before deploying')
     clean.check_returncode()
-    return {name: dict(revision=entries[name], path=str(path))
-            for name, path in components.items()}
+    return result
 
 
 def validate(c, *, role="core"):
@@ -173,7 +193,7 @@ def configure_ex001(path, *, model_url, model_id, client_url):
     print(f'Created folding site {path}. Supply XR_API_KEY and XR_EX001_CLIENT_TOKEN on the laptop.')
 
 
-def environment(c, cfg):
+def environment(c, cfg, overrides=None):
     env = os.environ.copy()
     secret = cfg.parent / 'secrets.json'
     if secret.exists():
@@ -182,6 +202,7 @@ def environment(c, cfg):
             raise ValueError('secrets.json must map environment names to strings')
         env.update(values)
     env.update(c.get('environment', {}))
+    env.update(overrides or {})
     return env
 
 
@@ -289,10 +310,14 @@ def vla_backend(c):
     return selected
 
 
-def core_spec(c, cfg):
+def platform_python(root):
+    return root / ('platform-venv/Scripts/python.exe' if os.name == 'nt' else 'platform-venv/bin/python')
+
+
+def core_spec(c, cfg, overrides=None):
     src = sources()
     root = state_root(c)
-    env = environment(c, cfg)
+    env = environment(c, cfg, overrides)
     env.setdefault('DSH_TELEMETRY_MODE', 'DISABLED')
     env.update(DSH_HOME=str(root / 'harness'), XR_CEREBELLUM_URL=platform_url(c),
                CEREBELLUM_DATA_ROOT=str(root / 'platform'), CEREBELLUM_SELF_URL=platform_url(c),
@@ -311,7 +336,7 @@ def core_spec(c, cfg):
     if c['platform'].get('vlaRegistry'):
         env['VLA_BACKENDS_PATH'] = str(Path(c['platform']['vlaRegistry']).expanduser().resolve())
         env['VLA_BACKEND'] = vla_backend(c)
-    platform = [root / 'platform-venv/bin/python', '-m', 'client', 'serve', '--host', c['platform']['host'],
+    platform = [platform_python(root), '-m', 'client', 'serve', '--host', c['platform']['host'],
                 '--port', str(c['platform']['port']), '--web-dist', src['xr-cerebellum'] / 'web/dist']
     harness = [shutil.which('node') or 'node', src['xr-brain'] / 'apps/cli/lib/bin.js', '--profile',
                c['harness']['profile'], '--no-open']
@@ -319,7 +344,7 @@ def core_spec(c, cfg):
     debug_port = c['platform'].get('rapDebugPort')
     if debug_port is not None:
         env['CEREBELLUM_RAP_DEBUG_URL'] = f'http://127.0.0.1:{debug_port}'
-        debug = [root / 'platform-venv/bin/python', '-m', 'rap.debug.server',
+        debug = [platform_python(root), '-m', 'rap.debug.server',
                  '--host', '127.0.0.1', '--port', str(debug_port), '--data', root / 'rap-debug',
                  '--platform-url', platform_url(c)]
         specs.append(('rap-debug', debug, src['rap-runtime']))
@@ -344,10 +369,26 @@ def check_harness_runtime(checkout):
     return report
 
 
-def prepare_core(c, cfg, reuse=False):
-    source_trees = verify()
+def pnpm_command():
+    if os.name != 'nt':
+        if shutil.which('pnpm'):
+            return ['pnpm']
+    elif node := shutil.which('node'):
+        corepack_launcher = shutil.which('corepack')
+        managed_paths = [Path(node).parent]
+        if corepack_launcher:
+            managed_paths.append(Path(corepack_launcher).parent)
+        for directory in managed_paths:
+            corepack = directory / 'node_modules/corepack/dist/corepack.js'
+            if corepack.is_file():
+                return [node, corepack, 'pnpm']
+    raise ValueError('Install pnpm (on Windows use Corepack from the Node.js installation)')
+
+
+def prepare_core(c, cfg, reuse=False, overrides=None, *, allow_worktree=False):
+    source_trees = verify(allow_worktree=allow_worktree)
     model = managed_model(c)
-    if model and not environment(c, cfg).get('XR_API_KEY'):
+    if model and not environment(c, cfg, overrides).get('XR_API_KEY'):
         raise ValueError('The configured Brain model requires XR_API_KEY or a private secrets.json entry')
     if c['platform'].get('vlaRegistry'):
         vla_backend(c)
@@ -357,14 +398,16 @@ def prepare_core(c, cfg, reuse=False):
         check_port(port)
     src = sources()
     if not reuse:
-        if not node_is_supported() or not shutil.which('pnpm'):
-            raise ValueError('Install Node >=24.9 and pnpm; each component selects its own packageManager version')
+        if not node_is_supported():
+            raise ValueError('Install Node >=24.9; each component selects its own packageManager version')
+        pnpm = pnpm_command()
+        build_env = dict(os.environ, CI='true', COREPACK_ENABLE_DOWNLOAD_PROMPT='0')
         # The upstream lifecycle installer leaves developer Git hooks out of CI builds.
-        run(['pnpm', 'install', '--frozen-lockfile'], src['xr-brain'], dict(os.environ, CI='true'))
-        run(['pnpm', 'run', 'build'], src['xr-brain'])
+        run([*pnpm, 'install', '--frozen-lockfile'], src['xr-brain'], build_env)
+        run([*pnpm, 'run', 'build'], src['xr-brain'], build_env)
         web = src['xr-cerebellum'] / 'web'
-        run(['pnpm', 'install', '--frozen-lockfile'], web)
-        run(['pnpm', 'build'], web)
+        run([*pnpm, 'install', '--frozen-lockfile'], web, build_env)
+        run([*pnpm, 'build'], web, build_env)
     for path in (src['xr-brain'] / 'apps/cli/lib/bin.js',
                  src['xr-brain'] / 'apps/web/dist/index.html',
                  src['xr-cerebellum'] / 'web/dist/index.html'):
@@ -373,11 +416,11 @@ def prepare_core(c, cfg, reuse=False):
     check_harness_runtime(src['xr-brain'])
     python = c['platform'].get('python', 'python3.12')
     run([python, '-c', 'import sys; assert sys.version_info >= (3,12), "Python >=3.12 is required"'])
-    if not (root / 'platform-venv/bin/python').exists():
+    if not platform_python(root).exists():
         run([python, '-m', 'venv', root / 'platform-venv'])
-    run([root / 'platform-venv/bin/python', '-m', 'pip', 'install', '-r',
+    run([platform_python(root), '-m', 'pip', 'install', '-r',
          src['xr-cerebellum'] / 'requirements-platform.txt'])
-    env, _ = core_spec(c, cfg)
+    env, _ = core_spec(c, cfg, overrides)
     run(['node', 'contrib/xr-agent-plugin/install.mjs', c['harness']['profile']], src['xr-brain'], env)
     patch = root / 'harness/profiles' / c['harness']['profile'] / 'cordis.patch.yml'
     rows = [dict(id='webserver', config=dict(host=c['harness']['host'], port=c['harness']['port'])),
@@ -388,9 +431,11 @@ def prepare_core(c, cfg, reuse=False):
         dict(id='xr-preset', config=dict(taskPlanningSkill=c['harness']['taskPlanningSkill']))]
     if model:
         provider = model.get('provider', 'xr')
+        default_model = dict(provider=provider, model=model['id'])
+        if model.get('reasoningEfforts') and model.get('reasoningEffort'):
+            default_model['reasoningEffort'] = model['reasoningEffort']
         rows += [
-            dict(id='agent-default-model', config=dict(provider=provider, model=model['id'],
-                                                       reasoningEffort=model['reasoningEffort'])),
+            dict(id='agent-default-model', config=default_model),
             dict(id='llm-pi-ai', config=dict(providers={provider: dict(displayName='XR model',
                 apiKeyEnv='XR_API_KEY', api='openai-completions', baseURL=model['baseURL'],
                 models=[dict(id=model['id'], name=model['id'], input=model['input'],
@@ -576,7 +621,7 @@ def doctor(c, cfg, role):
         report['harness_runtime'] = check_harness_runtime(src['xr-brain'])
     rap = c['rap']
     if rap.get('address'):
-        python = state_root(c) / 'platform-venv/bin/python'
+        python = platform_python(state_root(c))
         if not python.exists():
             python = Path(rap['deployment']['python'])
         env['PYTHONPATH'] = str(rap_package_root(src['rap-runtime']).parent)

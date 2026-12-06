@@ -6,7 +6,8 @@ import { desktopService } from '../packages/xr-preset/src/desktop.mjs';
 test('desktop starts one XR Agent turn, records visible planning, and can cancel it', async t => {
   const runtime = {};
   const token = 'ab'.repeat(32);
-  let handler, end, input, plans, cancelled = false, permissions;
+  const handlers = new Map();
+  let end, input, plans, cancelled = false, permissions;
   const idle = new Promise(resolve => { end = resolve; });
   const services = {
     xrRuntime: runtime,
@@ -14,6 +15,7 @@ test('desktop starts one XR Agent turn, records visible planning, and can cancel
     agents: { async create(config) {
       assert.equal(config.meta.agentPreset, 'robot26-desktop');
       assert.equal(config.agentOptions.model, 'fixture-vision');
+      assert.equal(config.agentOptions.reasoningEffort, undefined);
       await config.setup({ get: () => ({ mount: async (_ctx, preset) => assert.equal(preset, 'robot26-desktop') }) });
       const session = { id: config.sessionId };
       return {
@@ -23,7 +25,7 @@ test('desktop starts one XR Agent turn, records visible planning, and can cancel
             input = message.content[0].text;
             plans = runtime.desktopJobs.get(session.id);
             plans.emit('plan', { steps: ['Fold once and check the hem.'] });
-            handler(session, { type: 'assistant/message', data: { message: {
+            handlers.get('session/event')(session, { type: 'assistant/message', data: { message: {
               content: [{ type: 'text', text: 'Reviewed the initial view.' }, { type: 'thinking', text: 'private' }],
             } } });
           },
@@ -34,7 +36,7 @@ test('desktop starts one XR Agent turn, records visible planning, and can cancel
     } },
   };
   const server = desktopService({
-    get: key => services[key], on: (_, callback) => { handler = callback; },
+    get: key => services[key], on: (event, callback) => { handlers.set(event, callback); },
     effect: fn => fn(), logger: console,
   }, { XR_DESKTOP_TOKEN: token, XR_EX001_CLIENT_URL: 'http://127.0.0.1:8765',
     XR_DESKTOP_MODEL: 'fixture-vision' }, 0);

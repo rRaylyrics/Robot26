@@ -32,7 +32,7 @@ run_request（scope 白名单）、plan（邮件随附 instructions 的清单校
 
 from __future__ import annotations
 
-import fcntl
+import file_lock
 import os
 
 # 与 run_request.RUNS_ROOT 同读 CEREBELLUM_RUNS_ROOT env（vla_registry._PLATFORM_DIR
@@ -72,13 +72,13 @@ def _memory_long_touch(scope):
     os.makedirs(LONG_MEMORY_ROOT, mode=0o755, exist_ok=True)
     txt_path, _, lock_path = _memory_long_paths(scope)
     with open(lock_path, "a", encoding="utf-8") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+        file_lock.flock(handle, file_lock.LOCK_EX)
         try:
             if not os.path.exists(txt_path):
                 with open(txt_path, "w", encoding="utf-8"):
                     pass
         finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+            file_lock.flock(handle, file_lock.LOCK_UN)
 
 
 def _memory_long_snapshot(scope):

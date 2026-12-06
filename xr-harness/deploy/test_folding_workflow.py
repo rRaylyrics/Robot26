@@ -1,4 +1,5 @@
 """Exercise Brain's shipped JS tools and the laptop viewer against one Python bridge."""
+import os
 import shutil
 import subprocess
 import sys
@@ -29,7 +30,7 @@ class LiveFixture(Observer):
 class FoldingIntegration(unittest.TestCase):
     def test_ssh_targets_official_container_without_putting_requests_in_argv(self):
         command = ssh_command("xr@robot", "official-client", "/opt/robot26 harness", 8765)
-        self.assertEqual(command[:2], ["ssh", "-T"])
+        self.assertEqual(command[:2], ["ssh.exe" if os.name == "nt" else "ssh", "-T"])
         self.assertIn("docker exec -i official-client", command[-1])
         self.assertIn("'/opt/robot26 harness/ex001_ssh.py'", command[-1])
         with self.assertRaises(ValueError):

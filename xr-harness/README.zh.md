@@ -16,7 +16,7 @@
 
 ## Robot26 参赛配置
 
-Windows 原生操作台运行在组员笔记本上，XR Brain 和 Cerebellum 运行在同一台笔记本的 WSL2 中。System 2 在笔记本上分解衣物任务、跟踪证据并验收，通过 SSH 和 Docker 将每步指令交给机器人主机上的官方 EX001 Client。Client 发起 Wall-X 推理并执行动作。[桌面操作台说明](DESKTOP.zh.md) · [小组部署指南](../docs/架构设计/EX001-XR-Harness小组Agent.md)
+在 xr-harness-windows 分支，Windows 原生操作台启动同一台笔记本上的 XR Brain 和 Cerebellum 进程。System 2 在笔记本上分解衣物任务、跟踪证据并验收，通过 Windows OpenSSH 和机器人侧 Docker 将每步指令交给官方 EX001 Client。Client 发起 Wall-X 推理并执行动作。[桌面操作台说明](DESKTOP.zh.md) · [小组部署指南](../docs/架构设计/EX001-XR-Harness小组Agent.md)
 
 勾选 RTC 后，官方 Client 以 `--infer-type async` 和 `algorithm=training_time_rtc` 启动。Windows 界面显示本次启动参数。官方 Client 可能因高延迟回退同步，当前桥接未回传实际生效模式或回退事件。同步与 RTC 共用基于停止确认、最新图像和机械臂状态的验收流程。模拟测试覆盖 RTC 参数传递与回执，真机端到端 RTC 仍待验证。
 

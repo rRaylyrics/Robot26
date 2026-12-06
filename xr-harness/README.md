@@ -16,7 +16,7 @@
 
 ## Robot26 competition profile
 
-Run the [native Windows console](DESKTOP.zh.md) on the laptop, with XR Brain and Cerebellum in that laptop’s WSL2 environment. System 2 plans each garment action and verifies the physical outcome on the laptop. The laptop reaches the official EX001 Client container through SSH and Docker on the robot’s Linux host. That Client requests Wall-X inference and executes the returned actions. Use the [team deployment guide](../docs/架构设计/EX001-XR-Harness小组Agent.md) for EX001.
+On the xr-harness-windows branch, the [native Windows console](DESKTOP.zh.md) starts XR Brain and Cerebellum as Windows processes. System 2 plans each garment action and verifies the physical outcome on the laptop. Windows OpenSSH reaches the official EX001 Client container through Docker on the robot’s Linux host. That Client requests Wall-X inference and executes the returned actions. Use the [team deployment guide](../docs/架构设计/EX001-XR-Harness小组Agent.md) for EX001.
 
 With RTC selected, the official Client starts with `--infer-type async` and `algorithm=training_time_rtc`. The Windows console displays the launch parameters. The Client can fall back to sync under high latency. The bridge does not report the effective mode or fallback events. Both modes use the same physical verification loop after a confirmed stop, using fresh images and measured arm state. Mock coverage verifies parameter forwarding and the launch receipt. End-to-end RTC on hardware is pending.
 

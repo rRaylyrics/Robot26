@@ -224,7 +224,6 @@ Env: CEREBELLUM_PORT (default 5006 — serves HTTPS whenever CEREBELLUM_TLS_CERT
 import base64
 import copy
 from contextlib import nullcontext
-import fcntl
 import glob
 import http.cookiejar
 import http.client

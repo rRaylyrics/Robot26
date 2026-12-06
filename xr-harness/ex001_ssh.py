@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -40,7 +41,8 @@ def ssh_command(host, container, remote_dir, remote_port):
         raise ValueError("Use the official container name and an absolute container path")
     remote = ["docker", "exec", "-i", container, "python3",
               remote_dir.rstrip("/") + "/ex001_ssh.py", "relay", "--port", str(remote_port)]
-    return ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=4", host, shlex.join(remote)]
+    executable = "ssh.exe" if os.name == "nt" else "ssh"
+    return [executable, "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=4", host, shlex.join(remote)]
 
 
 def handler(command):
@@ -66,7 +68,8 @@ def handler(command):
                 self.send_error(400)
                 return
             try:
-                response = subprocess.run(command, input=request, capture_output=True, timeout=19, check=True)
+                response = subprocess.run(command, input=request, capture_output=True, timeout=19, check=True,
+                                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 raw_status, _, body = response.stdout.partition(b"\n")
                 status = int(raw_status)
                 if not 200 <= status < 600 or not body or len(body) > MAX_RESPONSE:

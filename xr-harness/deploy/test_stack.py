@@ -71,7 +71,7 @@ class DeploymentBoundaries(unittest.TestCase):
                 self.assertEqual(receipt.read_text(), 'previous receipt')
                 self.assertEqual(profile.read_text(), 'previous profile')
 
-    @unittest.skipUnless(shutil.which('node'), 'Node is needed for the native runtime probe')
+    @unittest.skipUnless(os.name != 'nt' and shutil.which('node'), 'Requires the POSIX flock backend')
     def test_native_probe_exercises_lazy_binding_instead_of_only_importing(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -140,8 +140,9 @@ class DeploymentBoundaries(unittest.TestCase):
             self.assertNotIn('PRIVATE_TEST_KEY', site.read_text())
             self.assertEqual(stack.read(site)['rap']['address'], '')
             self.assertEqual(stack.read(site.parent / 'secrets.json')['XR_API_KEY'], 'PRIVATE_TEST_KEY')
-            self.assertEqual(site.stat().st_mode & 0o777, 0o600)
-            self.assertEqual((site.parent / 'secrets.json').stat().st_mode & 0o777, 0o600)
+            if os.name != 'nt':
+                self.assertEqual(site.stat().st_mode & 0o777, 0o600)
+                self.assertEqual((site.parent / 'secrets.json').stat().st_mode & 0o777, 0o600)
 
     def test_core_without_rap_links_settings_and_mailbox(self):
         config = stack.read(stack.ROOT / 'deploy/site.example.json')
@@ -225,6 +226,7 @@ class DeploymentBoundaries(unittest.TestCase):
             stack.check_port(50055, '192.0.2.25')
         connect.assert_called_once_with(('192.0.2.25', 50055), timeout=1)
 
+    @unittest.skipIf(os.name == 'nt', 'The standalone PID-based supervisor uses POSIX ps')
     def test_stale_pid_record_cannot_signal_another_process(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

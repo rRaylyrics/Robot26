@@ -14,7 +14,7 @@
 
 ## Windows 操作台和 RTC 的当前状态
 
-- 比赛操作入口是笔记本上的 Windows 原生 `Robot26.exe`。通过界面配置连接、输入整项任务、编辑叠衣预设和选择 RTC，启动后由 System 2 自主拆解。操作台显示三路图像、双臂状态、已发布的规划事件和 Client 启动参数。Harness 服务运行在同一台笔记本的 WSL2 中。[桌面部署与使用](xr-harness/DESKTOP.zh.md)
+- 比赛操作入口是笔记本上的 Windows 原生 `Robot26.exe`。通过界面配置连接、输入整项任务、编辑叠衣预设和选择 RTC，启动后由 System 2 自主拆解。操作台显示三路图像、双臂状态、已发布的规划事件和 Client 启动参数。在 xr-harness-windows 分支，Harness 服务使用同一台笔记本的 Windows Python 和 Node 运行，SSH 使用 Windows OpenSSH。[桌面部署与使用](xr-harness/DESKTOP.zh.md)
 - 勾选 RTC 后，官方 Client 以 `--infer-type async` 和 `algorithm=training_time_rtc` 启动。Windows 界面显示本次启动参数。官方 Client 可能因高延迟回退同步，当前桥接未回传实际生效模式或回退事件。同步与 RTC 共用基于停止确认、最新图像和机械臂状态的验收流程。模拟测试覆盖 RTC 参数传递与回执，真机端到端 RTC 仍待验证。 [官方 Client 文档](https://x2robot.com/docs/quantax1pro/v1/model-development/wallx-api/client-run)
 
 ## 设计和评审方案时

@@ -6,7 +6,7 @@ files always win, including explicit empty registries and custom path overrides.
 """
 from __future__ import annotations
 
-import fcntl
+import file_lock
 import json
 import os
 from pathlib import Path
@@ -78,7 +78,7 @@ def seed_template(path, *, data_dir=None, environ=None):
     data.mkdir(parents=True, exist_ok=True)
     created = []
     with (data / ".config-template.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        file_lock.flock(lock, file_lock.LOCK_EX)
         files = dict(document["files"])
         address = env.get("CEREBELLUM_MOTION_ADDR", "").strip()
         if address:

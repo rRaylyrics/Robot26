@@ -31,6 +31,8 @@ flowchart LR
 
 ## 启动顺序
 
+在 `xr-harness-windows` 分支使用 Windows 操作台时，按桌面部署文档启动本机 XR Brain、Cerebellum 和 Windows OpenSSH。下面的终端步骤用于手动部署和联调。[原生 Windows 操作台说明](../../xr-harness/DESKTOP.zh.md)
+
 1. **机器人侧**。确认 SSH 主机和官方 EX001 Client 容器名。将 `xr-harness/ex001_bridge.py`、`xr-harness/ex001_ssh.py` 与 `xr-harness/ex001/` 放在同一个容器目录，例如 `/opt/robot26`。在装有厂商 `x2robot` SDK 和 Pillow 的容器内配置 `XR_EX001_SDK_SERVER`、`XR_EX001_CLIENT_TOKEN` 和独立的 `XR_EX001_MONITOR_TOKEN`，然后从笔记本开一个终端启动桥接。下列主机名为 SSH 配置别名，容器名按现场替换。端口留在容器回环接口。
 
 ```sh

@@ -4,7 +4,7 @@
 
 ## XR Harness 小组 Agent
 
-在 Windows 笔记本上双击 `Robot26.exe`，配置连接和模型、查看三路相机与机械臂状态、编辑叠衣预设，并输入整项任务后启动。操作台显示 System 2 发布的步骤与证据摘要，以及每步实际交给官方 Client 的 `instruction` 和推理模式启动参数。首次运行需在同一台笔记本准备 WSL2 和 Harness 服务依赖。[桌面操作台说明](xr-harness/DESKTOP.zh.md)
+在 Windows 笔记本上双击 `Robot26.exe`，配置连接和模型、查看三路相机与机械臂状态、编辑叠衣预设，并输入整项任务后启动。操作台显示 System 2 发布的步骤与证据摘要，以及每步实际交给官方 Client 的 `instruction` 和推理模式启动参数。在 xr-harness-windows 分支，首次运行需在同一台笔记本准备 Windows 版 Python、Node、Corepack、Git 和 OpenSSH。[桌面操作台说明](xr-harness/DESKTOP.zh.md)
 
 本分支的运行入口在 [xr-harness/](xr-harness/)。笔记本上的 XR Brain 根据用户的自然语言目标和三路相机画面，选择当前衣物、生成一个动作并验收执行结果。每条动作指令经 SSH 交给机器人 Linux 主机内的官方 EX001 Client，笔记本的只读监视页显示相机与机械臂实测状态。
 

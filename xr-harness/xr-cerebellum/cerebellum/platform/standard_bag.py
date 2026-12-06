@@ -46,7 +46,7 @@ so harvest never fails because of this step.
 """
 from __future__ import annotations
 
-import fcntl
+import file_lock
 import json
 import hashlib
 import os
@@ -66,9 +66,9 @@ def export_slot(package_dir, *, blocking=True):
     """Share one export slot per package between finalization and repair."""
     fd = os.open(package_dir, os.O_RDONLY)
     try:
-        operation = fcntl.LOCK_EX if blocking else fcntl.LOCK_EX | fcntl.LOCK_NB
+        operation = file_lock.LOCK_EX if blocking else file_lock.LOCK_EX | file_lock.LOCK_NB
         try:
-            fcntl.flock(fd, operation)
+            file_lock.flock(fd, operation)
         except BlockingIOError:
             if blocking:
                 raise

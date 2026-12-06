@@ -36,12 +36,21 @@ export function desktopService(ctx, env = process.env, port = 18766) {
     }
     if (event.type === 'step/start') job.emit('step', { step: event.data.step });
   }, { global: true });
+  ctx.on('agent/error', ({ agent, error }) => {
+    const job = jobs.get(agent.session.id);
+    if (!job) return;
+    let message = error instanceof Error ? error.message : 'System 2 request failed';
+    for (const secret of [env.XR_API_KEY, env.XR_DESKTOP_TOKEN, env.XR_EX001_CLIENT_TOKEN]) {
+      if (secret) message = message.replaceAll(secret, '<redacted>');
+    }
+    job.emit('error', message);
+  }, { global: true });
 
   async function run(job, input) {
     try {
       job.handle = await ctx.get('agents').create({
         sessionId: job.id, meta: { cwd: process.cwd(), agentPreset: 'robot26-desktop' },
-        agentOptions: { provider: 'xr', model: env.XR_DESKTOP_MODEL, reasoningEffort: 'off' },
+        agentOptions: { provider: 'xr', model: env.XR_DESKTOP_MODEL },
         async setup(child) { await child.get('agentPresets').mount(child, 'robot26-desktop'); },
       });
       const { agent } = job.handle;

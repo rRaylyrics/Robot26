@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
-import fcntl
+import file_lock
 import json
 import os
 import tempfile
@@ -61,11 +61,11 @@ def locked(path):
     parent = os.path.dirname(os.path.abspath(sidecar))
     os.makedirs(parent, exist_ok=True)
     with open(sidecar, "a", encoding="utf-8") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+        file_lock.flock(handle, file_lock.LOCK_EX)
         try:
             yield
         finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+            file_lock.flock(handle, file_lock.LOCK_UN)
 
 
 def _read_unlocked(path):
