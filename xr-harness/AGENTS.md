@@ -2,6 +2,12 @@
 
 Use this checkout for changes to the integrated stack. Each component is a source directory in the same Git repository. Read the instructions for the component you are working on.
 
+## Robot26 competition deployment
+
+- Run the team Agent, XR Brain, Cerebellum and the read-only monitor on the team member's own laptop. Keep task planning, the garment ledger, and evidence review there. A local WSL2 environment is part of the laptop.
+- The laptop runs `ex001_ssh.py laptop` and sends each planned step to the robot's Linux host via SSH. On that host, `docker exec` reaches the official EX001 Client container. The container-side bridge provides SDK observations and launches the official Client, which requests Wall-X inference and executes the returned actions.
+- In upstream deployment documentation, the **core host** for this team's profile means the laptop. Use the [Robot26 deployment guide](../docs/架构设计/EX001-XR-Harness小组Agent.md) for this topology.
+
 | Working on | Start here |
 | --- | --- |
 | Agent behavior, sessions, chat, or XR plugins | [XR Brain AGENTS](xr-brain/AGENTS.md) |

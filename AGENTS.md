@@ -6,6 +6,12 @@
 
 协助小组使用自变量机器人科技有限公司提供的 EX001，完成 ENGI-X 2026 具身智能黑客松挑战赛产品创新赛道的真机作品。培训中称该赛道为“产品创意组”。小组初步选题是家用衣物分类与折叠机器人；后续需求和实现选择以用户确认为准。
 
+## 小组已确认的部署分工
+
+- **组员自己的笔记本运行小组 Agent 和 XR Harness。** XR Brain 在笔记本上理解任务、处理三路图像和机械臂状态、规划当前动作、维护衣物台账和证据，并根据执行反馈完成验收。Cerebellum 工作区和只读监视页也在笔记本上。若用 WSL2，运行位置仍是组员自己的笔记本。
+- **机器人 Linux 主机负责 SSH 接入。** 每步规划完成后，笔记本通过 SSH 登录该主机，经 `docker exec` 将动作参数交给官方 EX001 Client 容器。容器通过 SDK 提供观测，通过官方 `start_ex001.sh` 发起 Wall-X 推理与执行，并将状态回传笔记本。
+- 在小组文档中用“笔记本上的 Harness 核心服务”和“机器人 Linux 主机”区分两个位置。项目部署、排查和交接以本节和[小组部署指南](docs/架构设计/EX001-XR-Harness小组Agent.md)为准。部署位置见[北大比赛答疑，第 4 页第 11 题第 3 小问](docs/赛事资料/北大-比赛答疑.pdf)，Client 执行入口见[官方文档](https://x2robot.com/docs/quantax1pro/v1/model-development/wallx-api/client-run)。
+
 ## 设计和评审方案时
 
 - 围绕标准工作台上的自主任务展开设计。写方案时说明用户需求、道具、初始摆放和可观察的完成条件。对于衣物整理，分别说明怎样判定一件衣物分对了、怎样判定它叠好了。
@@ -38,4 +44,4 @@
 
 ## 技术栈
 
-本分支以 [XR Brain、EX001 Client 与本地监视的部署指南](docs/架构设计/EX001-XR-Harness小组Agent.md)为准。XR Brain 在组员笔记本上持有任务、规划动作、记录衣物台账并验收。笔记本通过 SSH 登录机器人 Linux 主机，经 Docker 进入官方 EX001 Client 容器执行推理并读取 SDK 观测。只读监视也运行于笔记本。
+小组在 `xr-harness` 分支使用 XR Brain、Cerebellum、EX001 SDK、官方 Client 和 Wall-X。面向机器人的 SSH 入口为 `xr-harness/ex001_ssh.py`，容器内的执行桥接为 `xr-harness/ex001_bridge.py`。
