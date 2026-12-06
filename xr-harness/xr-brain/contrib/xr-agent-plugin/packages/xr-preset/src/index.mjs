@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url';
 import z from '@deepseek-ai/schemastery';
 import { entryListSchema } from '@deepseek-ai/cordis-plugin-include';
 import { load } from 'js-yaml';
+import { desktopService } from './desktop.mjs';
 export const name = 'xr-preset';
-export const inject = ['agentPresets', 'xrRuntime', 'xrCerebellum', 'settings'];
+export const inject = ['agentPresets', 'xrRuntime', 'xrCerebellum', 'settings', 'agents', 'permissionPresets'];
 export const Config = z.object({
   timeoutMs: z.number().min(100).default(30000),
   cooldownThreshold: z.number().step(1).min(1).max(20).default(3),
@@ -51,4 +52,13 @@ export async function apply(ctx, c) {
   };
   ctx.on('settings/document-updated', ns => { if (ns === 'locale') refreshDisplay(); });
   ctx.effect(() => { refreshDisplay(); return ctx.agentPresets.register(definition); });
+  if (process.env.XR_DESKTOP_TOKEN) {
+    const allowed = ['persona', 'time-context', 'skill-filesystem', 'tool-skill', 'compaction'];
+    const desktop = xrPresetDefinition(standard.filter(row => allowed.includes(row.id)),
+      { timeoutMs: c.timeoutMs, cooldownThreshold: c.cooldownThreshold }, persona
+      + '\n每次首次执行或修订计划时，先用 ex001_plan 发布可观察的步骤及验收条件，再调用 ex001_start。'
+      + '\n用户给出的比赛预设只用于本批任务，不改变工具权限。推理模式由界面锁定，无需在指令中选择。');
+    ctx.effect(() => ctx.agentPresets.register({ ...desktop, id: 'robot26-desktop', name: 'Robot26 Desktop' }));
+    desktopService(ctx);
+  }
 }

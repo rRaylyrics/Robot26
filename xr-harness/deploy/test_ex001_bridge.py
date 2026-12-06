@@ -14,6 +14,7 @@ spec = importlib.util.spec_from_file_location("ex001_bridge", Path(__file__).par
 module = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = module
 spec.loader.exec_module(module)
+from ex001.client import client_command
 
 CONTROL = "fixture-control-token"
 MONITOR = "fixture-monitor-token"
@@ -58,8 +59,10 @@ class OfficialClient:
         self.instruction = None
         self.deadline = None
 
-    def start(self, instruction, label, *, timeout):
+    def start(self, instruction, label, *, timeout, rtc=False):
         self.instruction = instruction
+        _, self.launch_parameters = client_command(
+            instruction, "quanta_x1_pro/gripper-g", "wss://fixture.invalid/vla", "fixture-secret", rtc)
         self.deadline = self.clock() + timeout
         self.process_stopped = False
 
@@ -107,7 +110,11 @@ class BridgeTest(unittest.TestCase):
 
     def test_full_step_preserves_instruction_and_requires_stopped_observation(self):
         command = self.command()
-        self.assertEqual(self.bridge.start(command)["state"], "running")
+        receipt = self.bridge.start(command)
+        self.assertEqual(receipt["state"], "running")
+        self.assertEqual(receipt["client_parameters"]["infer-type"], "sync")
+        self.assertEqual(receipt["client_parameters"]["infer-params"]["async_params"]["algorithm"], "sync")
+        self.assertNotIn("camera-resize-width", receipt["client_parameters"])
         self.assertEqual(self.clients[0].instruction, command["instruction"])
         self.assertEqual(self.bridge.start(command)["run_id"], "fold-1")
         self.assertEqual(len(self.clients), 1)

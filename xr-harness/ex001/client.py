@@ -78,8 +78,37 @@ def _copy_log(stream, output, key):
             output.write(line)
 
 
+def client_command(instruction, embodiment, address, key, rtc):
+    """Build the vendor argv and the corresponding public parameter receipt."""
+    mode = "async" if rtc else "sync"
+    params = {
+        "action_horizon": 32, "control_dt": 0.005,
+        "interpolate_multiplier": 8 if rtc else 7,
+        "async_params": {"algorithm": "training_time_rtc" if rtc else "sync", "api_key": "<redacted>"},
+    }
+    body = {"car_pose": False, "head_pose": False, "lift": False}
+    receipt = {
+        "script": str(CLIENT_SCRIPT), "attach": True, "model-address": address,
+        "infer-type": mode, "rtc": rtc, "instruction": instruction, "embodiment": embodiment,
+        "return-body": body, "infer-params": params,
+    }
+    command = [
+        "bash", str(CLIENT_SCRIPT), "--attach", "--model-address", address,
+        "--infer-type", mode, "--instruction", instruction, "--embodiment", embodiment,
+        "--return-body", json.dumps(body, separators=(",", ":")),
+    ]
+    if rtc:
+        receipt["camera-resize-width"] = 448
+        command.extend(["--camera-resize-width", "448"])
+    wire = {**params, "async_params": {**params["async_params"], "api_key": key}}
+    command.extend(["--infer-params", json.dumps(wire, separators=(",", ":"))])
+    # The URL can itself carry a credential in a query component.
+    receipt["model-address"] = urlsplit(address)._replace(query="", fragment="").geturl()
+    return command, receipt
+
+
 class Client:
-    """Launch the documented attached, synchronous, dual-arm-only Client.
+    """Launch the documented attached, dual-arm-only Client.
 
     The launcher accepts the key in --infer-params. It can be visible in the
     robot container's process arguments while the official Client is running.
@@ -95,7 +124,7 @@ class Client:
         self._session = None
         self._fault = None
 
-    def start(self, instruction, label, *, timeout):
+    def start(self, instruction, label, *, timeout, rtc=False):
         """Start inference and return the Linux process ID."""
         if sys.platform != "linux":
             raise RuntimeError("Run the real EX001 Client inside its Linux container")
@@ -118,22 +147,10 @@ class Client:
             key = os.getenv("WALLX_API_KEY", "").strip()
             if not key or "\r" in key or "\n" in key:
                 raise ValueError("Set WALLX_API_KEY in the Client environment")
-            return self._launch(instruction, label, timeout, address, key)
+            command, self.launch_parameters = client_command(instruction, self.embodiment, address, key, rtc)
+            return self._launch(label, timeout, key, command)
 
-    def _launch(self, instruction, label, timeout, address, key):
-        params = {
-            "action_horizon": 32,
-            "control_dt": 0.005,
-            "interpolate_multiplier": 7,
-            "async_params": {"algorithm": "sync", "api_key": key},
-        }
-        command = [
-            "bash", str(CLIENT_SCRIPT), "--attach", "--model-address", address,
-            "--infer-type", "sync", "--instruction", instruction,
-            "--embodiment", self.embodiment,
-            "--return-body", '{"car_pose":false,"head_pose":false,"lift":false}',
-            "--infer-params", json.dumps(params, separators=(",", ":")),
-        ]
+    def _launch(self, label, timeout, key, command):
         env = os.environ.copy()
         for name in ("QWEN_API_KEY", "XR_EX001_CLIENT_TOKEN", "XR_EX001_MONITOR_TOKEN"):
             env.pop(name, None)

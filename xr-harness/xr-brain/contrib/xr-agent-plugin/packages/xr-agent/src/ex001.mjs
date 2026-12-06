@@ -59,11 +59,13 @@ export function hostEx001Tools(ctx, config) {
   const controller = new AbortController();
   const logger = ctx.logger;
   const noteObservation = registerGarments(ctx);
+  const desktop = exec => ctx.get?.('xrRuntime')?.desktopJobs?.get(exec.agent?.session?.id);
   let owned;
   const call = (path, args, signal) =>
     request(config, path, { args, signal: AbortSignal.any([controller.signal, signal]) });
   const stop = async run => {
     const value = await request(config, runPath(run.id) + '/stop', { args: {} });
+    run.job?.emit('stop', { run_id: run.id, state: value.state, stop_confirmed: value.stop_confirmed });
     if (value.stop_confirmed === true && owned === run) owned = undefined;
     return value;
   };
@@ -94,6 +96,21 @@ export function hostEx001Tools(ctx, config) {
       render: render ?? ((_args, value) => [{ type: 'text', text: JSON.stringify(value) }]),
     },
   }));
+
+  if (ctx.get?.('xrRuntime')?.desktopJobs) register({
+    name: 'ex001_plan',
+    description: 'Publish a concise user-facing plan or revision with observable acceptance conditions before dispatching a step. Summarize decisions and evidence.',
+    parameters: inputSchema({ steps: { type: 'array', minItems: 1, maxItems: 12,
+      items: { type: 'string', maxLength: 400 } }, evidence: { type: 'string', maxLength: 800 } }, ['steps']),
+    async execute(args, exec) {
+      const job = desktop(exec);
+      if (job) {
+        job.planPublished = true;
+        job.emit('plan', args);
+      }
+      return { recorded: true };
+    },
+  });
 
   register({
     name: 'ex001_observe',
@@ -145,10 +162,15 @@ export function hostEx001Tools(ctx, config) {
         throw new Error(`Reconcile EX001 run ${owned.id} before sending a different command.`);
       }
       const previouslyOwned = owned !== undefined;
-      const run = owned ?? { id: args.request_id, agent: exec.agent };
+      const job = desktop(exec);
+      if (job && !job.planPublished) throw new Error('Publish the observable plan with ex001_plan before starting the Client.');
+      const run = owned ?? { id: args.request_id, agent: exec.agent, job };
       owned = run;
       try {
-        const result = await call('/v1/runs', args, exec.signal);
+        const payload = { ...args, rtc: job?.rtc ?? false };
+        job?.emit('dispatch', payload);
+        const result = await call('/v1/runs', payload, exec.signal);
+        job?.emit('client', { run_id: result.run_id, state: result.state, parameters: result.client_parameters });
         if (result.stop_confirmed === true && owned === run) owned = undefined;
         return result;
       } catch (error) {

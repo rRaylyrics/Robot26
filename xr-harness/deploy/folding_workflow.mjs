@@ -11,6 +11,10 @@ const services = {
   permissionPresets: { current: () => 'danger-full-access',
     resolve: () => ({ sandbox: 'danger-full-access', approval: 'never' }) },
 };
+const desktopEvents = [];
+const desktopJob = { rtc: true, emit: (type, value) => desktopEvents.push({ type, value }) };
+services.xrRuntime = { desktopJobs: new Map([['test-desktop', desktopJob]]) };
+agent.session.id = 'test-desktop';
 hostEx001Tools({
   get: key => services[key], logger: console, on() {}, effect: fn => fn(),
   tools: { register: tool => tools.set(tool.name, tool) },
@@ -23,7 +27,15 @@ const garment = { op: 'record', garment_id: 'red-hem', description: 'long wrap w
 await call('ex001_garments', { ...garment, state: 'pending', evidence: 'Short ends apart.' });
 const action = { instruction: 'Bring the two short ends of the red-hem wrap together.',
   request_id: 'wrap-fold', observation_id: before.id, timeout_s: 15 };
-assert.equal((await call('ex001_start', action)).state, 'running');
+await assert.rejects(call('ex001_start', action), /Publish the observable plan/);
+await call('ex001_plan', { steps: ['Bring the short ends together. Verify both edges after release.'] });
+const started = await call('ex001_start', action);
+assert.equal(started.state, 'running');
+assert.equal(started.client_parameters['infer-type'], 'async');
+assert.equal(started.client_parameters['infer-params'].async_params.algorithm, 'training_time_rtc');
+assert.equal(started.client_parameters['camera-resize-width'], 448);
+assert.equal(started.client_parameters['infer-params'].async_params.api_key, '<redacted>');
+assert.deepEqual(desktopEvents.map(x => x.type), ['plan', 'dispatch', 'client']);
 assert.equal((await call('ex001_status', {})).active.instruction, action.instruction);
 const viewer = 'http://127.0.0.1:' + viewerPort;
 let visible;

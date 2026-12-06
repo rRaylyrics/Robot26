@@ -83,6 +83,7 @@ class Bridge:
             "run_id": run_id,
             "state": run.state,
             "instruction": run.instruction,
+            "client_parameters": getattr(run.client, "launch_parameters", None),
             "stop_confirmed": run.stop_confirmed,
             "step_remaining_s": (max(0, run.deadline - self.clock())
                                  if run.state == "running" else 0),
@@ -128,7 +129,7 @@ class Bridge:
 
     def start(self, body):
         fields = {"request_id", "instruction", "observation_id", "timeout_s"}
-        if set(body) != fields:
+        if set(body) - {"rtc"} != fields or type(body.get("rtc", False)) is not bool:
             raise BridgeError(400, "invalid_request", f"Expected {', '.join(sorted(fields))}")
         run_id, instruction, observation_id, timeout = (body[key] for key in (
             "request_id", "instruction", "observation_id", "timeout_s"))
@@ -138,7 +139,8 @@ class Bridge:
                 or not isinstance(observation_id, str) or not re.fullmatch(r"[a-f0-9]{32}", observation_id)
                 or type(timeout) is not int or not 1 <= timeout <= STEP_LIMIT_S):
             raise BridgeError(400, "invalid_request", "Invalid run ID, instruction, observation ID or step timeout")
-        fingerprint = (instruction, observation_id, timeout)
+        rtc = body.get("rtc", False)
+        fingerprint = (instruction, observation_id, timeout, rtc)
         with self.control:
             self._refresh()
             existing = self.runs.get(run_id)
@@ -161,7 +163,7 @@ class Bridge:
             client = self.client_factory()
             duration = min(timeout, batch_deadline - started)
             try:
-                client.start(instruction, run_id, timeout=duration)
+                client.start(instruction, run_id, timeout=duration, rtc=rtc)
             except (ValueError, RuntimeError, OSError) as exc:
                 # Launch postconditions are inspected even when setup raises after spawn.
                 if not client.process_stopped:
@@ -382,12 +384,21 @@ def main():
     parser.add_argument("--data-root", type=Path, default=Path(__file__).parent / "var" / "ex001")
     parser.add_argument("--remaining-seconds", type=int,
                         help="Begin the batch countdown at bridge startup with 1–480 seconds remaining")
+    parser.add_argument("--env-stdin", action="store_true", help="Read the desktop configuration as one JSON line")
     args = parser.parse_args()
     if args.remaining_seconds is not None and not 1 <= args.remaining_seconds <= BATCH_LIMIT_S:
         parser.error("--remaining-seconds must be 1–480")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     os.umask(0o077)
     try:
+        if args.env_stdin:
+            allowed = {"XR_EX001_SDK_SERVER", "XR_EX001_CLIENT_TOKEN", "XR_EX001_MONITOR_TOKEN",
+                       "XR_EX001_ENABLE_MOTION", "XR_EX001_EMBODIMENT", "WALLX_MODEL_ADDRESS", "WALLX_API_KEY"}
+            values = json.loads(sys.stdin.buffer.readline(16385))
+            if (not isinstance(values, dict) or not values.keys() <= allowed
+                    or not all(isinstance(value, str) and "\0" not in value for value in values.values())):
+                raise ValueError("Invalid EX001 bridge configuration")
+            os.environ.update(values)
         observer = SDK(server=os.environ.get("XR_EX001_SDK_SERVER", ""))
         directory = args.data_root / uuid4().hex
         factory = None
@@ -408,9 +419,17 @@ def main():
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, interrupt)
+    def stop_on_disconnect():
+        # The desktop leaves its SSH stdin open for the lifetime of this run.
+        while sys.stdin.buffer.read(1):
+            pass
+        os.kill(os.getpid(), signal.SIGTERM)
+
     with server:
         LOG.info("EX001 bridge listening on http://127.0.0.1:%s", server.server_port)
         try:
+            if args.env_stdin:
+                threading.Thread(target=stop_on_disconnect, daemon=True).start()
             server.serve_forever()
         except KeyboardInterrupt:
             pass
