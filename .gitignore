@@ -10,3 +10,10 @@ __pycache__/
 /.pnpm-store/
 /logs/
 .env
+
+# 主办方提供api key
+/docs/主办方apikey.xlsx
+/docs/安全承诺书扫描件-李睿.pdf
+
+# 日志文件
+/xr-harness/debug.log
