@@ -17,4 +17,4 @@ python harness_example.py
 
 - 官方接入资料包括 [Wallx API + 推理教程](<docs/赛事资料/Wallx API + 推理教程.pdf>) 和 [量子一号 Pro 推理录制与三路相机](<docs/赛事资料/产品组 量子一号Pro 推理录制与三路相机.pdf>)。
 - 官方赛事资料包括 [选手手册](docs/赛事资料/ENGI-X_2026_选手手册.pdf)、[原子动作参考](docs/赛事资料/自变量-原子动作参考.xlsx)和[难度系数答复](<docs/赛事资料/回复：【工成狮队】关于黑客松产品赛道确定难度系数的一些问题.pdf>)。
-- 小组资料包括 [A 榜评测集](<docs/赛事资料/工成狮队 评测集（A 榜）.pdf>)和[现场小组架构说明](docs/架构设计/EX001-XR-Harness小组Agent.md)。架构说明中的操作台、Agent 功能和代码路径对应 `xr-harness-windows` 版本。
+- 小组资料包括 [A 榜评测集](<docs/赛事资料/工成狮队 评测集（A 榜）.pdf>)和本分支的 [EX001 同步 Harness 架构](docs/架构设计/EX001同步Harness架构.md)。
