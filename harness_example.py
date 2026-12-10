@@ -1,4 +1,5 @@
 import os
+from time import monotonic
 
 import msgpack
 import msgpack_numpy
@@ -8,7 +9,7 @@ from websockets.sync.server import serve
 
 from process_observation import process_observation
 from process_observation.qwen_vision import ENV_PATH, QwenError, load_dotenv
-from process_observation.subtask import SubtaskPlanner
+from process_observation.session import ObservationSession, ObservationSessionEnded
 from process_prediction import process_prediction
 from terminal_output import observation_for_terminal, send_with_terminal_output
 
@@ -19,6 +20,7 @@ if API_KEY is None:
     API_KEY = load_dotenv(ENV_PATH).get("WALLX_API_KEY", "")
 TIMEOUT = 60
 MAX_SIZE = 64 * 1024 * 1024
+POLL_INTERVAL = 0.05
 
 
 def unpack(frame):
@@ -44,20 +46,92 @@ def send_observation(api_ws, payload):
     )
 
 
-def receive_prediction(api_ws):
-    reply = unpack(api_ws.recv(timeout=TIMEOUT))
-    if not isinstance(reply, dict):
-        raise ValueError("API reply must be an object")
-    return reply
+def wait_for_prediction(api_ws, session, motion, deadline):
+    while session.allows(motion):
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            raise TimeoutError("Wall-X response timed out")
+        try:
+            return api_ws.recv(timeout=min(POLL_INTERVAL, remaining))
+        except TimeoutError:
+            continue
+    return None
 
 
-def return_prediction(client_ws, reply):
-    send_with_terminal_output(client_ws, reply, "Client", pack_payload=pack)
+def return_prediction(client_ws, reply, *, before_send=None):
+    return send_with_terminal_output(client_ws, reply, "Client", pack_payload=pack, before_send=before_send)
+
+
+def discard_obsolete_response(api_ws, deadline):
+    if deadline is None:
+        return None
+    try:
+        api_ws.recv(timeout=0)
+    except TimeoutError:
+        if monotonic() >= deadline:
+            raise TimeoutError("Obsolete Wall-X response timed out") from None
+        return deadline
+    print("Discarded obsolete Wall-X response", flush=True)
+    return None
+
+
+def return_hold(client_ws, session, embodiment):
+    session.poll()
+    return_prediction(client_ws, session.hold(embodiment))
+    print("hold chunk returned", flush=True)
+
+
+def run_sync_loop(client_ws, api_ws, session):
+    obsolete_deadline = None
+    while True:
+        # 1. 接收 Client 观测。
+        request = receive_observation(client_ws)
+
+        # 2. 处理观测，取得当前子任务指令。
+        payload = process_observation(request)
+        motion = session.observe(payload)
+        obsolete_deadline = discard_obsolete_response(api_ws, obsolete_deadline)
+        embodiment = payload["embodiment"]
+        if motion is None or obsolete_deadline is not None or not session.allows(motion):
+            return_hold(client_ws, session, embodiment)
+            continue
+
+        # 3. 将观测和当前指令发给 Wall-X。
+        send_observation(api_ws, {**payload, "instruction": motion.instruction})
+
+        # 4. 接收 Wall-X 的预测。
+        deadline = monotonic() + TIMEOUT
+        frame = wait_for_prediction(api_ws, session, motion, deadline)
+        if frame is None:
+            obsolete_deadline = deadline
+            print("Abandoned pending Wall-X action for handoff", flush=True)
+            return_hold(client_ws, session, embodiment)
+            continue
+        if not session.allows(motion):
+            print("Discarded obsolete Wall-X action chunk", flush=True)
+            return_hold(client_ws, session, embodiment)
+            continue
+
+        # 5. 解码并校验预测动作。
+        prediction = unpack(frame)
+        if not isinstance(prediction, dict):
+            raise ValueError("API reply must be an object")
+        reply = process_prediction(prediction, embodiment)
+
+        # 6. 发送前复核子任务状态，再把动作发给 Client。
+        if not return_prediction(client_ws, reply, before_send=lambda: session.allows(motion)):
+            print("Discarded obsolete Wall-X action chunk", flush=True)
+            return_hold(client_ws, session, embodiment)
+            continue
+
+        if "error" not in reply:
+            session.action_sent(reply)
+        print("error returned" if "error" in reply else "chunk returned", flush=True)
 
 
 def handle_client(client_ws):
     headers = {"Authorization": f"Bearer {API_KEY}"} if API_KEY else None
-    planner = SubtaskPlanner()
+    session = ObservationSession()
     try:
         with connect(
             API_URL,
@@ -74,23 +148,20 @@ def handle_client(client_ws):
             if not isinstance(metadata, dict) or "error" in metadata:
                 raise ValueError("invalid API handshake")
             client_ws.send(metadata_frame)
-
-            while True:
-                request = receive_observation(client_ws)
-                payload = process_observation(request, planner=planner)
-                send_observation(api_ws, payload)
-                prediction = receive_prediction(api_ws)
-                reply = process_prediction(prediction, payload["embodiment"])
-                return_prediction(client_ws, reply)
-                print("error returned" if "error" in reply else "chunk returned", flush=True)
+            run_sync_loop(client_ws, api_ws, session)
     except ConnectionClosed:
         pass
+    except ObservationSessionEnded as end:
+        print(f"Observation session ended: {end.status}", flush=True)
+        client_ws.close(code=1000, reason=f"Observation session ended: {end.status}")
     except QwenError as exc:
-        print(f"Subtask planning failed: {exc}", flush=True)
-        client_ws.close(code=1011, reason="Subtask planning failed")
+        print(f"Observation processing failed: {exc}", flush=True)
+        client_ws.close(code=1011, reason="Observation processing failed")
     except Exception as exc:
         print(f"Example failed: {type(exc).__name__}; stop client inference.", flush=True)
         client_ws.close(code=1011, reason="Invalid data or API failure")
+    finally:
+        session.close()
 
 
 if __name__ == "__main__":

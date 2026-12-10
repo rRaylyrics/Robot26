@@ -27,7 +27,7 @@ def observation_for_terminal(payload):
     return {**payload, "observation": {**observation, "images": remaining_images}}
 
 
-def send_with_terminal_output(websocket, payload, destination, *, pack_payload, display_payload=None):
+def send_with_terminal_output(websocket, payload, destination, *, pack_payload, display_payload=None, before_send=None):
     frame = pack_payload(payload)
     shown = payload if display_payload is None else display_payload
     try:
@@ -39,4 +39,7 @@ def send_with_terminal_output(websocket, payload, destination, *, pack_payload, 
                              "payload": base64.b64encode(display_frame).decode("ascii")})
     sys.stdout.write(record + "\n")
     sys.stdout.flush()
+    if before_send is not None and not before_send():
+        return False
     websocket.send(frame)
+    return True

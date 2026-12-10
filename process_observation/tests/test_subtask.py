@@ -2,14 +2,10 @@ import base64
 from contextlib import redirect_stdout
 import io
 import json
-from threading import Thread
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import numpy as np
-from websockets.exceptions import ConnectionClosedError
-from websockets.sync.client import connect
-from websockets.sync.server import serve
 
 import harness_example as harness
 from process_observation import process_observation
@@ -28,13 +24,14 @@ PLAN = {
 
 
 def request(instruction=INITIAL_TASK):
+    arm = {"position": np.array([0, 1, 2]), "rotation_rpy": [0, 0, 0], "gripper": 0.5}
     return {
         "instruction": instruction,
         "embodiment": EMBODIMENT,
         "normalization": "provided",
         "observation": {
             "images": {"front": JPEG, "left_wrist": base64.b64encode(JPEG).decode("ascii")},
-            "state": {"left_ee": {"position": np.array([0, 1, 2])}},
+            "state": {"left_ee": arm, "right_ee": arm},
         },
     }
 
@@ -80,40 +77,14 @@ class SubtaskTests(unittest.TestCase):
             process_observation(source, planner=SubtaskPlanner(client))
         client.complete.assert_not_called()
 
-    def test_websocket_uses_same_subtask_and_stops_if_initial_task_changes(self):
-        remote_requests = []
-        metadata = harness.pack({"mock_wallx": True})
-        arm = {"position": np.zeros((32, 3)), "rotation_rpy": np.zeros((32, 3)), "gripper": np.zeros(32)}
-        response = harness.pack({"embodiment": EMBODIMENT, "actions": {"left_ee": arm, "right_ee": arm}})
+    def test_current_plan_rejects_a_different_initial_task(self):
         client = stub_planner()
-
-        def mock_wallx(websocket):
-            websocket.send(metadata)
-            for _ in range(2):
-                remote_requests.append(harness.unpack(websocket.recv(timeout=4)))
-                websocket.send(response)
-
-        with serve(mock_wallx, "127.0.0.1", 0) as upstream:
-            Thread(target=upstream.serve_forever, daemon=True).start()
-            endpoint = f"ws://127.0.0.1:{upstream.socket.getsockname()[1]}"
-            with (patch.object(harness, "API_URL", endpoint),
-                  patch.object(harness, "API_KEY", ""),
-                  patch("process_observation.subtask.QwenVision.from_environment", return_value=client),
-                  redirect_stdout(io.StringIO())):
-                with serve(harness.handle_client, "127.0.0.1", 0) as relay:
-                    Thread(target=relay.serve_forever, daemon=True).start()
-                    url = f"ws://127.0.0.1:{relay.socket.getsockname()[1]}"
-                    with connect(url, proxy=None) as robot:
-                        self.assertEqual(robot.recv(timeout=4), metadata)
-                        for _ in range(2):
-                            robot.send(harness.pack(request()))
-                            self.assertEqual(robot.recv(timeout=4), response)
-                        robot.send(harness.pack(request("A different task.")))
-                        with self.assertRaises(ConnectionClosedError):
-                            robot.recv(timeout=4)
+        planner = SubtaskPlanner(client)
+        with redirect_stdout(io.StringIO()):
+            process_observation(request(), planner=planner)
+        with self.assertRaises(QwenError):
+            process_observation(request("A different task."), planner=planner)
         self.assertEqual(client.complete.call_count, 1)
-        self.assertEqual([item["instruction"] for item in remote_requests], [PLAN["instruction"]] * 2)
-        self.assertTrue(all(item["observation"]["images"]["front"] == JPEG for item in remote_requests))
 
 
 if __name__ == "__main__":

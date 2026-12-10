@@ -1,0 +1,253 @@
+from contextlib import redirect_stdout
+from io import StringIO
+import json
+from queue import Queue
+from threading import Event, Thread
+from time import monotonic, sleep
+import unittest
+from unittest.mock import Mock, patch
+
+import numpy as np
+from websockets.sync.client import connect
+from websockets.sync.server import serve
+
+import harness_example as harness
+from process_observation.judge import judge_subtask
+from process_observation.observations import Observation
+from process_observation.qwen_vision import QwenResponse
+from process_observation.session import ObservationSession, ObservationSessionEnded
+from process_observation.subtask import Subtask
+
+
+EMBODIMENT = "quanta_x1_pro/gripper-g"
+INITIAL = "Fold the towel and put it in the yellow frame."
+FIRST = Subtask("Grasp the near edge.", "Both grippers hold the edge.", "Fold and place the towel.")
+SECOND = Subtask("Fold the towel.", "The towel lies folded.", "")
+
+
+def request(x=0.1, gripper=0.2):
+    arm = {"position": [x, 0.02, 0.15], "rotation_rpy": [0.01, 0, 0], "gripper": gripper}
+    return {"instruction": INITIAL, "normalization": "provided", "embodiment": EMBODIMENT,
+            "observation": {"images": {view: b"\xff\xd8" + view.encode()
+                                      for view in ("front", "left_wrist", "right_wrist")},
+                            "state": {"left_ee": arm, "right_ee": arm}}}
+
+
+def action(x):
+    arm = {"position": [[x, 0, 0]] * 32, "rotation_rpy": [[0, 0, 0]] * 32,
+           "gripper": [0.4] * 32}
+    return {"embodiment": EMBODIMENT, "actions": {"left_ee": arm, "right_ee": arm}}
+
+
+def verdict(status, evidence=("after.front",)):
+    return {"status": status, "reason": f"Observed {status}", "evidence": evidence}
+
+
+def until(condition):
+    deadline = monotonic() + 4
+    while monotonic() < deadline:
+        result = condition()
+        if result:
+            return result
+        sleep(0.01)
+    raise AssertionError("condition did not become true")
+
+
+class ControlledQwen:
+    def __init__(self):
+        self.requests = Queue()
+        self.replies = Queue()
+
+    def complete(self, prompt, images, *, system_prompt):
+        self.requests.put((json.loads(prompt), images))
+        reply = self.replies.get(timeout=4)
+        return QwenResponse(json.dumps(reply), 0.01, False)
+
+    def respond(self, result):
+        self.replies.put(vars(result) if isinstance(result, Subtask) else result)
+
+
+class JudgeTests(unittest.TestCase):
+    def make_session(self):
+        qwen = ControlledQwen()
+        session = ObservationSession(qwen)
+        self.addCleanup(session.close)
+        self.assertIsNone(session.observe(request()))
+        qwen.requests.get(timeout=4)
+        qwen.respond(FIRST)
+        motion = until(lambda: session.observe(request()))
+        return qwen, session, motion
+
+    def test_old_evidence_cannot_confirm_completion(self):
+        client = Mock()
+        client.complete.return_value = QwenResponse(json.dumps(verdict("complete", ("before.front",))), 0.01, False)
+        result = judge_subtask(
+            client, FIRST, Observation.from_payload(request(), 1), Observation.from_payload(request(), 2),
+        )
+        self.assertEqual(result.status, "uncertain")
+
+    def test_failed_subtask_replans_original_remaining_task(self):
+        with redirect_stdout(StringIO()):
+            qwen, session, _ = self.make_session()
+            session.action_sent(action(0.8))
+            session.observe(request(0.3))
+            qwen.requests.get(timeout=4)
+            qwen.respond(verdict("failed"))
+            until(lambda: (session.poll(), session.phase == "planning")[1])
+            new_plan, _ = qwen.requests.get(timeout=4)
+            self.assertEqual(new_plan["remaining_task"], INITIAL)
+            self.assertNotEqual(new_plan["remaining_task"], FIRST.remainder)
+            qwen.respond(SECOND)
+            until(lambda: session.observe(request(0.3)))
+
+    def test_uncertain_does_not_replan(self):
+        with redirect_stdout(StringIO()):
+            qwen, session, _ = self.make_session()
+            session.action_sent(action(0.8))
+            session.observe(request(0.3))
+            qwen.requests.get(timeout=4)
+            qwen.respond(verdict("uncertain", ()))
+            with self.assertRaises(ObservationSessionEnded) as caught:
+                until(lambda: (session.poll(), False)[1])
+            self.assertEqual(caught.exception.status, "uncertain")
+            self.assertEqual(session.remaining_instruction, INITIAL)
+            self.assertTrue(qwen.requests.empty())
+
+    def test_final_completion_ends_without_another_plan(self):
+        with redirect_stdout(StringIO()):
+            qwen = ControlledQwen()
+            session = ObservationSession(qwen)
+            self.addCleanup(session.close)
+            session.observe(request())
+            qwen.requests.get(timeout=4)
+            qwen.respond(SECOND)
+            until(lambda: session.observe(request()))
+            session.action_sent(action(0.8))
+            session.observe(request(0.3))
+            qwen.requests.get(timeout=4)
+            qwen.respond(verdict("complete"))
+            with self.assertRaises(ObservationSessionEnded) as caught:
+                until(lambda: (session.poll(), False)[1])
+            self.assertEqual(caught.exception.status, "complete")
+            self.assertEqual(session.remaining_instruction, "")
+            self.assertTrue(qwen.requests.empty())
+
+    def test_final_send_gate_discards_prepared_chunk(self):
+        robot = Mock()
+        with redirect_stdout(StringIO()):
+            self.assertFalse(harness.return_prediction(robot, action(0.8), before_send=lambda: False))
+        robot.send.assert_not_called()
+
+    def test_late_completion_needs_evidence_after_last_sent_motion(self):
+        with redirect_stdout(StringIO()):
+            qwen, session, motion = self.make_session()
+            session.action_sent(action(0.8))
+            next_motion = session.observe(request(0.15))
+            qwen.requests.get(timeout=4)
+            self.assertEqual(motion, next_motion)
+            session.action_sent(action(0.81))
+            session.observe(request(0.2))
+            qwen.respond(verdict("complete"))
+            until(lambda: (session.poll(), session.phase == "confirming")[1])
+            confirmation, _ = qwen.requests.get(timeout=4)
+            self.assertEqual(confirmation["observations"][1]["measured_state"]["left_ee"]["position"][0], 0.2)
+            self.assertFalse(session.allows(motion))
+            self.assertEqual(session.remaining_instruction, INITIAL)
+            qwen.respond(verdict("complete"))
+            until(lambda: (session.poll(), session.phase == "planning")[1])
+            next_plan, _ = qwen.requests.get(timeout=4)
+            self.assertEqual(next_plan["remaining_task"], FIRST.remainder)
+            qwen.respond(SECOND)
+            self.assertEqual(until(lambda: session.observe(request(0.2))).instruction, SECOND.instruction)
+
+    def test_late_running_result_judges_only_the_latest_pending_observation(self):
+        with redirect_stdout(StringIO()):
+            qwen, session, motion = self.make_session()
+            session.action_sent(action(0.8))
+            session.observe(request(0.15))
+            qwen.requests.get(timeout=4)
+            for x in (0.2, 0.25, 0.3):
+                self.assertTrue(session.allows(motion))
+                session.action_sent(action(0.8))
+                session.observe(request(x))
+            self.assertTrue(qwen.requests.empty())
+            qwen.respond(verdict("running"))
+            until(lambda: (session.poll(), not qwen.requests.empty())[1])
+            latest, _ = qwen.requests.get(timeout=4)
+            self.assertEqual(latest["observations"][1]["measured_state"]["left_ee"]["position"][0], 0.3)
+            qwen.respond(verdict("running"))
+
+    def test_websocket_holds_while_old_wallx_reply_is_still_pending(self):
+        qwen = ControlledQwen()
+        old_requested = Event()
+        release_old = Event()
+        sent_to_wallx = []
+        metadata = harness.pack({"ready": True})
+        first = harness.pack(action(0.8))
+        obsolete = harness.pack(action(0.9))
+        second = harness.pack(action(0.7))
+
+        def wallx(ws):
+            ws.send(metadata)
+            for reply in (first, obsolete, second):
+                packet = harness.unpack(ws.recv(timeout=4))
+                sent_to_wallx.append(packet["instruction"])
+                if reply == obsolete:
+                    old_requested.set()
+                    if not release_old.wait(4):
+                        return
+                ws.send(reply)
+
+        output = StringIO()
+        try:
+            with serve(wallx, "127.0.0.1", 0) as upstream:
+                Thread(target=upstream.serve_forever, daemon=True).start()
+                upstream_url = f"ws://127.0.0.1:{upstream.socket.getsockname()[1]}"
+                with (patch.object(harness, "API_URL", upstream_url), patch.object(harness, "API_KEY", ""),
+                      patch("process_observation.subtask.QwenVision.from_environment", return_value=qwen),
+                      redirect_stdout(output)):
+                    with serve(harness.handle_client, "127.0.0.1", 0) as relay:
+                        Thread(target=relay.serve_forever, daemon=True).start()
+                        relay_url = f"ws://127.0.0.1:{relay.socket.getsockname()[1]}"
+                        with connect(relay_url, proxy=None) as robot:
+                            self.assertEqual(robot.recv(timeout=4), metadata)
+
+                            def exchange(x):
+                                robot.send(harness.pack(request(x)))
+                                return robot.recv(timeout=4)
+
+                            started = harness.unpack(exchange(0.1))
+                            np.testing.assert_array_equal(started["actions"]["left_ee"]["position"],
+                                                          [[0.1, 0.02, 0.15]] * 32)
+                            qwen.requests.get(timeout=4)
+                            qwen.respond(FIRST)
+                            until(lambda: exchange(0.12) == first)
+
+                            robot.send(harness.pack(request(0.2)))
+                            judge_payload, images = qwen.requests.get(timeout=4)
+                            self.assertEqual(len(images), 6)
+                            self.assertIn("observations", judge_payload)
+                            self.assertTrue(old_requested.wait(4), "Wall-X blocked on Qwen judgment")
+                            qwen.respond(verdict("complete"))
+                            handoff_frame = robot.recv(timeout=4)
+                            self.assertNotEqual(handoff_frame, obsolete)
+                            targets = harness.unpack(handoff_frame)["actions"]
+                            for arm in ("left_ee", "right_ee"):
+                                np.testing.assert_array_equal(targets[arm]["position"], [[0.2, 0.02, 0.15]] * 32)
+                                self.assertEqual(targets[arm]["gripper"], [0.4] * 32)
+                            plan, _ = qwen.requests.get(timeout=4)
+                            self.assertEqual(plan["remaining_task"], FIRST.remainder)
+                            self.assertEqual(exchange(0.23), handoff_frame)
+                            qwen.respond(SECOND)
+                            self.assertEqual(exchange(0.25), handoff_frame)
+                            release_old.set()
+                            until(lambda: exchange(0.27) == second)
+        finally:
+            release_old.set()
+
+        self.assertEqual(sent_to_wallx, [FIRST.instruction, FIRST.instruction, SECOND.instruction])
+        self.assertIn("Discarded obsolete Wall-X response", output.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()
