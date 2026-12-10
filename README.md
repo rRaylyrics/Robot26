@@ -1,10 +1,12 @@
 # Wall-X 同步 Harness 示例
 
-`harness_example.py` 按现场推理教程第五章第 1–8 节整理。它沿用 Client 的任务指令，转发上游 metadata 和每轮观测，校验并返回完整的双臂动作。官方 Client 负责采集和执行。
+`harness_example.py` 按现场推理教程第五章第 1–8 节整理。它转发上游 metadata 和每轮观测，校验并返回完整的双臂动作。官方 Client 负责采集和执行。
 
 ## 启动
 
-在笔记本上用 Python 3.10 或更新版本安装依赖。运行脚本前，在当前终端环境设置 `WALLX_API_KEY`，如现场下发了独立推理地址，同时设置 `WALLX_ENDPOINT`。监听地址和端口默认是 `0.0.0.0:8001`，可用 `HARNESS_HOST` 和 `HARNESS_PORT` 调整。
+在笔记本上用 Python 3.10 或更新版本安装依赖。运行脚本前，在项目根目录的 `.env` 中填入 `WALLX_API_KEY`。如果当前终端也设置了 `WALLX_API_KEY`，脚本优先使用终端里的值。如现场下发了独立推理地址，在终端设置 `WALLX_ENDPOINT`。监听地址和端口默认是 `0.0.0.0:8001`，可用 `HARNESS_HOST` 和 `HARNESS_PORT` 调整。
+
+在项目根目录的 `.env` 中填入 `QWEN_API_KEY`。Client 的 `--instruction` 是初始任务。每条连接收到首轮观测时，Harness 用 `qwen3.8-flash` 生成一个子任务，终端的 `subtask_plan` 记录包含 Wall-X 指令、完成条件和候选余令。后续观测沿用同一个子任务指令，候选余令暂时只显示。测试完当前子任务后按官方流程停止 Client。
 
 ```powershell
 python -m pip install -r requirements.txt

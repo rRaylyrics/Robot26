@@ -1,7 +1,7 @@
 import copy
 
 
-def process_observation(request):
+def process_observation(request, *, planner=None):
     payload = copy.deepcopy(request)
     if any(key in payload for key in ("use_rtc", "prev_action_chunk", "inference_delay")):
         raise ValueError("this example uses sync inference without RTC")
@@ -11,4 +11,6 @@ def process_observation(request):
     if not isinstance(instruction, str) or not instruction.strip():
         raise ValueError("instruction must be a non-empty string")
     payload["instruction"] = instruction.strip()
+    if planner is not None:
+        payload["instruction"] = planner.plan(payload).instruction
     return payload

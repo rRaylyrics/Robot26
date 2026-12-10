@@ -7,12 +7,16 @@ from websockets.sync.client import connect
 from websockets.sync.server import serve
 
 from process_observation import process_observation
+from process_observation.qwen_vision import ENV_PATH, QwenError, load_dotenv
+from process_observation.subtask import SubtaskPlanner
 from process_prediction import process_prediction
 from terminal_output import observation_for_terminal, send_with_terminal_output
 
 
 API_URL = os.environ.get("WALLX_ENDPOINT", "wss://maas-api.x2robot.com/v1/vla/wallx")
-API_KEY = os.environ.get("WALLX_API_KEY", "")
+API_KEY = os.environ.get("WALLX_API_KEY")
+if API_KEY is None:
+    API_KEY = load_dotenv(ENV_PATH).get("WALLX_API_KEY", "")
 TIMEOUT = 60
 MAX_SIZE = 64 * 1024 * 1024
 
@@ -53,6 +57,7 @@ def return_prediction(client_ws, reply):
 
 def handle_client(client_ws):
     headers = {"Authorization": f"Bearer {API_KEY}"} if API_KEY else None
+    planner = SubtaskPlanner()
     try:
         with connect(
             API_URL,
@@ -72,7 +77,7 @@ def handle_client(client_ws):
 
             while True:
                 request = receive_observation(client_ws)
-                payload = process_observation(request)
+                payload = process_observation(request, planner=planner)
                 send_observation(api_ws, payload)
                 prediction = receive_prediction(api_ws)
                 reply = process_prediction(prediction, payload["embodiment"])
@@ -80,6 +85,9 @@ def handle_client(client_ws):
                 print("error returned" if "error" in reply else "chunk returned", flush=True)
     except ConnectionClosed:
         pass
+    except QwenError as exc:
+        print(f"Subtask planning failed: {exc}", flush=True)
+        client_ws.close(code=1011, reason="Subtask planning failed")
     except Exception as exc:
         print(f"Example failed: {type(exc).__name__}; stop client inference.", flush=True)
         client_ws.close(code=1011, reason="Invalid data or API failure")

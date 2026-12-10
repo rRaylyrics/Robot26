@@ -130,15 +130,18 @@ class QwenVision:
             raise QwenError("QWEN_TIMEOUT_SECONDS 须为秒数。") from None
         return cls(values.get("QWEN_BASE_URL", DEFAULT_URL), values.get("QWEN_API_KEY", ""), timeout)
 
-    def complete(self, prompt, images=()):
+    def complete(self, prompt, images=(), *, system_prompt=None):
         content = [{"type": "text", "text": prompt}]
         for mime, image in images:
             encoded = base64.b64encode(image).decode("ascii")
             content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{encoded}"}})
+        messages = [{"role": "user", "content": content}]
+        if system_prompt is not None:
+            messages.insert(0, {"role": "system", "content": system_prompt})
         body = json.dumps({
             "model": MODEL,
             "reasoning_effort": REASONING_EFFORT,
-            "messages": [{"role": "user", "content": content}],
+            "messages": messages,
             "max_tokens": 256,
         }).encode("utf-8")
         request = Request(self.url, data=body, headers={
