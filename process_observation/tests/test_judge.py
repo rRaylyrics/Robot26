@@ -28,7 +28,7 @@ SECOND = Subtask("Fold the towel.", "The towel lies folded.", "")
 def request(x=0.1, gripper=0.2):
     arm = {"position": [x, 0.02, 0.15], "rotation_rpy": [0.01, 0, 0], "gripper": gripper}
     return {"instruction": INITIAL, "normalization": "provided", "embodiment": EMBODIMENT,
-            "observation": {"images": {view: b"\xff\xd8" + view.encode()
+            "observation": {"images": {view: b"\xff\xd8" + f"{view}:{x}".encode()
                                       for view in ("front", "left_wrist", "right_wrist")},
                             "state": {"left_ee": arm, "right_ee": arm}}}
 
@@ -39,8 +39,8 @@ def action(x):
     return {"embodiment": EMBODIMENT, "actions": {"left_ee": arm, "right_ee": arm}}
 
 
-def verdict(status, evidence=("after.front",)):
-    return {"status": status, "reason": f"Observed {status}", "evidence": evidence}
+def verdict(status, evidence=("after.front",), *, reason=None):
+    return {"status": status, "reason": reason or f"Observed {status}", "evidence": evidence}
 
 
 def until(condition):
@@ -86,19 +86,45 @@ class JudgeTests(unittest.TestCase):
         )
         self.assertEqual(result.status, "uncertain")
 
-    def test_failed_subtask_replans_original_remaining_task(self):
-        with redirect_stdout(StringIO()):
+    def test_failed_subtask_replans_with_evidence_and_latest_observation(self):
+        terminal = StringIO()
+        with redirect_stdout(terminal):
             qwen, session, _ = self.make_session()
             session.action_sent(action(0.8))
             session.observe(request(0.3))
-            qwen.requests.get(timeout=4)
-            qwen.respond(verdict("failed"))
+            judged, _ = qwen.requests.get(timeout=4)
+            session.observe(request(0.35))
+            qwen.respond(verdict("failed", ("before.left_ee", "after.front", "after.right_ee"),
+                                 reason="The right corner slipped from the gripper."))
             until(lambda: (session.poll(), session.phase == "planning")[1])
-            new_plan, _ = qwen.requests.get(timeout=4)
+            new_plan, images = qwen.requests.get(timeout=4)
             self.assertEqual(new_plan["remaining_task"], INITIAL)
             self.assertNotEqual(new_plan["remaining_task"], FIRST.remainder)
+            self.assertEqual(new_plan["measured_state"]["right_ee"]["position"][0], 0.35)
+            failure = new_plan["failure"]
+            self.assertEqual(failure["instruction"], FIRST.instruction)
+            self.assertEqual(failure["reason"], "The right corner slipped from the gripper.")
+            self.assertEqual(failure["judged_motion"], 1)
+            before, after = judged["observations"]
+            self.assertGreater(failure["latest_observation"], after["observation_number"])
+            self.assertEqual(failure["evidence"], [
+                {"source": "before.left_ee", "observation_number": before["observation_number"],
+                 "measured_state": request(0.1)["observation"]["state"]["left_ee"]},
+                {"source": "after.front", "observation_number": after["observation_number"],
+                 "image_label": "failure.after.front"},
+                {"source": "after.right_ee", "observation_number": after["observation_number"],
+                 "measured_state": request(0.3)["observation"]["state"]["right_ee"]},
+            ])
+            self.assertEqual(new_plan["image_order"], ["front", "left_wrist", "right_wrist", "failure.after.front"])
+            self.assertEqual(images[0], ("image/jpeg", request(0.35)["observation"]["images"]["front"]))
+            self.assertEqual(images[-1], ("image/jpeg", request(0.3)["observation"]["images"]["front"]))
             qwen.respond(SECOND)
-            until(lambda: session.observe(request(0.3)))
+            self.assertEqual(until(lambda: session.observe(request(0.35))).instruction, SECOND.instruction)
+        plans = [json.loads(line) for line in terminal.getvalue().splitlines() if '"event": "subtask_plan"' in line]
+        self.assertNotIn("failed_motion", plans[0])
+        self.assertEqual(plans[1]["failed_motion"], 1)
+        self.assertEqual(plans[1]["success_condition"], SECOND.success_condition)
+        self.assertEqual(plans[1]["remainder"], SECOND.remainder)
 
     def test_uncertain_does_not_replan(self):
         with redirect_stdout(StringIO()):
@@ -157,8 +183,42 @@ class JudgeTests(unittest.TestCase):
             until(lambda: (session.poll(), session.phase == "planning")[1])
             next_plan, _ = qwen.requests.get(timeout=4)
             self.assertEqual(next_plan["remaining_task"], FIRST.remainder)
+            self.assertNotIn("failure", next_plan)
             qwen.respond(SECOND)
             self.assertEqual(until(lambda: session.observe(request(0.2))).instruction, SECOND.instruction)
+
+    def test_replans_only_from_latest_confirmed_failure(self):
+        with redirect_stdout(StringIO()):
+            qwen, session, _ = self.make_session()
+            session.action_sent(action(0.8))
+            session.observe(request(0.15))
+            qwen.requests.get(timeout=4)
+            qwen.respond(verdict("complete"))
+            until(lambda: (session.poll(), session.phase == "planning")[1])
+            qwen.requests.get(timeout=4)
+            qwen.respond(SECOND)
+            until(lambda: session.observe(request(0.15)))
+
+            session.action_sent(action(0.82))
+            session.observe(request(0.2))
+            qwen.requests.get(timeout=4)
+            session.action_sent(action(0.83))
+            session.observe(request(0.25))
+            qwen.respond(verdict("failed", reason="Stale failure"))
+            until(lambda: (session.poll(), session.phase == "confirming")[1])
+            confirmation, _ = qwen.requests.get(timeout=4)
+            self.assertNotIn("failure", confirmation)
+            qwen.respond(verdict("failed", reason="Confirmed latest failure"))
+            until(lambda: (session.poll(), session.phase == "planning")[1])
+            new_plan, images = qwen.requests.get(timeout=4)
+            self.assertEqual(new_plan["remaining_task"], FIRST.remainder)
+            self.assertEqual(new_plan["failure"]["instruction"], SECOND.instruction)
+            self.assertEqual(new_plan["failure"]["reason"], "Confirmed latest failure")
+            self.assertEqual(new_plan["failure"]["judged_motion"], 3)
+            self.assertEqual(new_plan["failure"]["evidence"][0]["image_label"], "front")
+            self.assertEqual(len(images), 3)
+            qwen.respond(SECOND)
+            until(lambda: session.observe(request(0.25)))
 
     def test_late_running_result_judges_only_the_latest_pending_observation(self):
         with redirect_stdout(StringIO()):

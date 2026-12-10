@@ -9,7 +9,7 @@ from process_prediction.hold import hold_prediction
 from .judge import STATUSES, judge_subtask
 from .observations import ARMS, Observation
 from .qwen_vision import QwenError
-from .subtask import SubtaskPlanner
+from .subtask import FailedSubtask, SubtaskPlanner
 
 
 class ObservationSessionEnded(Exception):
@@ -74,10 +74,12 @@ class ObservationSession:
             return Motion(self.generation, self.subtask.instruction)
         return None
 
-    def start_plan(self):
+    def start_plan(self, *, failure=None):
         self.phase = "planning"
         self.generation += 1
-        self.plan_job = self.worker.submit(self.planner.propose, self.payload, self.remaining_instruction)
+        self.plan_job = self.worker.submit(
+            self.planner.propose, self.payload, self.remaining_instruction, failure=failure
+        )
 
     def start_judge_if_ready(self):
         pair = self.latest_pair
@@ -133,7 +135,18 @@ class ObservationSession:
             self.remaining_instruction = self.subtask.remainder
             if not self.remaining_instruction:
                 raise ObservationSessionEnded("complete")
-        self.start_plan()
+            self.start_plan()
+            return
+
+        self.start_plan(failure=FailedSubtask(
+            instruction=self.subtask.instruction,
+            reason=judgment.reason,
+            evidence=judgment.evidence,
+            judged_motion=pair.number,
+            before=pair.before,
+            after=pair.after,
+            latest_observation=self.observation.number,
+        ))
 
     def allows(self, motion):
         self.poll()
