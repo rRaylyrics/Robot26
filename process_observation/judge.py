@@ -1,21 +1,21 @@
-"""Judge the current subtask using before-action and after-action observations."""
+"""Judge the whole subtask using its starting and latest camera views."""
 
 from dataclasses import dataclass
 
-from .observations import ARMS, encode_context, read_json_object
-from .qwen_vision import QwenError
+from .observations import CAMERA_NAMES, encode_context, read_json_object
+from .qwen_vision import LabeledImage, QwenError
 
 
-JUDGE_PROMPT = """你是 EX001 的独立视觉验收器。用动作前后实际的相机画面和双臂末端、夹爪实测状态判断当前子任务。
-只按给定的 success_condition 判断。指令、动作块已返回以及夹爪闭合本身都不能证明已经抓稳或完成。
-complete：动作后证据证明所有完成条件均已满足。
-running：动作后证据表明有进展，但完成条件尚未全部满足。
-failed：动作后明确看见失败，例如抓空、掉落、抓错对象或偏离目标。
-uncertain：画面遮挡、观测缺失或无法从证据区分上述状态。
+JUDGE_PROMPT = """你是 EX001 的独立视觉验收器。每张图前一条文字标注了它的来源。before 是当前子任务第一块动作发送前的画面，after 是本次验收的最新画面。
+对照两组画面，按给定的 success_condition 判断整个子任务的结果。综合可用的正面及左右腕视角。仅凭夹爪闭合无法确认物体已被抓稳。
+complete：最新画面证明所有完成条件均已满足。
+running：画面表明任务仍在推进，部分完成条件尚未满足。
+failed：最新画面有明确的失败证据，例如抓空、掉落、抓错对象或偏离目标。
+uncertain：遮挡、缺少必要视角或画面证据不足以区分上述状态。
 只返回 JSON：{"status":"complete|running|failed|uncertain","reason":"简述前后的物理变化及依据",
 "evidence":["after.front","after.left_wrist"]}。
-evidence 只能使用输入中列出的实际来源名。complete 至少引用一路 after 相机画面。
-running 和 failed 至少引用一个 after 来源。看不清可以用空数组。不要提出新指令或子任务。"""
+evidence 只能引用图前标签中的相机来源名。complete、running 和 failed 至少引用一路 after 相机画面。
+看不清可以用空数组。不要提出新指令或子任务。"""
 
 STATUSES = {
     "complete": "已完成",
@@ -33,27 +33,22 @@ class Judgment:
     elapsed_seconds: float | None = None
 
 
-def judge_subtask(client, subtask, before, after):
-    if not before.images or not after.images:
-        return Judgment("uncertain", "动作前或动作后缺少可读的相机画面。")
-    if not before.has_measured_arms() or not after.has_measured_arms():
-        return Judgment("uncertain", "动作前或动作后缺少有效的双臂实测状态。")
+def judge_subtask(client, subtask, start, latest):
+    if not start.images or not latest.images:
+        return Judgment("uncertain", "子任务起点或最新观测缺少可读的相机画面。")
 
     snapshots = []
     images = []
     sources = set()
-    after_cameras = set()
-    for role, observation in (("before", before), ("after", after)):
-        labels = [f"{role}.{view}" for view in observation.images]
-        snapshots.append({"role": role, "observation_number": observation.number,
-                          "measured_state": observation.state, "image_order": labels})
-        images.extend(observation.images.values())
-        sources.update(labels)
-        sources.update(f"{role}.{arm}" for arm in ARMS)
-        if role == "after":
-            after_cameras.update(labels)
+    for role, phase, observation in (("before", "子任务开始时", start), ("after", "最新画面", latest)):
+        snapshots.append({"role": role, "observation_number": observation.number})
+        for camera, (mime_type, data) in observation.images.items():
+            source = f"{role}.{camera}"
+            label = f"{source} · {phase} · {CAMERA_NAMES[camera]}"
+            images.append(LabeledImage(label, mime_type, data))
+            sources.add(source)
     context = {"instruction": subtask.instruction, "success_condition": subtask.success_condition,
-               "observations": snapshots, "available_evidence": sorted(sources)}
+               "observations": snapshots}
     response = client.complete(encode_context(context), images, system_prompt=JUDGE_PROMPT)
     result = read_json_object(response.text)
     status, reason, evidence = result.get("status"), result.get("reason"), result.get("evidence")
@@ -61,7 +56,6 @@ def judge_subtask(client, subtask, before, after):
             or not reason.strip() or not isinstance(evidence, list)):
         raise QwenError("验收结果必须包含有效的 status、reason 和 evidence。")
     valid_sources = all(isinstance(item, str) and item in sources for item in evidence)
-    required = after_cameras if status == "complete" else {name for name in sources if name.startswith("after.")}
-    if not valid_sources or (status != "uncertain" and not required.intersection(evidence)):
-        return Judgment("uncertain", "千问没有提供可用的动作后证据，暂无法确认。", (), response.elapsed_seconds)
+    if not valid_sources or (status != "uncertain" and not any(item.startswith("after.") for item in evidence)):
+        return Judgment("uncertain", "千问没有提供可用的最新画面证据，暂无法确认。", (), response.elapsed_seconds)
     return Judgment(status, reason.strip(), tuple(evidence), response.elapsed_seconds)

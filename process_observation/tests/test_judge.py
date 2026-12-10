@@ -1,5 +1,6 @@
+import base64
 from contextlib import redirect_stdout
-from io import StringIO
+from io import BytesIO, StringIO
 import json
 from queue import Queue
 from threading import Event, Thread
@@ -14,7 +15,7 @@ from websockets.sync.server import serve
 import harness_example as harness
 from process_observation.judge import judge_subtask
 from process_observation.observations import Observation
-from process_observation.qwen_vision import QwenResponse
+from process_observation.qwen_vision import QwenResponse, QwenVision
 from process_observation.session import ObservationSession, ObservationSessionEnded
 from process_observation.subtask import Subtask
 
@@ -37,6 +38,14 @@ def action(x):
     arm = {"position": [[x, 0, 0]] * 32, "rotation_rpy": [[0, 0, 0]] * 32,
            "gripper": [0.4] * 32}
     return {"embodiment": EMBODIMENT, "actions": {"left_ee": arm, "right_ee": arm}}
+
+
+def camera_frames(x):
+    return tuple(("image/jpeg", image) for image in request(x)["observation"]["images"].values())
+
+
+def image_frames(images):
+    return tuple((image.mime_type, image.data) for image in images)
 
 
 def verdict(status, evidence=("after.front",), *, reason=None):
@@ -80,11 +89,42 @@ class JudgeTests(unittest.TestCase):
 
     def test_old_evidence_cannot_confirm_completion(self):
         client = Mock()
-        client.complete.return_value = QwenResponse(json.dumps(verdict("complete", ("before.front",))), 0.01, False)
-        result = judge_subtask(
-            client, FIRST, Observation.from_payload(request(), 1), Observation.from_payload(request(), 2),
-        )
-        self.assertEqual(result.status, "uncertain")
+        start = Observation.from_payload(request(), 1)
+        latest = Observation.from_payload(request(0.3), 2)
+        for evidence in (("before.front",), ("after.left_ee",)):
+            with self.subTest(evidence=evidence):
+                client.complete.return_value = QwenResponse(json.dumps(verdict("complete", evidence)), 0.01, False)
+                self.assertEqual(judge_subtask(client, FIRST, start, latest).status, "uncertain")
+
+    def test_judge_labels_each_camera_in_http_request_without_arm_state(self):
+        opener = Mock()
+        response = {"choices": [{"message": {"content": json.dumps(verdict("complete"))}}]}
+        opener.open.return_value = BytesIO(json.dumps(response).encode())
+        client = QwenVision("https://test.invalid/v1", "fixture-key", 1, opener=opener)
+        start_payload = request()
+        del start_payload["observation"]["state"]
+        start = Observation.from_payload(start_payload, 1)
+        latest = Observation.from_payload(request(0.3), 2)
+        self.assertEqual(judge_subtask(client, FIRST, start, latest).status, "complete")
+        body = json.loads(opener.open.call_args.args[0].data)
+        content = body["messages"][1]["content"]
+        self.assertEqual(json.loads(content[0]["text"])["observations"], [
+            {"role": "before", "observation_number": 1},
+            {"role": "after", "observation_number": 2},
+        ])
+        self.assertEqual(content[1::2], [
+            {"type": "text", "text": "before.front · 子任务开始时 · 正面相机"},
+            {"type": "text", "text": "before.left_wrist · 子任务开始时 · 左腕相机"},
+            {"type": "text", "text": "before.right_wrist · 子任务开始时 · 右腕相机"},
+            {"type": "text", "text": "after.front · 最新画面 · 正面相机"},
+            {"type": "text", "text": "after.left_wrist · 最新画面 · 左腕相机"},
+            {"type": "text", "text": "after.right_wrist · 最新画面 · 右腕相机"},
+        ])
+        frames = camera_frames(0.1) + camera_frames(0.3)
+        self.assertEqual(content[2::2], [
+            {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(data).decode()}"}}
+            for mime, data in frames
+        ])
 
     def test_failed_subtask_replans_with_evidence_and_latest_observation(self):
         terminal = StringIO()
@@ -94,7 +134,7 @@ class JudgeTests(unittest.TestCase):
             session.observe(request(0.3))
             judged, _ = qwen.requests.get(timeout=4)
             session.observe(request(0.35))
-            qwen.respond(verdict("failed", ("before.left_ee", "after.front", "after.right_ee"),
+            qwen.respond(verdict("failed", ("before.left_wrist", "after.front", "after.right_wrist"),
                                  reason="The right corner slipped from the gripper."))
             until(lambda: (session.poll(), session.phase == "planning")[1])
             new_plan, images = qwen.requests.get(timeout=4)
@@ -108,16 +148,23 @@ class JudgeTests(unittest.TestCase):
             before, after = judged["observations"]
             self.assertGreater(failure["latest_observation"], after["observation_number"])
             self.assertEqual(failure["evidence"], [
-                {"source": "before.left_ee", "observation_number": before["observation_number"],
-                 "measured_state": request(0.1)["observation"]["state"]["left_ee"]},
+                {"source": "before.left_wrist", "observation_number": before["observation_number"],
+                 "image_label": "failure.before.left_wrist"},
                 {"source": "after.front", "observation_number": after["observation_number"],
                  "image_label": "failure.after.front"},
-                {"source": "after.right_ee", "observation_number": after["observation_number"],
-                 "measured_state": request(0.3)["observation"]["state"]["right_ee"]},
+                {"source": "after.right_wrist", "observation_number": after["observation_number"],
+                 "image_label": "failure.after.right_wrist"},
             ])
-            self.assertEqual(new_plan["image_order"], ["front", "left_wrist", "right_wrist", "failure.after.front"])
-            self.assertEqual(images[0], ("image/jpeg", request(0.35)["observation"]["images"]["front"]))
-            self.assertEqual(images[-1], ("image/jpeg", request(0.3)["observation"]["images"]["front"]))
+            self.assertEqual([image.label for image in images], [
+                "front · 当前画面 · 正面相机",
+                "left_wrist · 当前画面 · 左腕相机",
+                "right_wrist · 当前画面 · 右腕相机",
+                "failure.before.left_wrist · 失败子任务开始时 · 左腕相机",
+                "failure.after.front · 确认失败时的画面 · 正面相机",
+                "failure.after.right_wrist · 确认失败时的画面 · 右腕相机",
+            ])
+            self.assertEqual(image_frames(images), camera_frames(0.35)
+                             + (camera_frames(0.1)[1], camera_frames(0.3)[0], camera_frames(0.3)[2]))
             qwen.respond(SECOND)
             self.assertEqual(until(lambda: session.observe(request(0.35))).instruction, SECOND.instruction)
         plans = [json.loads(line) for line in terminal.getvalue().splitlines() if '"event": "subtask_plan"' in line]
@@ -168,15 +215,18 @@ class JudgeTests(unittest.TestCase):
         with redirect_stdout(StringIO()):
             qwen, session, motion = self.make_session()
             session.action_sent(action(0.8))
+            session.poll()
+            self.assertIsNone(session.judge_job)
             next_motion = session.observe(request(0.15))
-            qwen.requests.get(timeout=4)
+            first, _ = qwen.requests.get(timeout=4)
             self.assertEqual(motion, next_motion)
             session.action_sent(action(0.81))
             session.observe(request(0.2))
             qwen.respond(verdict("complete"))
             until(lambda: (session.poll(), session.phase == "confirming")[1])
-            confirmation, _ = qwen.requests.get(timeout=4)
-            self.assertEqual(confirmation["observations"][1]["measured_state"]["left_ee"]["position"][0], 0.2)
+            confirmation, images = qwen.requests.get(timeout=4)
+            self.assertEqual(confirmation["observations"][0], first["observations"][0])
+            self.assertEqual(image_frames(images), camera_frames(0.1) + camera_frames(0.2))
             self.assertFalse(session.allows(motion))
             self.assertEqual(session.remaining_instruction, INITIAL)
             qwen.respond(verdict("complete"))
@@ -206,8 +256,9 @@ class JudgeTests(unittest.TestCase):
             session.observe(request(0.25))
             qwen.respond(verdict("failed", reason="Stale failure"))
             until(lambda: (session.poll(), session.phase == "confirming")[1])
-            confirmation, _ = qwen.requests.get(timeout=4)
+            confirmation, images = qwen.requests.get(timeout=4)
             self.assertNotIn("failure", confirmation)
+            self.assertEqual(image_frames(images), camera_frames(0.15) + camera_frames(0.25))
             qwen.respond(verdict("failed", reason="Confirmed latest failure"))
             until(lambda: (session.poll(), session.phase == "planning")[1])
             new_plan, images = qwen.requests.get(timeout=4)
@@ -225,7 +276,8 @@ class JudgeTests(unittest.TestCase):
             qwen, session, motion = self.make_session()
             session.action_sent(action(0.8))
             session.observe(request(0.15))
-            qwen.requests.get(timeout=4)
+            first, first_images = qwen.requests.get(timeout=4)
+            self.assertEqual(image_frames(first_images), camera_frames(0.1) + camera_frames(0.15))
             for x in (0.2, 0.25, 0.3):
                 self.assertTrue(session.allows(motion))
                 session.action_sent(action(0.8))
@@ -233,8 +285,9 @@ class JudgeTests(unittest.TestCase):
             self.assertTrue(qwen.requests.empty())
             qwen.respond(verdict("running"))
             until(lambda: (session.poll(), not qwen.requests.empty())[1])
-            latest, _ = qwen.requests.get(timeout=4)
-            self.assertEqual(latest["observations"][1]["measured_state"]["left_ee"]["position"][0], 0.3)
+            latest, images = qwen.requests.get(timeout=4)
+            self.assertEqual(latest["observations"][0], first["observations"][0])
+            self.assertEqual(image_frames(images), camera_frames(0.1) + camera_frames(0.3))
             qwen.respond(verdict("running"))
 
     def test_websocket_holds_while_old_wallx_reply_is_still_pending(self):
@@ -285,7 +338,7 @@ class JudgeTests(unittest.TestCase):
 
                             robot.send(harness.pack(request(0.2)))
                             judge_payload, images = qwen.requests.get(timeout=4)
-                            self.assertEqual(len(images), 6)
+                            self.assertEqual(image_frames(images), camera_frames(0.12) + camera_frames(0.2))
                             self.assertIn("observations", judge_payload)
                             self.assertTrue(old_requested.wait(4), "Wall-X blocked on Qwen judgment")
                             qwen.respond(verdict("complete"))

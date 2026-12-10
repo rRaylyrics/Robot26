@@ -5,7 +5,7 @@ import struct
 from time import perf_counter
 import zlib
 
-from ..qwen_vision import MODEL, REASONING_EFFORT, QwenError, QwenVision
+from ..qwen_vision import MODEL, REASONING_EFFORT, LabeledImage, QwenError, QwenVision
 
 
 def blue_test_image():
@@ -27,7 +27,7 @@ def main():
         print(f"测试 {MODEL} · reasoning_effort={REASONING_EFFORT} · 256×256 合成色块", flush=True)
         response = client.complete(
             'Name the dominant color in English. Return only a JSON object like {"color":"red"}.',
-            images=(("image/png", blue_test_image()),),
+            images=(LabeledImage("合成测试图", "image/png", blue_test_image()),),
         )
         if response.has_reasoning:
             raise QwenError("服务返回了思考内容或思考 token，请核对网关是否接受 reasoning_effort=none。")

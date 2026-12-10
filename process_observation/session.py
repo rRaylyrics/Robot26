@@ -25,10 +25,10 @@ class Motion:
 
 
 @dataclass(frozen=True)
-class ActionObservations:
+class SubtaskObservations:
     number: int
-    before: Observation
-    after: Observation
+    start: Observation
+    latest: Observation
 
 
 class ObservationSession:
@@ -46,8 +46,8 @@ class ObservationSession:
         self.observation = None
         self.observation_number = 0
         self.sent_motion = 0
-        self.motion_before = None
-        self.latest_pair = None
+        self.subtask_start = None
+        self.last_motion_input_number = 0
         self.judged_motion = 0
         self.last_grippers = None
         self.hold_block = None
@@ -66,9 +66,6 @@ class ObservationSession:
         elif self.original_instruction != payload["instruction"]:
             raise QwenError("Client 的初始任务发生变化，请重新建立推理连接。")
 
-        if self.motion_before is not None:
-            self.latest_pair = ActionObservations(self.sent_motion, self.motion_before, self.observation)
-            self.motion_before = None
         self.poll()
         if self.phase == "running":
             return Motion(self.generation, self.subtask.instruction)
@@ -82,23 +79,27 @@ class ObservationSession:
         )
 
     def start_judge_if_ready(self):
-        pair = self.latest_pair
-        if self.phase not in ("running", "confirming") or self.judge_job is not None or pair is None:
+        if self.phase not in ("running", "confirming") or self.judge_job is not None:
             return
-        if pair.number <= self.judged_motion or (self.phase == "confirming" and pair.number != self.sent_motion):
+        start = self.subtask_start
+        latest = self.observation
+        if start is None or latest is None or self.sent_motion <= self.judged_motion:
             return
+        if latest.number <= self.last_motion_input_number:
+            return
+        pair = SubtaskObservations(self.sent_motion, start, latest)
         self.judged_motion = pair.number
         self.judge_job = (pair, self.worker.submit(self.judge, self.subtask, pair))
 
     def judge(self, subtask, pair):
-        return judge_subtask(self.planner.vision_client(), subtask, pair.before, pair.after)
+        return judge_subtask(self.planner.vision_client(), subtask, pair.start, pair.latest)
 
     def poll(self):
         if self.plan_job is not None and self.plan_job.done():
             self.subtask = self.plan_job.result()
             self.plan_job = None
             self.phase = "running"
-            self.latest_pair = None
+            self.subtask_start = None
         if self.judge_job is not None:
             pair, job = self.judge_job
             if job.done():
@@ -111,7 +112,7 @@ class ObservationSession:
         record = {
             "event": "subtask_judgment", "status": judgment.status, "label": STATUSES[judgment.status],
             "instruction": self.subtask.instruction, "success_condition": self.subtask.success_condition,
-            "before_observation": pair.before.number, "after_observation": pair.after.number,
+            "before_observation": pair.start.number, "after_observation": pair.latest.number,
             "judged_motion": pair.number, "latest_motion": self.sent_motion,
             "reason": judgment.reason, "evidence": judgment.evidence,
             "elapsed_seconds": (round(judgment.elapsed_seconds, 3)
@@ -143,8 +144,8 @@ class ObservationSession:
             reason=judgment.reason,
             evidence=judgment.evidence,
             judged_motion=pair.number,
-            before=pair.before,
-            after=pair.after,
+            before=pair.start,
+            after=pair.latest,
             latest_observation=self.observation.number,
         ))
 
@@ -153,7 +154,9 @@ class ObservationSession:
         return self.phase == "running" and motion.generation == self.generation
 
     def action_sent(self, reply):
-        self.motion_before = self.observation
+        if self.subtask_start is None:
+            self.subtask_start = self.observation
+        self.last_motion_input_number = self.observation_number
         self.sent_motion += 1
         self.last_grippers = {arm: reply["actions"][arm]["gripper"][-1] for arm in ARMS}
         self.hold_block = None

@@ -9,7 +9,7 @@ import numpy as np
 
 import harness_example as harness
 from process_observation import process_observation
-from process_observation.qwen_vision import QwenError, QwenResponse
+from process_observation.qwen_vision import LabeledImage, QwenError, QwenResponse
 from process_observation.subtask import SubtaskPlanner, read_subtask
 
 
@@ -59,8 +59,10 @@ class SubtaskTests(unittest.TestCase):
         context = json.loads(text)
         self.assertEqual(context["initial_task"], INITIAL_TASK)
         self.assertEqual(context["measured_state"]["left_ee"]["position"], [0, 1, 2])
-        self.assertEqual(context["image_order"], ["front", "left_wrist"])
-        self.assertEqual(images, (("image/jpeg", JPEG), ("image/jpeg", JPEG)))
+        self.assertEqual(images, (
+            LabeledImage("front · 当前画面 · 正面相机", "image/jpeg", JPEG),
+            LabeledImage("left_wrist · 当前画面 · 左腕相机", "image/jpeg", JPEG),
+        ))
         self.assertEqual(json.loads(stdout.getvalue())["remainder"], PLAN["remainder"])
 
     def test_unexecutable_and_incomplete_plans_are_rejected(self):

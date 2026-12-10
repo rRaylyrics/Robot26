@@ -8,7 +8,7 @@ import numpy as np
 from .qwen_vision import QwenError
 
 
-CAMERAS = ("front", "left_wrist", "right_wrist")
+CAMERA_NAMES = {"front": "正面相机", "left_wrist": "左腕相机", "right_wrist": "右腕相机"}
 ARMS = ("left_ee", "right_ee")
 
 
@@ -17,7 +17,7 @@ def camera_inputs(observation):
     if not isinstance(images, dict):
         return {}
     available = {}
-    for name in CAMERAS:
+    for name in CAMERA_NAMES:
         frame = images.get(name)
         if isinstance(frame, str):
             try:

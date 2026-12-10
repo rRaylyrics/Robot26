@@ -33,6 +33,13 @@ class QwenResponse:
     has_reasoning: bool
 
 
+@dataclass(frozen=True)
+class LabeledImage:
+    label: str
+    mime_type: str
+    data: bytes
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -132,9 +139,10 @@ class QwenVision:
 
     def complete(self, prompt, images=(), *, system_prompt=None):
         content = [{"type": "text", "text": prompt}]
-        for mime, image in images:
-            encoded = base64.b64encode(image).decode("ascii")
-            content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{encoded}"}})
+        for image in images:
+            encoded = base64.b64encode(image.data).decode("ascii")
+            content.append({"type": "text", "text": image.label})
+            content.append({"type": "image_url", "image_url": {"url": f"data:{image.mime_type};base64,{encoded}"}})
         messages = [{"role": "user", "content": content}]
         if system_prompt is not None:
             messages.insert(0, {"role": "system", "content": system_prompt})
