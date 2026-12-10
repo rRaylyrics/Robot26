@@ -1,12 +1,14 @@
-import copy
 import os
 
 import msgpack
 import msgpack_numpy
-import numpy as np
 from websockets.exceptions import ConnectionClosed
 from websockets.sync.client import connect
 from websockets.sync.server import serve
+
+from process_observation import process_observation
+from process_prediction import process_prediction
+from terminal_output import observation_for_terminal, send_with_terminal_output
 
 
 API_URL = os.environ.get("WALLX_ENDPOINT", "wss://maas-api.x2robot.com/v1/vla/wallx")
@@ -32,21 +34,10 @@ def receive_observation(client_ws):
     return request
 
 
-def process_observation(request):
-    payload = copy.deepcopy(request)
-    if any(key in payload for key in ("use_rtc", "prev_action_chunk", "inference_delay")):
-        raise ValueError("this example uses sync inference without RTC")
-    if payload.get("normalization") != "provided":
-        raise ValueError("normalization must be provided")
-    instruction = payload.get("instruction")
-    if not isinstance(instruction, str) or not instruction.strip():
-        raise ValueError("instruction must be a non-empty string")
-    payload["instruction"] = instruction.strip()
-    return payload
-
-
 def send_observation(api_ws, payload):
-    api_ws.send(pack(payload))
+    send_with_terminal_output(
+        api_ws, payload, "Wall-X", pack_payload=pack, display_payload=observation_for_terminal(payload)
+    )
 
 
 def receive_prediction(api_ws):
@@ -56,31 +47,8 @@ def receive_prediction(api_ws):
     return reply
 
 
-def process_prediction(reply, expected_embodiment):
-    if "error" in reply:
-        return reply
-    if reply.get("embodiment") != expected_embodiment:
-        raise ValueError("embodiment mismatch")
-    gripper_max = {
-        "quanta_x1_pro": 1.526,
-        "quanta_x1_pro/gripper-g": 1.526,
-        "quanta_x1_pro/gripper-h": 4.6,
-        "teletwin_desktop/gripper-g": 1.526,
-        "teletwin_desktop/gripper-h": 4.6,
-    }[expected_embodiment]
-    for arm in ("left_ee", "right_ee"):
-        block = reply["actions"][arm]
-        for key, shape in (("position", (32, 3)), ("rotation_rpy", (32, 3)), ("gripper", (32,))):
-            value = np.asarray(block[key], dtype=float)
-            if value.shape != shape or not np.isfinite(value).all():
-                raise ValueError(f"invalid actions: {arm}.{key}")
-            if key == "gripper" and ((value < 0).any() or (value > gripper_max).any()):
-                raise ValueError(f"gripper out of range: {arm}.{key}")
-    return reply
-
-
 def return_prediction(client_ws, reply):
-    client_ws.send(pack(reply))
+    send_with_terminal_output(client_ws, reply, "Client", pack_payload=pack)
 
 
 def handle_client(client_ws):
