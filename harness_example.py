@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from time import monotonic
+from traceback import extract_tb
 
 import msgpack
 import msgpack_numpy
@@ -8,6 +9,7 @@ from websockets.exceptions import ConnectionClosed
 from websockets.sync.client import connect
 from websockets.sync.server import serve
 
+from harness_protocol import ProtocolError
 from process_observation import process_observation
 from process_observation.observations import ARMS
 from process_observation.qwen_vision import ENV_PATH, QwenError, load_dotenv
@@ -29,7 +31,7 @@ LOG_DIRECTORY = Path(__file__).resolve().parent / "logs"
 
 def unpack(frame):
     if not isinstance(frame, bytes):
-        raise ValueError("expected binary MessagePack frame")
+        raise ProtocolError("expected binary MessagePack frame")
     return msgpack.unpackb(frame, raw=False, object_hook=msgpack_numpy.decode)
 
 
@@ -40,7 +42,7 @@ def pack(value):
 def receive_observation(client_ws):
     request = unpack(client_ws.recv())
     if not isinstance(request, dict):
-        raise ValueError("request must be an object")
+        raise ProtocolError("request must be an object")
     return request
 
 
@@ -137,7 +139,7 @@ def run_sync_loop(client_ws, api_ws, session):
         # 5. 解码并校验预测动作。
         prediction = unpack(frame)
         if not isinstance(prediction, dict):
-            raise ValueError("API reply must be an object")
+            raise ProtocolError("API reply must be an object")
         try:
             reply = process_prediction(prediction, embodiment)
         except (KeyError, TypeError, ValueError) as error:
@@ -177,14 +179,22 @@ def handle_client(client_ws):
             metadata_frame = api_ws.recv(timeout=TIMEOUT)
             metadata = unpack(metadata_frame)
             if not isinstance(metadata, dict) or "error" in metadata:
-                raise ValueError("invalid API handshake")
+                raise ProtocolError("expected Wall-X metadata object without an error")
             client_ws.send(metadata_frame)
             session.record("metadata_forwarded")
+            print("Wall-X metadata forwarded; waiting for Client observation", flush=True)
             run_sync_loop(client_ws, api_ws, session)
     except ConnectionClosed as closed:
+        frames = extract_tb(closed.__traceback__)
+        operation = next(
+            (frame.name for frame in reversed(frames) if frame.filename == __file__),
+            "handle_client",
+        )
+        received_code = closed.rcvd.code if closed.rcvd else None
         session.record("session_ended", status="connection_closed",
-                       received_close_code=closed.rcvd.code if closed.rcvd else None,
+                       operation=operation, received_close_code=received_code,
                        sent_close_code=closed.sent.code if closed.sent else None)
+        print(f"WebSocket closed during {operation} (code {received_code})", flush=True)
     except ObservationSessionEnded as end:
         session.record("session_ended", status=end.status)
         print(f"Observation session ended: {end.status}", flush=True)
@@ -194,8 +204,13 @@ def handle_client(client_ws):
         print(f"Observation processing failed: {exc}", flush=True)
         client_ws.close(code=1011, reason="Observation processing failed")
     except Exception as exc:
-        session.record("session_ended", status="error", error_type=type(exc).__name__)
-        print(f"Example failed: {type(exc).__name__}; stop client inference.", flush=True)
+        frames = extract_tb(exc.__traceback__)
+        path = " -> ".join(f"{frame.name}:{frame.lineno}" for frame in frames)
+        reason = str(exc) if isinstance(exc, ProtocolError) else None
+        session.record("session_ended", status="error", error_type=type(exc).__name__,
+                       reason=reason, traceback_path=path)
+        detail = f": {reason}" if reason else ""
+        print(f"Example failed: {type(exc).__name__}{detail} [{path}]; stop client inference.", flush=True)
         client_ws.close(code=1011, reason="Invalid data or API failure")
     finally:
         session.close()
