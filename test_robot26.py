@@ -14,15 +14,13 @@ from mcp.client.stdio import stdio_client
 import numpy as np
 from PIL import Image
 from websockets.asyncio.client import connect
-from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
 
-from robot26_bridge import ControlError, RobotBridge, Settings
+from robot26_bridge import ROBOT_METADATA, ControlError, RobotBridge, Settings
 from robot26_protocol import ARMS, CAMERAS, HORIZON, ProtocolError, pack, unpack
 
 
 EMBODIMENT = "quanta_x1_pro/gripper-g"
-METADATA = pack({"model": "wall-x", "model_version": "test"})
 
 
 def observation():
@@ -32,16 +30,22 @@ def observation():
     return {
         "embodiment": EMBODIMENT,
         "normalization": "provided",
-        "instruction": "Robot Client placeholder",
         "observation": {
             "images": {
-                "front": jpeg, "left_wrist": jpeg,
+                "front": jpeg,
+                "left_wrist": jpeg,
                 "right_wrist": base64.b64encode(jpeg).decode(),
             },
             "state": {
-                **{
-                    arm: {"position": np.array([0.4, 0.1, 0.5]), "rotation_rpy": [0, 1, 0], "gripper": 0.1}
-                    for arm in ARMS
+                "left_ee": {
+                    "position": np.array([0.4, 0.1, 0.5]),
+                    "rotation_rpy": [0, 1, 0],
+                    "gripper": 0.1,
+                },
+                "right_ee": {
+                    "position": [0.3, -0.1, 0.2],
+                    "rotation_rpy": [0, 0, 0],
+                    "gripper": -0.0005,
                 },
                 "lift": [0.45],
             },
@@ -49,160 +53,136 @@ def observation():
     }
 
 
-def wallx_reply():
-    return {
-        "embodiment": EMBODIMENT,
-        "actions": {
-            **{
-                arm: {
-                    "position": np.tile([0.41, 0.1, 0.5], (HORIZON, 1)),
-                    "rotation_rpy": np.tile([0, 1, 0], (HORIZON, 1)),
-                    "gripper": np.full(HORIZON, 0.1),
-                }
-                for arm in ARMS
-            },
-            "velocity_decomposed_odom": [[0.2, 0, 0]] * HORIZON,
-        },
-    }
-
-
-def listen_port(server):
-    return server.sockets[0].getsockname()[1]
-
-
 class BridgeTests(unittest.IsolatedAsyncioTestCase):
     @asynccontextmanager
-    async def setup_link(self, wallx_handler, **settings):
-        async with serve(wallx_handler, "127.0.0.1", 0) as wallx:
-            config = Settings(
-                port=0, endpoint=f"ws://127.0.0.1:{listen_port(wallx)}",
-                api_key="mock-key", enable_motion=True,
-            )
-            bridge = RobotBridge(replace(config, **settings))
-            await bridge.listen()
-            try:
-                async with connect(f"ws://127.0.0.1:{listen_port(bridge.server)}", proxy=None) as robot:
-                    self.assertEqual(await asyncio.wait_for(robot.recv(), 2), METADATA)
-                    yield bridge, robot
-            finally:
-                await bridge.stop()
+    async def setup_link(self, **settings):
+        bridge = RobotBridge(replace(Settings(port=0, enable_motion=True), **settings))
+        await bridge.listen()
+        port = bridge.server.sockets[0].getsockname()[1]
+        try:
+            async with connect(f"ws://127.0.0.1:{port}", proxy=None) as robot:
+                self.assertEqual(await asyncio.wait_for(robot.recv(), 2), ROBOT_METADATA)
+                yield bridge, robot
+        finally:
+            await bridge.stop()
 
     async def test_stdio_loop_observe_dispatch_and_verify(self):
-        requests = asyncio.Queue()
+        # The subprocess needs a concrete port. Release this temporary socket before it binds.
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        params = StdioServerParameters(
+            command=sys.executable,
+            args=["-B", "-m", "robot26_mcp"],
+            cwd=Path(__file__).resolve().parent,
+            env={
+                "ROBOT26_HOST": "127.0.0.1",
+                "ROBOT26_PORT": str(port),
+                "ROBOT26_ROBOT_IP": "127.0.0.1",
+                "ROBOT26_EMBODIMENT": EMBODIMENT,
+                "ROBOT26_ENABLE_MOTION": "true",
+                "ROBOT26_DECISION_SECONDS": "10",
+                "WALLX_API_KEY": "",
+                "WALLX_ENDPOINT": "unused",
+            },
+        )
+        async with asyncio.timeout(12), stdio_client(params) as (reader, writer):
+            async with ClientSession(reader, writer) as codex:
+                await codex.initialize()
+                names = {tool.name for tool in (await codex.list_tools()).tools}
+                self.assertEqual(names, {"robot_listen", "robot_status", "robot_observe", "robot_step", "robot_stop"})
+                status = await codex.call_tool("robot_status")
+                self.assertFalse(status.structuredContent["listening"])
+                listening = await codex.call_tool("robot_listen")
+                self.assertFalse(listening.isError, listening.content)
+                async with connect(f"ws://127.0.0.1:{port}", proxy=None) as robot:
+                    self.assertEqual(await robot.recv(), ROBOT_METADATA)
+                    await robot.send(pack(observation()))
+                    scene = await codex.call_tool("robot_observe")
+                    self.assertFalse(scene.isError, scene.content)
+                    self.assertEqual([item.text for item in scene.content[1::2]], list(CAMERAS))
+                    self.assertTrue(all(item.mimeType == "image/jpeg" for item in scene.content[2::2]))
+                    snapshot = json.loads(scene.content[0].text)
+                    self.assertEqual(snapshot["state"]["left_ee"]["position"], [0.4, 0.1, 0.5])
+                    self.assertEqual(snapshot["state"]["lift"], 0.45)
+                    arguments = {
+                        "observation_id": snapshot["observation_id"],
+                        "arm": "left_ee",
+                        "translation_mm": [5, 0, -10],
+                        "rotation_deg": [0, 0, 2],
+                        "gripper_delta": -0.2,
+                    }
+                    sent = await codex.call_tool("robot_step", arguments)
+                    self.assertFalse(sent.isError, sent.content)
+                    dispatch = sent.structuredContent
+                    self.assertEqual(dispatch["delivery"], "sent")
+                    self.assertEqual(dispatch["arm"], "left_ee")
+                    self.assertAlmostEqual(dispatch["gripper_delta"], -0.1)
+                    packet = unpack(await robot.recv())
+                    self.assertEqual(packet["embodiment"], EMBODIMENT)
+                    trajectory = packet["actions"]
+                    self.assertEqual(set(trajectory), set(ARMS))
 
-        async def wallx_handler(wallx):
-            await wallx.send(METADATA)
-            async for frame in wallx:
-                requests.put_nowait(unpack(frame))
-                await wallx.send(pack(wallx_reply()))
+                    left = trajectory["left_ee"]
+                    self.assertEqual(left["position"].shape, (HORIZON, 3))
+                    np.testing.assert_allclose(left["position"][0], [0.4, 0.1, 0.5])
+                    np.testing.assert_allclose(left["position"][24:], np.tile([0.405, 0.1, 0.49], (8, 1)))
+                    self.assertAlmostEqual(left["position"][6, 0], 0.4 + 0.005 * 0.15625)
+                    np.testing.assert_allclose(left["rotation_rpy"][-1], [0, 1, np.deg2rad(2)])
+                    self.assertAlmostEqual(left["gripper"][0], 0.1)
+                    self.assertAlmostEqual(left["gripper"][-1], 0)
+                    right = trajectory["right_ee"]
+                    np.testing.assert_allclose(right["position"], np.tile([0.3, -0.1, 0.2], (HORIZON, 1)))
+                    np.testing.assert_allclose(right["rotation_rpy"], np.zeros((HORIZON, 3)))
+                    np.testing.assert_allclose(right["gripper"], np.zeros(HORIZON))
 
-        async with serve(wallx_handler, "127.0.0.1", 0) as wallx:
-            # The subprocess needs a concrete port. Release the temporary socket before it binds.
-            with socket.socket() as probe:
-                probe.bind(("127.0.0.1", 0))
-                port = probe.getsockname()[1]
-            params = StdioServerParameters(
-                command=sys.executable,
-                args=["-m", "robot26_mcp"],
-                cwd=Path(__file__).resolve().parent,
-                env={
-                    "ROBOT26_HOST": "127.0.0.1", "ROBOT26_PORT": str(port),
-                    "ROBOT26_ROBOT_IP": "127.0.0.1", "ROBOT26_EMBODIMENT": EMBODIMENT,
-                    "ROBOT26_ENABLE_MOTION": "true", "ROBOT26_DECISION_SECONDS": "10",
-                    "WALLX_API_KEY": "mock-key",
-                    "WALLX_ENDPOINT": f"ws://127.0.0.1:{listen_port(wallx)}",
-                },
-            )
-            async with asyncio.timeout(12), stdio_client(params) as (reader, writer):
-                async with ClientSession(reader, writer) as codex:
-                    await codex.initialize()
-                    names = {tool.name for tool in (await codex.list_tools()).tools}
-                    self.assertEqual(names, {"robot_listen", "robot_status", "robot_observe", "robot_step", "robot_stop"})
-                    status = await codex.call_tool("robot_status")
-                    self.assertFalse(status.structuredContent["listening"])
-                    listening = await codex.call_tool("robot_listen")
-                    self.assertFalse(listening.isError, listening.content)
-                    async with connect(f"ws://127.0.0.1:{port}", proxy=None) as robot:
-                        self.assertEqual(await robot.recv(), METADATA)
-                        await robot.send(pack(observation()))
-                        scene = await codex.call_tool("robot_observe")
-                        self.assertFalse(scene.isError, scene.content)
-                        self.assertEqual([item.text for item in scene.content[1::2]], list(CAMERAS))
-                        self.assertTrue(all(item.mimeType == "image/jpeg" for item in scene.content[2::2]))
-                        snapshot = json.loads(scene.content[0].text)
-                        self.assertEqual(snapshot["state"]["left_ee"]["position"], [0.4, 0.1, 0.5])
-                        self.assertEqual(snapshot["state"]["lift"], 0.45)
-                        self.assertTrue(requests.empty())
-                        arguments = {"observation_id": snapshot["observation_id"], "instruction": "Lift the spoon"}
-                        sent = await codex.call_tool("robot_step", arguments)
-                        self.assertFalse(sent.isError, sent.content)
-                        self.assertEqual(sent.structuredContent["delivery"], "sent")
-                        request = await requests.get()
-                        self.assertEqual(request["instruction"], "Lift the spoon")
-                        self.assertEqual(set(request["return_body"].values()), {False})
-                        trajectory = unpack(await robot.recv())["actions"]
-                        self.assertEqual(set(trajectory), set(ARMS))
-                        self.assertEqual(trajectory["left_ee"]["position"].shape, (32, 3))
-                        await robot.send(pack(observation()))
-                        updated = await codex.call_tool("robot_observe")
-                        self.assertNotEqual(
-                            json.loads(updated.content[0].text)["observation_id"], snapshot["observation_id"]
-                        )
-                        self.assertTrue((await codex.call_tool("robot_step", arguments)).isError)
-                        self.assertTrue(requests.empty())
-                        self.assertFalse((await codex.call_tool("robot_stop")).structuredContent["listening"])
-                        with self.assertRaises(ConnectionClosed):
-                            await robot.recv()
+                    await robot.send(pack(observation()))
+                    updated = await codex.call_tool("robot_observe")
+                    self.assertNotEqual(
+                        json.loads(updated.content[0].text)["observation_id"], snapshot["observation_id"]
+                    )
+                    self.assertTrue((await codex.call_tool("robot_step", arguments)).isError)
+                    self.assertFalse((await codex.call_tool("robot_stop")).structuredContent["listening"])
+                    with self.assertRaises(ConnectionClosed):
+                        await robot.recv()
 
-    async def test_stop_while_predicting_drops_result(self):
-        requested = asyncio.Event()
-
-        async def wallx_handler(wallx):
-            await wallx.send(METADATA)
-            await wallx.recv()
-            requested.set()
-            await wallx.wait_closed()
-
-        async with self.setup_link(wallx_handler) as (bridge, robot):
+    async def test_rejected_motion_leaves_observation_available(self):
+        async with self.setup_link() as (bridge, robot):
             await robot.send(pack(observation()))
             scene, _ = await bridge.observe(2)
-            move = asyncio.create_task(bridge.step(scene["observation_id"], "Lift the spoon"))
-            await asyncio.wait_for(requested.wait(), 2)
-            with self.assertRaisesRegex(ControlError, "unavailable"):
-                await bridge.step(scene["observation_id"], "Lift the spoon again")
-            await bridge.stop()
-            with self.assertRaisesRegex(ControlError, "Stopped by Codex"):
-                await move
-            with self.assertRaises(ConnectionClosed):
-                await robot.recv()
+            command = (scene["observation_id"], "right_ee")
+            with self.assertRaisesRegex(ControlError, "Translation magnitude"):
+                await bridge.step(*command, translation_mm=(35, 35, 0))
+            with self.assertRaisesRegex(ControlError, "RPY increment magnitude"):
+                await bridge.step(*command, rotation_deg=(9, 9, 0))
+            with self.assertRaisesRegex(ControlError, "Gripper increment"):
+                await bridge.step(*command, gripper_delta=0.7)
+            with self.assertRaisesRegex(ControlError, "finite numbers"):
+                await bridge.step(*command, translation_mm=(float("nan"), 0, 0))
+            with self.assertRaisesRegex(ControlError, "no change"):
+                await bridge.step(*command, gripper_delta=-0.1)
+            self.assertIsNone(bridge.status()["last_dispatch"])
+            with self.assertRaises(TimeoutError):
+                await asyncio.wait_for(robot.recv(), 0.05)
+            self.assertEqual((await bridge.step(*command, gripper_delta=0.1))["delivery"], "sent")
+            np.testing.assert_allclose(unpack(await robot.recv())["actions"]["right_ee"]["gripper"][-1], 0.1)
+
+    async def test_out_of_range_measured_gripper_blocks_dispatch(self):
+        async with self.setup_link() as (bridge, robot):
+            sample = observation()
+            sample["observation"]["state"]["right_ee"]["gripper"] = 2
+            await robot.send(pack(sample))
+            scene, _ = await bridge.observe(2)
+            with self.assertRaisesRegex(ControlError, "Measured right_ee.gripper"):
+                await bridge.step(scene["observation_id"], "left_ee", translation_mm=(5, 0, 0))
             self.assertIsNone(bridge.status()["last_dispatch"])
 
-    async def test_invalid_trajectory_never_reaches_robot(self):
-        async def wallx_handler(wallx):
-            await wallx.send(METADATA)
-            await wallx.recv()
-            reply = wallx_reply()
-            reply["actions"]["right_ee"]["gripper"][-1] = 1.6
-            await wallx.send(pack(reply))
-
-        async with self.setup_link(wallx_handler) as (bridge, robot):
-            await robot.send(pack(observation()))
-            scene, _ = await bridge.observe(2)
-            with self.assertRaisesRegex(ControlError, "out-of-range"):
-                await bridge.step(scene["observation_id"], "Lift the spoon")
-            with self.assertRaises(ConnectionClosed):
-                await robot.recv()
-
     async def test_idle_observation_expires_without_motion(self):
-        async def wallx_handler(wallx):
-            await wallx.send(METADATA)
-            await wallx.wait_closed()
-
-        async with self.setup_link(wallx_handler, decision_timeout=0.5, enable_motion=False) as (bridge, robot):
+        async with self.setup_link(decision_timeout=0.5, enable_motion=False) as (bridge, robot):
             await robot.send(pack(observation()))
             scene, _ = await bridge.observe(2)
             with self.assertRaisesRegex(ControlError, "disabled"):
-                await bridge.step(scene["observation_id"], "Lift the spoon")
+                await bridge.step(scene["observation_id"], "left_ee", translation_mm=(5, 0, 0))
             with self.assertRaises(ConnectionClosed):
                 await asyncio.wait_for(robot.recv(), 2)
             self.assertIn("decision expired", bridge.status()["last_event"])

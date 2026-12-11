@@ -3,3 +3,6 @@ command = "D:/Play/ENGI-X 2026/Robot26/.venv/Scripts/python.exe"
 args = ["-m", "robot26_mcp"]
 cwd = "D:/Play/ENGI-X 2026/Robot26"
 tool_timeout_sec = 55
+
+[mcp_servers.robot26.tools.robot_step]
+approval_mode = "approve"

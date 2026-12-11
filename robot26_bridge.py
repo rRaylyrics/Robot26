@@ -7,20 +7,18 @@ import logging
 import os
 from pathlib import Path
 from time import monotonic
-from urllib.parse import urlsplit
 from uuid import uuid4
 
 from dotenv import dotenv_values
-from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed, WebSocketException
 
 from robot26_protocol import GRIPPER_LIMIT, HORIZON, MAX_FRAME_SIZE
-from robot26_protocol import Observation, ProtocolError, arm_reply, pack, unpack
+from robot26_protocol import Observation, ProtocolError, arm_increment, pack
 
 
 LOG = logging.getLogger(__name__)
-DEFAULT_WALLX_ENDPOINT = "wss://maas-api.x2robot.com/v1/vla/wallx"
+ROBOT_METADATA = pack({"model": "robot26-codex", "action_horizon": HORIZON})
 
 
 @dataclass(frozen=True)
@@ -30,10 +28,7 @@ class Settings:
     robot_ip: str = "127.0.0.1"
     embodiment: str = "quanta_x1_pro/gripper-g"
     enable_motion: bool = False
-    endpoint: str = DEFAULT_WALLX_ENDPOINT
-    api_key: str = field(default="", repr=False)
     decision_timeout: float = 45
-    prediction_timeout: float = 35
     observation_timeout: float = 20
 
     @classmethod
@@ -49,17 +44,10 @@ class Settings:
             raise ValueError("ROBOT26_PORT must be between 1 and 65535.")
         embodiment = values.get("ROBOT26_EMBODIMENT") or cls.embodiment
         if embodiment not in GRIPPER_LIMIT:
-            raise ValueError("ROBOT26_EMBODIMENT must match a supported Wall-X embodiment.")
+            raise ValueError("ROBOT26_EMBODIMENT must match a supported Robot Client embodiment.")
         enable_motion = (values.get("ROBOT26_ENABLE_MOTION") or "false").lower()
         if enable_motion not in ("true", "false"):
             raise ValueError("ROBOT26_ENABLE_MOTION must be true or false.")
-        endpoint = values.get("WALLX_ENDPOINT") or cls.endpoint
-        url = urlsplit(endpoint)
-        if not url.hostname or (
-            url.scheme != "wss"
-            and not (url.scheme == "ws" and url.hostname in ("localhost", "127.0.0.1", "::1"))
-        ):
-            raise ValueError("WALLX_ENDPOINT must use wss, or ws on loopback for simulation.")
         decision_timeout = float(values.get("ROBOT26_DECISION_SECONDS") or cls.decision_timeout)
         if not 1 <= decision_timeout <= 120:
             raise ValueError("ROBOT26_DECISION_SECONDS must be between 1 and 120.")
@@ -69,8 +57,6 @@ class Settings:
             robot_ip=str(robot_ip),
             embodiment=embodiment,
             enable_motion=enable_motion == "true",
-            endpoint=endpoint,
-            api_key=values.get("WALLX_API_KEY") or "",
             decision_timeout=decision_timeout,
         )
 
@@ -90,7 +76,8 @@ class PendingObservation:
 
 @dataclass
 class Step:
-    instruction: str
+    frame: bytes
+    motion: dict
     result: asyncio.Future
 
 
@@ -102,25 +89,23 @@ class Session:
     pending: PendingObservation | None = None
 
 
-async def before_next_frame(operation, next_frame, timeout, timeout_message):
+async def wait_for_step(pending, next_frame):
     """Detect robot disconnects or unsynchronized requests while it waits for a reply."""
-    operation = asyncio.ensure_future(operation)
     try:
         done, _ = await asyncio.wait(
-            (operation, next_frame), timeout=timeout, return_when=asyncio.FIRST_COMPLETED
+            (pending.command, next_frame),
+            timeout=max(0, pending.deadline - monotonic()),
+            return_when=asyncio.FIRST_COMPLETED,
         )
         if next_frame in done:
-            if operation.done() and not operation.cancelled():
-                operation.exception()
             next_frame.result()
             raise ProtocolError("Robot Client sent another observation before receiving an action.")
-        if operation in done:
-            return operation.result()
-        raise ProtocolError(timeout_message)
+        if pending.command in done:
+            return pending.command.result()
+        raise ProtocolError("Codex decision expired. Restart robot Client inference for a fresh observation.")
     finally:
-        if not operation.done():
-            operation.cancel()
-            await asyncio.gather(operation, return_exceptions=True)
+        if not pending.command.done():
+            pending.command.cancel()
 
 
 class RobotBridge:
@@ -157,8 +142,6 @@ class RobotBridge:
     async def listen(self):
         async with self.lifecycle:
             if self.server is None:
-                if not self.settings.api_key:
-                    raise ControlError("Set WALLX_API_KEY in Robot26/.env, then restart the MCP server.")
                 try:
                     self.server = await serve(
                         self.handle_robot,
@@ -211,12 +194,11 @@ class RobotBridge:
                     continue
                 await self.changed.wait()
 
-    async def step(self, observation_id, instruction):
+    async def step(
+        self, observation_id, arm, translation_mm=(0, 0, 0), rotation_deg=(0, 0, 0), gripper_delta=0,
+    ):
         if not self.settings.enable_motion:
             raise ControlError("Motion is disabled. Set ROBOT26_ENABLE_MOTION=true to enable it.")
-        instruction = instruction.strip()
-        if not instruction or len(instruction) > 300:
-            raise ControlError("Provide a single instruction of 1–300 characters.")
         session = self.session
         pending = session.pending if session else None
         if (
@@ -228,7 +210,18 @@ class RobotBridge:
             or monotonic() >= pending.deadline
         ):
             raise ControlError("That observation is unavailable, expired, or used. Call robot_observe.")
-        command = Step(instruction, asyncio.get_running_loop().create_future())
+        try:
+            frame, motion = arm_increment(
+                self.settings.embodiment,
+                pending.data.state,
+                arm,
+                translation_mm,
+                rotation_deg,
+                gripper_delta,
+            )
+        except ProtocolError as exc:
+            raise ControlError(str(exc)) from exc
+        command = Step(frame, motion, asyncio.get_running_loop().create_future())
         pending.command.set_result(command)
         try:
             result = await asyncio.shield(command.result)
@@ -247,28 +240,14 @@ class RobotBridge:
             return
         session = Session(asyncio.current_task())
         self.session = session
-        self.last_event = "Robot connected. Waiting for Wall-X metadata."
+        self.last_event = "Robot connected. Waiting for its first observation."
         self.update()
-        reason = "Robot or Wall-X disconnected."
-        wallx = None
+        reason = "Robot disconnected."
         try:
-            wallx = await connect(
-                self.settings.endpoint,
-                additional_headers={"Authorization": f"Bearer {self.settings.api_key}"},
-                proxy=None,
-                max_size=MAX_FRAME_SIZE,
-                open_timeout=10,
-                close_timeout=1,
-                compression=None,
-            )
-            metadata = await asyncio.wait_for(wallx.recv(), timeout=10)
-            hello = unpack(metadata)
-            if "error" in hello or not isinstance(hello.get("model"), str):
-                raise ProtocolError("Wall-X sent invalid handshake metadata.")
-            await robot.send(metadata)
+            await robot.send(ROBOT_METADATA)
             session.phase = "waiting_for_observation"
             self.update()
-            await self.exchange(robot, wallx, session)
+            await self.exchange(robot, session)
         except asyncio.CancelledError as exc:
             reason = str(exc) or "MCP session ended."
             raise
@@ -295,12 +274,9 @@ class RobotBridge:
             self.last_event = reason
             self.update()
             LOG.info("Session %s ended: %s", session.id, reason)
-            if wallx is None:
-                await robot.close()
-            else:
-                await asyncio.gather(robot.close(), wallx.close())
+            await robot.close()
 
-    async def exchange(self, robot, wallx, session):
+    async def exchange(self, robot, session):
         loop = asyncio.get_running_loop()
         frame = await asyncio.wait_for(robot.recv(), timeout=self.settings.observation_timeout)
         number = 0
@@ -317,27 +293,14 @@ class RobotBridge:
 
             next_frame = asyncio.create_task(robot.recv())
             try:
-                command = await before_next_frame(
-                    pending.command, next_frame, self.settings.decision_timeout,
-                    "Codex decision expired. Restart robot Client inference for a fresh observation.",
-                )
-                session.phase = "predicting"
-                self.update()
-                reply = await before_next_frame(
-                    self.predict(wallx, observation, command.instruction),
-                    next_frame, self.settings.prediction_timeout, "Wall-X prediction timed out.",
-                )
+                command = await wait_for_step(pending, next_frame)
                 session.phase = "sending_action"
-                self.last_dispatch = {
-                    "observation_id": pending.id,
-                    "instruction": command.instruction,
-                    "delivery": "unconfirmed",
-                }
+                dispatch = {"observation_id": pending.id, **command.motion}
+                self.last_dispatch = {**dispatch, "delivery": "unconfirmed"}
                 async with asyncio.timeout(3):
-                    await robot.send(reply)
+                    await robot.send(command.frame)
                 self.last_dispatch = {
-                    "observation_id": pending.id,
-                    "instruction": command.instruction,
+                    **dispatch,
                     "delivery": "sent",
                     "frames": HORIZON,
                     "next": "Call robot_observe to inspect the next camera frames and measured state.",
@@ -351,7 +314,3 @@ class RobotBridge:
                 if not next_frame.done():
                     next_frame.cancel()
                 await asyncio.gather(next_frame, return_exceptions=True)
-
-    async def predict(self, wallx, observation, instruction):
-        await wallx.send(pack(observation.for_wallx(instruction)))
-        return arm_reply(await wallx.recv(), self.settings.embodiment)
