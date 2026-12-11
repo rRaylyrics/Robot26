@@ -329,9 +329,15 @@ class JudgeTests(unittest.TestCase):
                                 robot.send(harness.pack(request(x)))
                                 return robot.recv(timeout=4)
 
-                            started = harness.unpack(exchange(0.1))
-                            np.testing.assert_array_equal(started["actions"]["left_ee"]["position"],
+                            initial = request()
+                            arms = initial["observation"]["state"]
+                            arms["right_ee"] = {**arms["right_ee"], "gripper": -0.00057220459}
+                            robot.send(harness.pack(initial))
+                            started = harness.unpack(robot.recv(timeout=4))["actions"]
+                            np.testing.assert_array_equal(started["left_ee"]["position"],
                                                           [[0.1, 0.02, 0.15]] * 32)
+                            self.assertEqual(started["left_ee"]["gripper"], [0.2] * 32)
+                            self.assertEqual(started["right_ee"]["gripper"], [0.0] * 32)
                             qwen.requests.get(timeout=4)
                             qwen.respond(FIRST)
                             until(lambda: exchange(0.12) == first)
