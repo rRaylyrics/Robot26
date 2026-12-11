@@ -8,14 +8,10 @@ from uuid import uuid4
 from process_prediction.hold import hold_prediction
 from run_log import record_event, save_judgment_frames
 
-from .decision import DecisionBackend, fast_judge_subtask
 from .judge import STATUSES, judge_subtask
 from .observations import ARMS, Observation
 from .qwen_vision import QwenError
 from .subtask import FailedSubtask, SubtaskPlanner
-
-
-MAX_CONSECUTIVE_FAST_RUNNING = 3
 
 
 class ObservationSessionEnded(Exception):
@@ -38,13 +34,11 @@ class SubtaskObservations:
 
 
 class ObservationSession:
-    def __init__(self, client=None, *, decision_backend: DecisionBackend | None = None, jev_judge=None):
+    def __init__(self, client=None, *, jev_judge=None):
         self.session_id = uuid4().hex
         self.planner = SubtaskPlanner(client)
-        self.decision_backend = decision_backend
         self.jev_judge = jev_judge
         self.judge_backend = "jev" if jev_judge is not None else "qwen"
-        self.consecutive_fast_running = 0
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="observation")
         self.plan_job = None
         self.judge_job = None
@@ -124,15 +118,10 @@ class ObservationSession:
         pair = SubtaskObservations(self.sent_motion, start, latest)
         self.judged_motion = pair.number
         self.judged_observation = latest.number
-        fast = self.jev_judge is None and self.decision_backend is not None and self.phase == "running"
         self.record("subtask_judgment_started", instruction=self.subtask.instruction,
-                    judged_motion=pair.number, backend="fast" if fast else self.judge_backend,
+                    judged_motion=pair.number, backend=self.judge_backend,
                     before_observation=start.number, after_observation=latest.number)
-        if fast:
-            job = self.worker.submit(fast_judge_subtask, self.decision_backend, self.subtask, start, latest)
-        else:
-            job = self.worker.submit(self.judge, self.subtask, pair)
-        self.judge_job = (pair, job, fast)
+        self.judge_job = (pair, self.worker.submit(self.judge, self.subtask, pair))
 
     def judge(self, subtask, pair):
         if self.jev_judge is not None:
@@ -154,35 +143,16 @@ class ObservationSession:
             self.subtask_start = None
             self.record("subtask_plan", **asdict(self.subtask))
         if self.judge_job is not None:
-            pair, job, fast = self.judge_job
+            pair, job = self.judge_job
             if job.done():
                 self.judge_job = None
-                if fast:
-                    self.apply_fast_judgment(pair, job.result())
-                elif self.jev_judge is not None:
+                if self.jev_judge is not None:
                     self.apply_judgment(pair, job.result())
                 else:
                     self.apply_judgment(pair, self.qwen_result(job, "judgment"))
         self.start_judge_if_ready()
 
-    def start_confirmation(self, pair, status, **fields):
-        if self.phase != "confirming":
-            self.phase = "confirming"
-            self.generation += 1
-        self.record("subtask_recheck", status=status, judged_motion=pair.number, **fields)
-
-    def apply_fast_judgment(self, pair, judgment):
-        self.record("subtask_fast_judgment", judged_motion=pair.number,
-                    before_observation=pair.start.number, after_observation=pair.latest.number,
-                    stale=pair.number != self.sent_motion, **asdict(judgment))
-        if judgment.status == "running":
-            self.consecutive_fast_running += 1
-            if self.consecutive_fast_running < MAX_CONSECUTIVE_FAST_RUNNING:
-                return
-        self.start_confirmation(pair, judgment.status, source="fast")
-
     def apply_judgment(self, pair, judgment):
-        self.consecutive_fast_running = 0
         stale = pair.number != self.sent_motion
         record = {
             "status": judgment.status, "label": STATUSES[judgment.status],
@@ -210,7 +180,10 @@ class ObservationSession:
             return
         if judgment.status == "uncertain" or stale:
             # Pause motion and wait for newer evidence, even if the motion count stays the same.
-            self.start_confirmation(pair, judgment.status)
+            if self.phase != "confirming":
+                self.phase = "confirming"
+                self.generation += 1
+            self.record("subtask_recheck", status=judgment.status, judged_motion=pair.number)
             return
 
         if judgment.status == "complete":
@@ -233,10 +206,6 @@ class ObservationSession:
 
     def allows(self, motion):
         self.poll()
-        if self.judge_job is not None:
-            pair, _, fast = self.judge_job
-            if fast and self.sent_motion > pair.number:
-                return False
         return self.phase == "running" and motion.generation == self.generation
 
     def action_sent(self, reply):

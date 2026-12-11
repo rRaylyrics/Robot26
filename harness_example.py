@@ -13,7 +13,6 @@ from websockets.sync.server import serve
 
 from harness_protocol import ProtocolError
 from process_observation import process_observation
-from process_observation.decision import DecisionBackend
 from process_observation.observations import ARMS
 from process_observation.qwen_vision import ENV_PATH, QwenError, load_dotenv
 from process_observation.session import ObservationSession, ObservationSessionEnded
@@ -164,10 +163,10 @@ def run_sync_loop(client_ws, api_ws, session):
         print("error returned" if "error" in reply else "chunk returned", flush=True)
 
 
-def handle_client(client_ws, *, decision_backend: DecisionBackend | None = None, jev_judge=None):
+def handle_client(client_ws, *, jev_judge=None):
     headers = {"Authorization": f"Bearer {API_KEY}"} if API_KEY else None
-    session = ObservationSession(decision_backend=decision_backend, jev_judge=jev_judge)
-    session.record("session_started", judge_backend="fast" if decision_backend is not None else session.judge_backend)
+    session = ObservationSession(jev_judge=jev_judge)
+    session.record("session_started", judge_backend=session.judge_backend)
     try:
         with connect(
             API_URL,
@@ -219,13 +218,11 @@ def handle_client(client_ws, *, decision_backend: DecisionBackend | None = None,
         session.close()
 
 
-def serve_harness(*, decision_backend: DecisionBackend | None = None, jev_judge=None):
-    if decision_backend is not None and jev_judge is not None:
-        raise ValueError("Select either the fast decision backend or local Jev judgment.")
+def serve_harness(*, jev_judge=None):
     host = os.environ.get("HARNESS_HOST", "0.0.0.0")
     port = int(os.environ.get("HARNESS_PORT", "8001"))
-    handler = partial(handle_client, decision_backend=decision_backend, jev_judge=jev_judge)
-    backend = "jev" if jev_judge is not None else "fast" if decision_backend is not None else "qwen"
+    handler = partial(handle_client, jev_judge=jev_judge)
+    backend = "jev" if jev_judge is not None else "qwen"
     with run_logging(LOG_DIRECTORY) as log_path:
         print(f"Harness log: {log_path}", flush=True)
         try:
