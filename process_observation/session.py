@@ -6,7 +6,7 @@ import json
 from uuid import uuid4
 
 from process_prediction.hold import hold_prediction
-from run_log import record_event
+from run_log import record_event, save_judgment_frames
 
 from .judge import STATUSES, judge_subtask
 from .observations import ARMS, Observation
@@ -155,6 +155,8 @@ class ObservationSession:
         }
         print(json.dumps({"event": "subtask_judgment", **record, "latest_motion": self.sent_motion},
                          ensure_ascii=False), flush=True)
+        if judgment.status in ("complete", "failed"):
+            record["frames"] = save_judgment_frames(self.session_id, judgment.status, pair.start, pair.latest)
         self.record("subtask_judgment", **record, stale=stale)
         if judgment.status == "running":
             self.phase = "running"

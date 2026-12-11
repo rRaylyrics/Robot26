@@ -19,7 +19,9 @@ python -m pip install -r requirements.txt
 python harness_example.py
 ```
 
-每次启动会在项目的 `logs/` 下生成一个 UTF-8 JSONL 文件，终端会显示完整路径。同一次启动下的 Client 连接用 `session_id` 区分。日志记录观测编号和相机来源、千问规划和验收、Wall-X 请求与丢弃的旧响应，以及 Harness 成功交给 WebSocket 的 32 帧动作。相机原始画面和鉴权信息不写入文件。可用 `client_reply_sent` 的 `kind` 区分正常动作（`motion`）、保持动作（`hold`）和 Wall-X 错误回复（`api_error`）。
+每次启动会在项目的 `logs/` 下生成一个 UTF-8 JSONL 文件，终端会显示完整路径。同一次启动下的 Client 连接用 `session_id` 区分。日志记录观测编号和相机来源、千问规划和验收、Wall-X 请求与丢弃的旧响应，以及 Harness 成功交给 WebSocket 的 32 帧动作。可用 `client_reply_sent` 的 `kind` 区分正常动作（`motion`）、保持动作（`hold`）和 Wall-X 错误回复（`api_error`）。
+
+验收判定为 `complete` 或 `failed` 时，实际送验的前后相机画面按原格式保存到 JSONL 同级的 `<日志文件名去掉扩展名>-frames/`。对应的 `subtask_judgment` 记录在 `frames` 中列出画面来源及相对路径，例如 `after.front` 表示验收时的正面相机画面。需要复核的旧结果也会保存，日志中的 `stale: true` 表示判定返回时已有更新的动作块发出。鉴权信息不写入日志。
 
 机器人端按教程第四章的 Quanta X1 Pro 同步示例运行官方 `start_ex001.sh`，将 `--model-address` 设为 `ws://<笔记本可达的IP>:8001`。参照第五章第 8 节设置 `public_v2` 和 `normalization=provided`，将赛方 API Key 留在笔记本。现场的 G/H 夹爪选项按实物配置。结束时按教程先停止 Client 推理，再退出 Harness。
 

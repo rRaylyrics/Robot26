@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from datetime import datetime
 import json
 import logging
+from pathlib import Path
 
 from process_observation.observations import state_value
 
@@ -25,6 +26,37 @@ def run_logging(directory):
     finally:
         LOGGER.removeHandler(handler)
         handler.close()
+
+
+def save_judgment_frames(session_id, status, before, after):
+    handler = next((item for item in LOGGER.handlers if isinstance(item, logging.FileHandler)), None)
+    if handler is None:
+        return {}
+
+    log_path = Path(handler.baseFilename)
+    relative_dir = Path(f"{log_path.stem}-frames", session_id, f"{after.number}-{status}")
+    directory = log_path.parent / relative_dir
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        record_event("judgment_frame_save_error", session_id=session_id, after_observation=after.number,
+                     error_type=type(error).__name__)
+        return {}
+
+    paths = {}
+    for phase, observation in (("before", before), ("after", after)):
+        for camera, (mime_type, data) in observation.images.items():
+            source = f"{phase}.{camera}"
+            extension = "png" if mime_type == "image/png" else "jpg"
+            filename = f"{source}.{extension}"
+            try:
+                (directory / filename).write_bytes(data)
+            except OSError as error:
+                record_event("judgment_frame_save_error", session_id=session_id, after_observation=after.number,
+                             source=source, error_type=type(error).__name__)
+            else:
+                paths[source] = (relative_dir / filename).as_posix()
+    return paths
 
 
 def record_event(event, **fields):

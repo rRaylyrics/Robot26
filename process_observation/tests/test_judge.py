@@ -147,11 +147,13 @@ class JudgeTests(unittest.TestCase):
 
     def test_failed_subtask_replans_with_evidence_and_latest_observation(self):
         terminal = StringIO()
-        with redirect_stdout(terminal):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        with redirect_stdout(terminal), run_logging(Path(temp.name)) as log_path:
             qwen, session, _ = self.make_session()
             session.action_sent(action(0.8))
             session.observe(request(0.3))
-            judged, _ = qwen.requests.get(timeout=4)
+            judged, judged_images = qwen.requests.get(timeout=4)
             session.observe(request(0.35))
             qwen.respond(verdict("failed", ("before.left_wrist", "after.front", "after.right_wrist"),
                                  reason="The right corner slipped from the gripper."))
@@ -191,6 +193,13 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual(plans[1]["failed_motion"], 1)
         self.assertEqual(plans[1]["success_condition"], SECOND.success_condition)
         self.assertEqual(plans[1]["remainder"], SECOND.remainder)
+        records = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
+        judgment = next(record for record in records if record["event"] == "subtask_judgment")
+        self.assertEqual(judgment["status"], "failed")
+        frames = judgment["frames"]
+        self.assertEqual(set(frames), {image.label.split()[0] for image in judged_images})
+        for image in judged_images:
+            self.assertEqual((log_path.parent / frames[image.label.split()[0]]).read_bytes(), image.data)
 
     def test_uncertain_rechecks_new_observations_until_motion_can_resume(self):
         with redirect_stdout(StringIO()):
@@ -428,6 +437,11 @@ class JudgeTests(unittest.TestCase):
         judgments = [record for record in records if record["event"] == "subtask_judgment"]
         self.assertEqual([(record["status"], record["judged_motion"]) for record in judgments],
                          [("uncertain", 1), ("complete", 1)])
+        self.assertNotIn("frames", judgments[0])
+        frames = judgments[1]["frames"]
+        self.assertEqual(len(frames), 6)
+        self.assertEqual((log_path.parent / frames["before.front"]).read_bytes(), camera_frames(0.12)[0][1])
+        self.assertEqual((log_path.parent / frames["after.front"]).read_bytes(), camera_frames(0.23)[0][1])
         sent = [(index, record) for index, record in enumerate(records)
                 if record["event"] == "client_reply_sent"]
         holds = [record for _, record in sent if record["kind"] == "hold"]
