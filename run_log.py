@@ -7,6 +7,7 @@ import logging
 from pathlib import Path
 
 from process_observation.observations import state_value
+from process_observation.qwen_vision import LabeledImage
 
 
 LOGGER = logging.getLogger("robot26.run")
@@ -28,7 +29,7 @@ def run_logging(directory):
         handler.close()
 
 
-def save_judgment_frames(session_id, status, before, after):
+def save_judgment_frames(session_id, status, before, after, *, input_frames=()):
     handler = next((item for item in LOGGER.handlers if isinstance(item, logging.FileHandler)), None)
     if handler is None:
         return {}
@@ -43,19 +44,22 @@ def save_judgment_frames(session_id, status, before, after):
                      error_type=type(error).__name__)
         return {}
 
+    frames = input_frames or (
+        LabeledImage(f"{phase}.{camera}", mime_type, data)
+        for phase, observation in (("before", before), ("after", after))
+        for camera, (mime_type, data) in observation.images.items()
+    )
     paths = {}
-    for phase, observation in (("before", before), ("after", after)):
-        for camera, (mime_type, data) in observation.images.items():
-            source = f"{phase}.{camera}"
-            extension = "png" if mime_type == "image/png" else "jpg"
-            filename = f"{source}.{extension}"
-            try:
-                (directory / filename).write_bytes(data)
-            except OSError as error:
-                record_event("judgment_frame_save_error", session_id=session_id, after_observation=after.number,
-                             source=source, error_type=type(error).__name__)
-            else:
-                paths[source] = (relative_dir / filename).as_posix()
+    for frame in frames:
+        extension = "png" if frame.mime_type == "image/png" else "jpg"
+        filename = f"{frame.label}.{extension}"
+        try:
+            (directory / filename).write_bytes(frame.data)
+        except OSError as error:
+            record_event("judgment_frame_save_error", session_id=session_id, after_observation=after.number,
+                         source=frame.label, error_type=type(error).__name__)
+        else:
+            paths[frame.label] = (relative_dir / filename).as_posix()
     return paths
 
 

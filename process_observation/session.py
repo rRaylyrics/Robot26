@@ -38,10 +38,12 @@ class SubtaskObservations:
 
 
 class ObservationSession:
-    def __init__(self, client=None, *, decision_backend: DecisionBackend | None = None):
+    def __init__(self, client=None, *, decision_backend: DecisionBackend | None = None, jev_judge=None):
         self.session_id = uuid4().hex
         self.planner = SubtaskPlanner(client)
         self.decision_backend = decision_backend
+        self.jev_judge = jev_judge
+        self.judge_backend = "jev" if jev_judge is not None else "qwen"
         self.consecutive_fast_running = 0
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="observation")
         self.plan_job = None
@@ -89,9 +91,12 @@ class ObservationSession:
 
         self.poll()
         if self.phase == "running":
-            if self.subtask_start is None and not self.observation.images:
-                self.record("subtask_waiting_for_start_image")
-                return None
+            if self.subtask_start is None:
+                ready = (self.jev_judge.start_ready(self.observation) if self.jev_judge is not None
+                         else bool(self.observation.images))
+                if not ready:
+                    self.record("subtask_waiting_for_start_image", backend=self.judge_backend)
+                    return None
             return Motion(self.generation, self.subtask.instruction)
         return None
 
@@ -119,9 +124,9 @@ class ObservationSession:
         pair = SubtaskObservations(self.sent_motion, start, latest)
         self.judged_motion = pair.number
         self.judged_observation = latest.number
-        fast = self.decision_backend is not None and self.phase == "running"
+        fast = self.jev_judge is None and self.decision_backend is not None and self.phase == "running"
         self.record("subtask_judgment_started", instruction=self.subtask.instruction,
-                    judged_motion=pair.number, backend="fast" if fast else "qwen",
+                    judged_motion=pair.number, backend="fast" if fast else self.judge_backend,
                     before_observation=start.number, after_observation=latest.number)
         if fast:
             job = self.worker.submit(fast_judge_subtask, self.decision_backend, self.subtask, start, latest)
@@ -130,6 +135,8 @@ class ObservationSession:
         self.judge_job = (pair, job, fast)
 
     def judge(self, subtask, pair):
+        if self.jev_judge is not None:
+            return self.jev_judge(subtask, pair.start, pair.latest)
         return judge_subtask(self.planner.vision_client(), subtask, pair.start, pair.latest)
 
     def qwen_result(self, job, stage):
@@ -152,6 +159,8 @@ class ObservationSession:
                 self.judge_job = None
                 if fast:
                     self.apply_fast_judgment(pair, job.result())
+                elif self.jev_judge is not None:
+                    self.apply_judgment(pair, job.result())
                 else:
                     self.apply_judgment(pair, self.qwen_result(job, "judgment"))
         self.start_judge_if_ready()
@@ -177,6 +186,7 @@ class ObservationSession:
         stale = pair.number != self.sent_motion
         record = {
             "status": judgment.status, "label": STATUSES[judgment.status],
+            "backend": self.judge_backend,
             "instruction": self.subtask.instruction, "success_condition": self.subtask.success_condition,
             "before_observation": pair.start.number, "after_observation": pair.latest.number,
             "judged_motion": pair.number,
@@ -184,10 +194,16 @@ class ObservationSession:
             "elapsed_seconds": (round(judgment.elapsed_seconds, 3)
                                 if judgment.elapsed_seconds is not None else None),
         }
+        if judgment.probabilities is not None:
+            record["probabilities"] = judgment.probabilities
+        if judgment.input_frames:
+            record["image_sources"] = [frame.label for frame in judgment.input_frames]
         print(json.dumps({"event": "subtask_judgment", **record, "latest_motion": self.sent_motion},
                          ensure_ascii=False), flush=True)
-        if judgment.status in ("complete", "failed"):
-            record["frames"] = save_judgment_frames(self.session_id, judgment.status, pair.start, pair.latest)
+        if judgment.input_frames or (self.judge_backend == "qwen" and judgment.status in ("complete", "failed")):
+            record["frames"] = save_judgment_frames(
+                self.session_id, judgment.status, pair.start, pair.latest, input_frames=judgment.input_frames,
+            )
         self.record("subtask_judgment", **record, stale=stale)
         if judgment.status == "running":
             self.phase = "running"
@@ -212,6 +228,7 @@ class ObservationSession:
             before=pair.start,
             after=pair.latest,
             latest_observation=self.observation.number,
+            judgment_inputs=judgment.input_frames,
         ))
 
     def allows(self, motion):

@@ -1,4 +1,5 @@
 import base64
+from collections import Counter
 from contextlib import redirect_stdout
 from io import BytesIO, StringIO
 import json
@@ -12,10 +13,12 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 from PIL import Image
+from websockets.exceptions import ConnectionClosedOK
 from websockets.sync.client import connect
 from websockets.sync.server import serve
 
 import harness_example as harness
+from process_observation.jev_judge import JevJudge
 from process_observation.decision import fast_judge_subtask
 from process_observation.judge import judge_subtask
 from process_observation.observations import Observation
@@ -569,6 +572,140 @@ class JudgeTests(unittest.TestCase):
         self.assertLess(motions[0][0], discard)
         self.assertLess(discard, motions[1][0])
         self.assertEqual(records[-1]["event"], "session_ended")
+
+    def test_websocket_jev_rechecks_stale_failure_and_logs_exact_inputs(self):
+        qwen = ControlledQwen()
+        vision = Mock()
+        jev_requests = Queue()
+        jev_replies = Queue()
+        release_obsolete = Event()
+        relay_finished = Event()
+        sent_to_wallx = Counter()
+        metadata = harness.pack({"ready": True})
+        first, second, recovery = (harness.pack(action(x)) for x in (0.81, 0.82, 0.83))
+        scores = {"complete": 0.05, "running": 0.05, "failed": 0.85, "uncertain": 0.05}
+
+        def decide(images, **context):
+            jev_requests.put((images, context))
+            status, probabilities = jev_replies.get(timeout=4)
+            return {"status": status, "probabilities": probabilities}
+
+        vision.decide.side_effect = decide
+
+        def packet(x, *, missing_right=False):
+            payload = request(x)
+            images = payload["observation"]["images"]
+            for index, view in enumerate(tuple(images)):
+                if missing_right and view == "right_wrist":
+                    del images[view]
+                    continue
+                buffer = BytesIO()
+                Image.new("RGB", (100, 80), (round(100 * x), index * 90, 0)).save(buffer, "PNG")
+                images[view] = buffer.getvalue()
+            return harness.pack(payload)
+
+        def wallx(ws):
+            ws.send(metadata)
+            for message in ws:
+                instruction = harness.unpack(message)["instruction"]
+                sent_to_wallx[instruction] += 1
+                count = sent_to_wallx[instruction]
+                if instruction == FIRST.instruction:
+                    if count <= 2:
+                        ws.send((first, second)[count - 1])
+                    elif release_obsolete.wait(4):
+                        ws.send(harness.pack(action(0.99)))
+                elif count == 1:
+                    ws.send(recovery)
+                    relay_finished.wait(4)
+                    return
+
+        def relay_client(ws):
+            try:
+                harness.handle_client(ws, jev_judge=JevJudge(vision))
+            finally:
+                relay_finished.set()
+
+        with TemporaryDirectory() as temp, run_logging(Path(temp)) as log_path, redirect_stdout(StringIO()):
+            with serve(wallx, "127.0.0.1", 0) as upstream:
+                Thread(target=upstream.serve_forever, daemon=True).start()
+                upstream_url = f"ws://127.0.0.1:{upstream.socket.getsockname()[1]}"
+                with (patch.object(harness, "API_URL", upstream_url), patch.object(harness, "API_KEY", ""),
+                      patch("process_observation.subtask.QwenVision.from_environment", return_value=qwen),
+                      serve(relay_client, "127.0.0.1", 0) as relay):
+                    Thread(target=relay.serve_forever, daemon=True).start()
+                    relay_url = f"ws://127.0.0.1:{relay.socket.getsockname()[1]}"
+                    try:
+                        with connect(relay_url, proxy=None) as robot:
+                            self.assertEqual(robot.recv(timeout=4), metadata)
+
+                            def exchange(x, **fields):
+                                robot.send(packet(x, **fields))
+                                return robot.recv(timeout=4)
+
+                            exchange(0.1)
+                            qwen.requests.get(timeout=4)
+                            qwen.respond(FIRST)
+                            for _ in range(2):
+                                held = harness.unpack(exchange(0.11, missing_right=True))
+                                np.testing.assert_array_equal(held["actions"]["left_ee"]["position"],
+                                                              [[0.1, 0.02, 0.15]] * 32)
+                            until(lambda: exchange(0.12) == first)
+
+                            self.assertEqual(exchange(0.2), second)
+                            first_images, initial = jev_requests.get(timeout=4)
+                            self.assertEqual(initial["task"], FIRST.instruction)
+                            self.assertTrue(qwen.requests.empty())
+                            jev_replies.put(("failed", scores))
+                            held = harness.unpack(exchange(0.23))
+                            self.assertEqual(held["actions"]["left_ee"]["gripper"], [0.4] * 32)
+                            retry_images, retry = jev_requests.get(timeout=4)
+                            self.assertEqual(retry, initial)
+                            self.assertTrue(qwen.requests.empty())
+                            self.assertEqual(retry_images[0].tobytes(), first_images[0].tobytes())
+                            self.assertNotEqual(retry_images[2].tobytes(), first_images[2].tobytes())
+
+                            jev_replies.put(("failed", scores))
+                            until(lambda: (exchange(0.24), not qwen.requests.empty())[1])
+                            plan, plan_images = qwen.requests.get(timeout=4)
+                            self.assertEqual(plan["remaining_task"], INITIAL)
+                            self.assertEqual(plan["failure"]["judged_motion"], 2)
+                            self.assertEqual(plan["failure"]["evidence"], [])
+                            self.assertEqual(
+                                [frame["source"] for frame in plan["failure"]["judgment_inputs"]],
+                                ["before.front", "before.wrists", "after.front", "after.wrists"],
+                            )
+                            self.assertEqual(len(plan_images), 7)
+                            for source, judged_image in zip(plan_images[3:], retry_images):
+                                with Image.open(BytesIO(source.data)) as decoded:
+                                    self.assertEqual(decoded.tobytes(), judged_image.tobytes())
+                            qwen.respond(SECOND)
+                            release_obsolete.set()
+                            until(lambda: exchange(0.25) == recovery)
+
+                            robot.send(packet(0.3))
+                            final_images, final_context = jev_requests.get(timeout=4)
+                            self.assertEqual(final_context["task"], SECOND.instruction)
+                            jev_replies.put(("complete", {**scores, "complete": 0.85, "failed": 0.05}))
+                            with self.assertRaises(ConnectionClosedOK):
+                                robot.recv(timeout=4)
+                        self.assertTrue(relay_finished.wait(4))
+                    finally:
+                        release_obsolete.set()
+
+            records = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
+            judgments = [record for record in records if record["event"] == "subtask_judgment"]
+            self.assertEqual([(item["backend"], item["status"], item["stale"]) for item in judgments],
+                             [("jev", "failed", True), ("jev", "failed", False), ("jev", "complete", False)])
+            self.assertEqual(judgments[1]["probabilities"], scores)
+            for item, input_images in zip(judgments, (first_images, retry_images, final_images)):
+                self.assertGreaterEqual(item["elapsed_seconds"], 0)
+                self.assertEqual(len(item["frames"]), 4)
+                for view, sent in zip(item["image_sources"], input_images):
+                    with Image.open(log_path.parent / item["frames"][view]) as saved:
+                        self.assertEqual(saved.size, sent.size)
+                        self.assertEqual(saved.tobytes(), sent.tobytes())
+            self.assertEqual(records[-1]["status"], "complete")
 
 
 if __name__ == "__main__":

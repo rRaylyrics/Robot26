@@ -31,6 +31,8 @@ class Judgment:
     reason: str
     evidence: tuple[str, ...] = ()
     elapsed_seconds: float | None = None
+    probabilities: dict[str, float] | None = None
+    input_frames: tuple[LabeledImage, ...] = ()
 
 
 def judge_subtask(client, subtask, start, latest):

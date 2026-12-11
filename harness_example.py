@@ -1,3 +1,4 @@
+import argparse
 from functools import partial
 import os
 from pathlib import Path
@@ -163,10 +164,10 @@ def run_sync_loop(client_ws, api_ws, session):
         print("error returned" if "error" in reply else "chunk returned", flush=True)
 
 
-def handle_client(client_ws, *, decision_backend: DecisionBackend | None = None):
+def handle_client(client_ws, *, decision_backend: DecisionBackend | None = None, jev_judge=None):
     headers = {"Authorization": f"Bearer {API_KEY}"} if API_KEY else None
-    session = ObservationSession(decision_backend=decision_backend)
-    session.record("session_started")
+    session = ObservationSession(decision_backend=decision_backend, jev_judge=jev_judge)
+    session.record("session_started", judge_backend="fast" if decision_backend is not None else session.judge_backend)
     try:
         with connect(
             API_URL,
@@ -218,18 +219,22 @@ def handle_client(client_ws, *, decision_backend: DecisionBackend | None = None)
         session.close()
 
 
-def serve_harness(*, decision_backend: DecisionBackend | None = None):
+def serve_harness(*, decision_backend: DecisionBackend | None = None, jev_judge=None):
+    if decision_backend is not None and jev_judge is not None:
+        raise ValueError("Select either the fast decision backend or local Jev judgment.")
     host = os.environ.get("HARNESS_HOST", "0.0.0.0")
     port = int(os.environ.get("HARNESS_PORT", "8001"))
-    handler = partial(handle_client, decision_backend=decision_backend)
+    handler = partial(handle_client, decision_backend=decision_backend, jev_judge=jev_judge)
+    backend = "jev" if jev_judge is not None else "fast" if decision_backend is not None else "qwen"
     with run_logging(LOG_DIRECTORY) as log_path:
         print(f"Harness log: {log_path}", flush=True)
         try:
             with serve(
                 handler, host, port, max_size=MAX_SIZE, ping_interval=None, compression=None
             ) as server:
-                record_event("harness_started", host=host, port=server.socket.getsockname()[1])
-                print(f"Harness listening on {host}:{port}", flush=True)
+                record_event("harness_started", host=host, port=server.socket.getsockname()[1],
+                             judge_backend=backend)
+                print(f"Harness listening on {host}:{port} (judge: {backend})", flush=True)
                 server.serve_forever()
         except KeyboardInterrupt:
             print("Example exited; confirm client inference is stopped.")
@@ -237,5 +242,24 @@ def serve_harness(*, decision_backend: DecisionBackend | None = None):
             record_event("harness_stopped")
 
 
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Run the Robot26 synchronous Harness.")
+    parser.add_argument("--judge-backend", choices=("qwen", "jev"), default="qwen",
+                        help="Subtask judgment backend. Planning uses Qwen.")
+    parser.add_argument("--jev-weights", type=Path, help="Local weights directory for the Jev backend.")
+    args = parser.parse_args(argv)
+    if args.judge_backend == "qwen":
+        serve_harness()
+        return
+    if args.jev_weights is None or not args.jev_weights.is_dir():
+        parser.error("--judge-backend jev requires --jev-weights pointing to a local model directory")
+
+    from process_observation.jev_judge import JevJudge
+    from process_observation.jev_vision import JevVision
+
+    print("Loading local Jev-Vision before accepting Client connections", flush=True)
+    serve_harness(jev_judge=JevJudge(JevVision(args.jev_weights)))
+
+
 if __name__ == "__main__":
-    serve_harness()
+    main()
