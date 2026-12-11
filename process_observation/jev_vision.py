@@ -13,18 +13,16 @@ from PIL import Image
 from transformers import AutoProcessor, Qwen3_5ForConditionalGeneration
 
 
-OPTIONS = {
-    "A": ("complete", "The final views clearly satisfy the completion condition."),
-    "B": ("running", "Work is visibly in progress and the condition is not yet met."),
-    "C": ("failed", "The final views clearly show a failed attempt or incorrect outcome."),
-    "D": ("uncertain", "Occlusion or insufficient visual evidence prevents a reliable decision."),
-}
+from .jev_decision import DEFAULT_THRESHOLD, OPTIONS, probability_threshold, select_status
+
+
 DEVICE = "cuda:0"
 DTYPE = torch.bfloat16
 
 
 class JevVision:
-    def __init__(self, weights: Path):
+    def __init__(self, weights: Path, *, threshold=DEFAULT_THRESHOLD):
+        self.threshold = probability_threshold(threshold)
         if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():
             raise RuntimeError("Jev-Vision requires a CUDA GPU with BF16 support.")
         self.processor = AutoProcessor.from_pretrained(weights, local_files_only=True)
@@ -66,7 +64,8 @@ class JevVision:
             raise RuntimeError("Jev-Vision returned non-finite decision scores.")
         scores = {status: score for (status, _), score in zip(OPTIONS.values(), probabilities)}
         return {
-            "status": max(scores, key=scores.__getitem__),
+            "status": select_status(scores, self.threshold),
+            "threshold": self.threshold,
             "probabilities": scores,
             "answer_mass": answer_mass,
             "input_tokens": inputs["input_ids"].shape[-1],
@@ -92,6 +91,8 @@ def main():
     parser.add_argument("--frames", type=Path, nargs=4, required=True,
                         metavar=("BEFORE_FRONT", "BEFORE_WRIST", "AFTER_FRONT", "AFTER_WRIST"))
     parser.add_argument("--wrist", choices=("left", "right"), default="left")
+    parser.add_argument("--threshold", type=probability_threshold, default=DEFAULT_THRESHOLD,
+                        help="Required Jev probability, exclusive (default: %(default)s).")
     parser.add_argument("--task", required=True, help="Subtask instruction.")
     parser.add_argument("--condition", required=True, help="Subtask success condition.")
     parser.add_argument("--warm-runs", type=int, default=0, help="Additional runs using the loaded model.")
@@ -107,7 +108,7 @@ def main():
 
     labels = ("before.front", f"before.{args.wrist}_wrist", "after.front", f"after.{args.wrist}_wrist")
     start = perf_counter()
-    vision = JevVision(args.weights)
+    vision = JevVision(args.weights, threshold=args.threshold)
     torch.cuda.synchronize(DEVICE)
     load_seconds = round(perf_counter() - start, 3)
     context = {"task": args.task, "success_condition": args.condition, "image_labels": labels}

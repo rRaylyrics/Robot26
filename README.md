@@ -36,9 +36,9 @@ $jevPython = 'D:\models\jev-vision-2b\.venv\Scripts\python.exe'
 & $jevPython .\harness_example.py --judge-backend jev --jev-weights 'D:\models\jev-vision-2b\weights'
 ```
 
-选择 Jev 时，千问仍负责拆解和失败重规划，继续读取 `QWEN_API_KEY`。Jev 在监听 Client 前加载一次，后台验收和过期结果复核都使用四图推理。失败复核确认后，千问收到实际送验的四张图与最新观测。当前判定采用最高得分的状态。
+选择 Jev 时，千问仍负责拆解和失败重规划，继续读取 `QWEN_API_KEY`。Jev 在监听 Client 前加载一次，后台验收和过期结果复核都使用四图推理。失败复核确认后，千问收到实际送验的四张图与最新观测。模型只对 `complete`、`running`、`failed` 三项计算概率。最高概率严格大于阈值时采用该状态，否则返回 `uncertain`（与阈值相等也返回 `uncertain`）。默认阈值为 0.5，可用 `--jev-threshold 0.65` 调整，取值范围为 0 到 1。
 
-每轮实际运行的 Jev 验收在 `subtask_judgment` 中记录 `backend: jev`、四项 `probabilities`、`elapsed_seconds` 和 `frames`。送验的正面图和双腕拼图以无损 PNG 保存，含过期及推进中的结果。缺图返回 `uncertain`，并在 `reason` 中指明需要的画面。
+每轮实际运行的 Jev 验收在 `subtask_judgment` 中记录 `backend: jev`、三项 `probabilities`、`elapsed_seconds` 和 `frames`。送验的正面图和双腕拼图以无损 PNG 保存，含过期及推进中的结果。缺图返回 `uncertain`，并在 `reason` 中指明需要的画面。
 
 ## 本地 Jev 四图推理
 
@@ -54,7 +54,7 @@ $sample = 'logs\jev-aloha-four-view'
   --warm-runs 5 --output "$sample\benchmark-four-view-entry.json"
 ```
 
-入口向终端输出 JSON，其中包含四种验收状态的分数、得分最高的状态、权重加载时间及首轮推理时间。`--warm-runs` 在同一次权重加载后追加推理，记录热推理样本及中位数。推理时间包含读图、预处理和 GPU 前向计算。
+入口向终端输出 JSON，其中包含三项候选概率、阈值、最终判定、权重加载时间及首轮推理时间。可用 `--threshold` 调整阈值，默认值与 Harness 相同。`--warm-runs` 在同一次权重加载后追加推理，记录热推理样本及中位数。推理时间包含读图、预处理和 GPU 前向计算。
 
 验收取图入口 `judge_jev_subtask()` 使用子任务起点和本次验收选中的最新观测。四张图依次为起点正面、起点双腕拼图、最新正面、最新双腕拼图。正面图保留原分辨率，每张拼图固定左腕在左、右腕在右。任一路画面缺失或解码失败时返回 `uncertain`，原因会标出具体画面。
 

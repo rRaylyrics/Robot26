@@ -471,7 +471,7 @@ class JudgeTests(unittest.TestCase):
         sent_to_wallx = Counter()
         metadata = harness.pack({"ready": True})
         first, second, recovery = (harness.pack(action(x)) for x in (0.81, 0.82, 0.83))
-        scores = {"complete": 0.05, "running": 0.05, "failed": 0.85, "uncertain": 0.05}
+        scores = {"complete": 0.05, "running": 0.05, "failed": 0.90}
 
         def decide(images, **context):
             jev_requests.put((images, context))
@@ -574,7 +574,7 @@ class JudgeTests(unittest.TestCase):
                             robot.send(packet(0.3))
                             final_images, final_context = jev_requests.get(timeout=4)
                             self.assertEqual(final_context["task"], SECOND.instruction)
-                            jev_replies.put(("complete", {**scores, "complete": 0.85, "failed": 0.05}))
+                            jev_replies.put(("complete", {**scores, "complete": 0.90, "failed": 0.05}))
                             with self.assertRaises(ConnectionClosedOK):
                                 robot.recv(timeout=4)
                         self.assertTrue(relay_finished.wait(4))

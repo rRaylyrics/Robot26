@@ -13,6 +13,7 @@ from websockets.sync.server import serve
 
 from harness_protocol import ProtocolError
 from process_observation import process_observation
+from process_observation.jev_decision import DEFAULT_THRESHOLD, probability_threshold
 from process_observation.observations import ARMS
 from process_observation.qwen_vision import ENV_PATH, QwenError, load_dotenv
 from process_observation.session import ObservationSession, ObservationSessionEnded
@@ -244,6 +245,8 @@ def main(argv=None):
     parser.add_argument("--judge-backend", choices=("qwen", "jev"), default="qwen",
                         help="Subtask judgment backend. Planning uses Qwen.")
     parser.add_argument("--jev-weights", type=Path, help="Local weights directory for the Jev backend.")
+    parser.add_argument("--jev-threshold", type=probability_threshold, default=DEFAULT_THRESHOLD,
+                        help="Required Jev probability, exclusive (default: %(default)s).")
     args = parser.parse_args(argv)
     if args.judge_backend == "qwen":
         serve_harness()
@@ -255,7 +258,7 @@ def main(argv=None):
     from process_observation.jev_vision import JevVision
 
     print("Loading local Jev-Vision before accepting Client connections", flush=True)
-    serve_harness(jev_judge=JevJudge(JevVision(args.jev_weights)))
+    serve_harness(jev_judge=JevJudge(JevVision(args.jev_weights, threshold=args.jev_threshold)))
 
 
 if __name__ == "__main__":
