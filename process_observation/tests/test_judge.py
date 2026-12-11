@@ -11,12 +11,10 @@ import unittest
 from unittest.mock import Mock, patch
 
 import numpy as np
-from PIL import Image
 from websockets.sync.client import connect
 from websockets.sync.server import serve
 
 import harness_example as harness
-from process_observation.decision import fast_judge_subtask
 from process_observation.judge import judge_subtask
 from process_observation.observations import Observation
 from process_observation.qwen_vision import QwenResponse, QwenVision
@@ -38,19 +36,6 @@ def request(x=0.1, gripper=0.2):
             "observation": {"images": {view: b"\xff\xd8" + f"{view}:{x}".encode()
                                       for view in ("front", "left_wrist", "right_wrist")},
                             "state": {"left_ee": arm, "right_ee": arm}}}
-
-
-def vision_request(x=0.1):
-    output = BytesIO()
-    Image.new("RGB", (800, 400), "blue").save(output, format="PNG")
-    payload = request(x)
-    payload["observation"]["images"] = {camera: output.getvalue()
-                                        for camera in payload["observation"]["images"]}
-    return payload
-
-
-def probabilities(status):
-    return {option: float(option == status) for option in ("complete", "running", "failed", "uncertain")}
 
 
 def action(x):
@@ -111,113 +96,15 @@ class JudgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, r"gripper out of range: right_ee.gripper"):
             hold_prediction(embodiment, state, None)
 
-    def make_session(self, *, decision_backend=None):
+    def make_session(self):
         qwen = ControlledQwen()
-        session = ObservationSession(qwen, decision_backend=decision_backend)
+        session = ObservationSession(qwen)
         self.addCleanup(session.close)
         self.assertIsNone(session.observe(request()))
         qwen.requests.get(timeout=4)
         qwen.respond(FIRST)
         motion = until(lambda: session.observe(request()))
         return qwen, session, motion
-
-    def test_fast_judge_limits_images_and_preserves_view_labels(self):
-        start = Observation.from_payload(vision_request(), 1)
-        latest = Observation.from_payload(vision_request(0.3), 2)
-        backend = Mock(side_effect=[probabilities("uncertain"), probabilities("running")])
-
-        result = fast_judge_subtask(backend, FIRST, start, latest)
-        self.assertEqual(result.status, "running")
-        first, second = (call.args[0] for call in backend.call_args_list)
-        self.assertEqual([frame.label for frame in first.images], ["after.left_wrist"])
-        self.assertEqual([frame.label for frame in second.images],
-                         ["before.left_wrist", "before.right_wrist", "after.left_wrist", "after.right_wrist"])
-        self.assertEqual([status for status, _ in first.options],
-                         ["complete", "running", "failed", "uncertain"])
-        context = json.loads(second.context)
-        self.assertEqual([item["observation_number"] for item in context["observations"]], [1, 2])
-        self.assertEqual(context["observations"][1]["measured_state"]["right_ee"]["position"][0], 0.3)
-        for frame in second.images:
-            with Image.open(BytesIO(frame.data)) as thumbnail:
-                self.assertEqual(thumbnail.format, "JPEG")
-                self.assertEqual(thumbnail.size, (640, 320))
-
-    def test_fast_judge_rejects_invalid_scores_and_backend_errors(self):
-        start = Observation.from_payload(vision_request(), 1)
-        latest = Observation.from_payload(vision_request(0.3), 2)
-        for scores in ({"complete": 1}, {**probabilities("complete"), "running": float("nan")}):
-            with self.subTest(scores=scores):
-                result = fast_judge_subtask(Mock(return_value=scores), FIRST, start, latest)
-                self.assertEqual(result.status, "uncertain")
-                self.assertEqual(result.error, "invalid_probabilities")
-        backend = Mock(side_effect=TimeoutError("private endpoint"))
-        result = fast_judge_subtask(backend, FIRST, start, latest)
-        self.assertEqual(result.status, "uncertain")
-        self.assertEqual(result.error, "TimeoutError")
-        backend.assert_called_once()
-
-    def test_fast_completion_needs_detailed_confirmation_on_fresh_frames(self):
-        with redirect_stdout(StringIO()):
-            backend = Mock(return_value=probabilities("complete"))
-            qwen, session, motion = self.make_session(decision_backend=backend)
-            session.action_sent(action(0.8))
-            session.observe(vision_request(0.3))
-            until(lambda: (session.poll(), session.phase == "confirming")[1])
-            self.assertFalse(session.allows(motion))
-            self.assertEqual(session.remaining_instruction, INITIAL)
-            self.assertTrue(qwen.requests.empty())
-
-            self.assertIsNone(session.observe(request(0.4)))
-            _, images = qwen.requests.get(timeout=4)
-            self.assertEqual(image_frames(images), camera_frames(0.1) + camera_frames(0.4))
-            qwen.respond(verdict("running"))
-            resumed = until(lambda: session.observe(request(0.4)))
-            self.assertEqual(resumed.instruction, FIRST.instruction)
-            self.assertFalse(session.allows(motion))
-            self.assertTrue(session.allows(resumed))
-            backend.assert_called_once()
-
-    def test_pending_fast_judgment_allows_at_most_one_new_motion(self):
-        with redirect_stdout(StringIO()):
-            started = Event()
-            release = Event()
-
-            def backend(_request):
-                started.set()
-                release.wait(4)
-                return probabilities("running")
-
-            _, session, motion = self.make_session(decision_backend=backend)
-            session.action_sent(action(0.8))
-            session.observe(vision_request(0.3))
-            try:
-                self.assertTrue(started.wait(4))
-                self.assertTrue(session.allows(motion))
-                session.action_sent(action(0.81))
-                session.observe(vision_request(0.4))
-                self.assertFalse(session.allows(motion))
-            finally:
-                release.set()
-
-    def test_consecutive_fast_running_triggers_detailed_review(self):
-        with redirect_stdout(StringIO()):
-            backend = Mock(return_value=probabilities("running"))
-            qwen, session, motion = self.make_session(decision_backend=backend)
-            for x in (0.3, 0.4, 0.5):
-                self.assertTrue(session.allows(motion))
-                session.action_sent(action(0.8))
-                session.observe(vision_request(x))
-                until(lambda: (session.poll(), session.judge_job is None)[1])
-
-            self.assertEqual(backend.call_count, 3)
-            self.assertEqual(session.phase, "confirming")
-            self.assertTrue(qwen.requests.empty())
-            self.assertIsNone(session.observe(request(0.6)))
-            _, images = qwen.requests.get(timeout=4)
-            self.assertEqual(image_frames(images), camera_frames(0.1) + camera_frames(0.6))
-            qwen.respond(verdict("running"))
-            self.assertIsNotNone(until(lambda: session.observe(request(0.6))))
-            self.assertEqual(session.consecutive_fast_running, 0)
 
     def test_old_evidence_cannot_confirm_completion(self):
         client = Mock()

@@ -1,4 +1,3 @@
-from functools import partial
 import os
 from pathlib import Path
 from time import monotonic
@@ -12,7 +11,6 @@ from websockets.sync.server import serve
 
 from harness_protocol import ProtocolError
 from process_observation import process_observation
-from process_observation.decision import DecisionBackend
 from process_observation.observations import ARMS
 from process_observation.qwen_vision import ENV_PATH, QwenError, load_dotenv
 from process_observation.session import ObservationSession, ObservationSessionEnded
@@ -163,9 +161,9 @@ def run_sync_loop(client_ws, api_ws, session):
         print("error returned" if "error" in reply else "chunk returned", flush=True)
 
 
-def handle_client(client_ws, *, decision_backend: DecisionBackend | None = None):
+def handle_client(client_ws):
     headers = {"Authorization": f"Bearer {API_KEY}"} if API_KEY else None
-    session = ObservationSession(decision_backend=decision_backend)
+    session = ObservationSession()
     session.record("session_started")
     try:
         with connect(
@@ -218,15 +216,14 @@ def handle_client(client_ws, *, decision_backend: DecisionBackend | None = None)
         session.close()
 
 
-def serve_harness(*, decision_backend: DecisionBackend | None = None):
+if __name__ == "__main__":
     host = os.environ.get("HARNESS_HOST", "0.0.0.0")
     port = int(os.environ.get("HARNESS_PORT", "8001"))
-    handler = partial(handle_client, decision_backend=decision_backend)
     with run_logging(LOG_DIRECTORY) as log_path:
         print(f"Harness log: {log_path}", flush=True)
         try:
             with serve(
-                handler, host, port, max_size=MAX_SIZE, ping_interval=None, compression=None
+                handle_client, host, port, max_size=MAX_SIZE, ping_interval=None, compression=None
             ) as server:
                 record_event("harness_started", host=host, port=server.socket.getsockname()[1])
                 print(f"Harness listening on {host}:{port}", flush=True)
@@ -235,7 +232,3 @@ def serve_harness(*, decision_backend: DecisionBackend | None = None):
             print("Example exited; confirm client inference is stopped.")
         finally:
             record_event("harness_stopped")
-
-
-if __name__ == "__main__":
-    serve_harness()
