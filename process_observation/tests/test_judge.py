@@ -192,18 +192,40 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual(plans[1]["success_condition"], SECOND.success_condition)
         self.assertEqual(plans[1]["remainder"], SECOND.remainder)
 
-    def test_uncertain_does_not_replan(self):
+    def test_uncertain_rechecks_new_observations_until_motion_can_resume(self):
         with redirect_stdout(StringIO()):
-            qwen, session, _ = self.make_session()
+            qwen, session, motion = self.make_session()
             session.action_sent(action(0.8))
             session.observe(request(0.3))
+            for current, following in ((0.3, 0.4), (0.4, 0.5), (0.5, 0.6)):
+                _, images = qwen.requests.get(timeout=4)
+                self.assertEqual(image_frames(images), camera_frames(0.1) + camera_frames(current))
+                qwen.respond(verdict("uncertain", ()))
+                until(lambda: (session.poll(), session.judge_job is None)[1])
+                self.assertEqual(session.phase, "confirming")
+                self.assertFalse(session.allows(motion))
+                self.assertEqual(session.sent_motion, 1)
+                self.assertEqual(session.remaining_instruction, INITIAL)
+                self.assertTrue(qwen.requests.empty())
+                self.assertIsNone(session.observe(request(following)))
+
             qwen.requests.get(timeout=4)
-            qwen.respond(verdict("uncertain", ()))
-            with self.assertRaises(ObservationSessionEnded) as caught:
-                until(lambda: (session.poll(), False)[1])
-            self.assertEqual(caught.exception.status, "uncertain")
-            self.assertEqual(session.remaining_instruction, INITIAL)
-            self.assertTrue(qwen.requests.empty())
+            qwen.respond(verdict("running"))
+            resumed = until(lambda: session.observe(request(0.6)))
+            self.assertEqual(resumed.instruction, motion.instruction)
+            self.assertFalse(session.allows(motion))
+            self.assertTrue(session.allows(resumed))
+
+    def test_first_motion_waits_for_a_readable_start_image(self):
+        with redirect_stdout(StringIO()):
+            _, session, _ = self.make_session()
+            blind = request(0.2)
+            blind["observation"]["images"] = {}
+            self.assertIsNone(session.observe(blind))
+            self.assertIsNone(session.subtask_start)
+            self.assertIsNotNone(session.observe(request(0.3)))
+            session.action_sent(action(0.8))
+            self.assertEqual(session.subtask_start.images, Observation.from_payload(request(0.3), 0).images)
 
     def test_final_completion_ends_without_another_plan(self):
         with redirect_stdout(StringIO()):
@@ -369,16 +391,21 @@ class JudgeTests(unittest.TestCase):
                             self.assertEqual(image_frames(images), camera_frames(0.12) + camera_frames(0.2))
                             self.assertIn("observations", judge_payload)
                             self.assertTrue(old_requested.wait(4), "Wall-X blocked on Qwen judgment")
-                            qwen.respond(verdict("complete"))
+                            qwen.respond(verdict("uncertain", ()))
                             handoff_frame = robot.recv(timeout=4)
                             self.assertNotEqual(handoff_frame, obsolete)
                             targets = harness.unpack(handoff_frame)["actions"]
                             for arm in ("left_ee", "right_ee"):
                                 np.testing.assert_array_equal(targets[arm]["position"], [[0.2, 0.02, 0.15]] * 32)
                                 self.assertEqual(targets[arm]["gripper"], [0.4] * 32)
+                            self.assertEqual(exchange(0.23), handoff_frame)
+                            recheck, images = qwen.requests.get(timeout=4)
+                            self.assertEqual(recheck["observations"][0], judge_payload["observations"][0])
+                            self.assertEqual(image_frames(images), camera_frames(0.12) + camera_frames(0.23))
+                            qwen.respond(verdict("complete"))
+                            until(lambda: exchange(0.24) == handoff_frame and not qwen.requests.empty())
                             plan, _ = qwen.requests.get(timeout=4)
                             self.assertEqual(plan["remaining_task"], FIRST.remainder)
-                            self.assertEqual(exchange(0.23), handoff_frame)
                             qwen.respond(SECOND)
                             self.assertEqual(exchange(0.25), handoff_frame)
                             release_old.set()
@@ -394,7 +421,7 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual(len({record["session_id"] for record in records}), 1)
         judgments = [record for record in records if record["event"] == "subtask_judgment"]
         self.assertEqual([(record["status"], record["judged_motion"]) for record in judgments],
-                         [("complete", 1)])
+                         [("uncertain", 1), ("complete", 1)])
         sent = [(index, record) for index, record in enumerate(records)
                 if record["event"] == "client_reply_sent"]
         holds = [record for _, record in sent if record["kind"] == "hold"]

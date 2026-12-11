@@ -52,6 +52,7 @@ class ObservationSession:
         self.subtask_start = None
         self.last_motion_input_number = 0
         self.judged_motion = 0
+        self.judged_observation = 0
         self.last_grippers = None
         self.hold_block = None
 
@@ -82,6 +83,9 @@ class ObservationSession:
 
         self.poll()
         if self.phase == "running":
+            if self.subtask_start is None and not self.observation.images:
+                self.record("subtask_waiting_for_start_image")
+                return None
             return Motion(self.generation, self.subtask.instruction)
         return None
 
@@ -100,12 +104,15 @@ class ObservationSession:
             return
         start = self.subtask_start
         latest = self.observation
-        if start is None or latest is None or self.sent_motion <= self.judged_motion:
+        if start is None or latest is None:
             return
-        if latest.number <= self.last_motion_input_number:
+        if self.phase == "running" and self.sent_motion <= self.judged_motion:
+            return
+        if latest.number <= max(self.last_motion_input_number, self.judged_observation):
             return
         pair = SubtaskObservations(self.sent_motion, start, latest)
         self.judged_motion = pair.number
+        self.judged_observation = latest.number
         self.record("subtask_judgment_started", instruction=self.subtask.instruction,
                     judged_motion=pair.number,
                     before_observation=start.number, after_observation=latest.number)
@@ -152,14 +159,11 @@ class ObservationSession:
         if judgment.status == "running":
             self.phase = "running"
             return
-        if judgment.status == "uncertain":
-            raise ObservationSessionEnded("uncertain")
-
-        if stale:
-            # Newer motion was already sent, so verify its resulting observation
-            # before acting on the older completion or failure decision.
-            self.phase = "confirming"
-            self.generation += 1
+        if judgment.status == "uncertain" or stale:
+            # Pause motion and wait for newer evidence, even if the motion count stays the same.
+            if self.phase != "confirming":
+                self.phase = "confirming"
+                self.generation += 1
             self.record("subtask_recheck", status=judgment.status, judged_motion=pair.number)
             return
 
