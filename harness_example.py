@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from time import monotonic
 
 import msgpack
@@ -8,9 +9,11 @@ from websockets.sync.client import connect
 from websockets.sync.server import serve
 
 from process_observation import process_observation
+from process_observation.observations import ARMS
 from process_observation.qwen_vision import ENV_PATH, QwenError, load_dotenv
 from process_observation.session import ObservationSession, ObservationSessionEnded
 from process_prediction import process_prediction
+from run_log import record_event, run_logging
 from terminal_output import observation_for_terminal, send_with_terminal_output
 
 
@@ -21,6 +24,7 @@ if API_KEY is None:
 TIMEOUT = 60
 MAX_SIZE = 64 * 1024 * 1024
 POLL_INTERVAL = 0.05
+LOG_DIRECTORY = Path(__file__).resolve().parent / "logs"
 
 
 def unpack(frame):
@@ -50,6 +54,7 @@ def wait_for_prediction(api_ws, session, motion, deadline):
     while session.allows(motion):
         remaining = deadline - monotonic()
         if remaining <= 0:
+            session.record("wallx_response_timeout")
             raise TimeoutError("Wall-X response timed out")
         try:
             return api_ws.recv(timeout=min(POLL_INTERVAL, remaining))
@@ -62,22 +67,34 @@ def return_prediction(client_ws, reply, *, before_send=None):
     return send_with_terminal_output(client_ws, reply, "Client", pack_payload=pack, before_send=before_send)
 
 
-def discard_obsolete_response(api_ws, deadline):
+def discard_obsolete_response(api_ws, session, deadline):
     if deadline is None:
         return None
     try:
         api_ws.recv(timeout=0)
     except TimeoutError:
         if monotonic() >= deadline:
+            session.record("wallx_response_timeout", obsolete=True)
             raise TimeoutError("Obsolete Wall-X response timed out") from None
         return deadline
+    session.record("wallx_response_discarded")
     print("Discarded obsolete Wall-X response", flush=True)
     return None
 
 
-def return_hold(client_ws, session, embodiment):
+def record_client_reply(session, reply, kind, **fields):
+    actions = None
+    if kind != "api_error":
+        actions = {arm: {key: reply["actions"][arm][key] for key in ("position", "rotation_rpy", "gripper")}
+                   for arm in ARMS}
+    session.record("client_reply_sent", kind=kind, actions=actions, **fields)
+
+
+def return_hold(client_ws, session, embodiment, reason):
     session.poll()
-    return_prediction(client_ws, session.hold(embodiment))
+    reply = session.hold(embodiment)
+    return_prediction(client_ws, reply)
+    record_client_reply(session, reply, "hold", reason=reason)
     print("hold chunk returned", flush=True)
 
 
@@ -90,48 +107,62 @@ def run_sync_loop(client_ws, api_ws, session):
         # 2. 处理观测，取得当前子任务指令。
         payload = process_observation(request)
         motion = session.observe(payload)
-        obsolete_deadline = discard_obsolete_response(api_ws, obsolete_deadline)
+        obsolete_deadline = discard_obsolete_response(api_ws, session, obsolete_deadline)
         embodiment = payload["embodiment"]
         if motion is None or obsolete_deadline is not None or not session.allows(motion):
-            return_hold(client_ws, session, embodiment)
+            reason = "draining_wallx_response" if obsolete_deadline is not None else session.phase
+            return_hold(client_ws, session, embodiment, reason)
             continue
 
         # 3. 将观测和当前指令发给 Wall-X。
         send_observation(api_ws, {**payload, "instruction": motion.instruction})
+        session.record("wallx_request_sent", instruction=motion.instruction, embodiment=embodiment)
 
         # 4. 接收 Wall-X 的预测。
         deadline = monotonic() + TIMEOUT
         frame = wait_for_prediction(api_ws, session, motion, deadline)
         if frame is None:
             obsolete_deadline = deadline
+            session.record("wallx_request_abandoned", request_generation=motion.generation)
             print("Abandoned pending Wall-X action for handoff", flush=True)
-            return_hold(client_ws, session, embodiment)
+            return_hold(client_ws, session, embodiment, "wallx_request_abandoned")
             continue
+        session.record("wallx_response_received", request_generation=motion.generation)
         if not session.allows(motion):
+            session.record("wallx_motion_discarded", request_generation=motion.generation)
             print("Discarded obsolete Wall-X action chunk", flush=True)
-            return_hold(client_ws, session, embodiment)
+            return_hold(client_ws, session, embodiment, "wallx_motion_discarded")
             continue
 
         # 5. 解码并校验预测动作。
         prediction = unpack(frame)
         if not isinstance(prediction, dict):
             raise ValueError("API reply must be an object")
-        reply = process_prediction(prediction, embodiment)
+        try:
+            reply = process_prediction(prediction, embodiment)
+        except (KeyError, TypeError, ValueError) as error:
+            session.record("wallx_action_invalid", error_type=type(error).__name__)
+            raise
 
         # 6. 发送前复核子任务状态，再把动作发给 Client。
         if not return_prediction(client_ws, reply, before_send=lambda: session.allows(motion)):
+            session.record("wallx_motion_discarded", request_generation=motion.generation)
             print("Discarded obsolete Wall-X action chunk", flush=True)
-            return_hold(client_ws, session, embodiment)
+            return_hold(client_ws, session, embodiment, "wallx_motion_discarded")
             continue
 
         if "error" not in reply:
             session.action_sent(reply)
+            record_client_reply(session, reply, "motion", instruction=motion.instruction)
+        else:
+            record_client_reply(session, reply, "api_error", instruction=motion.instruction)
         print("error returned" if "error" in reply else "chunk returned", flush=True)
 
 
 def handle_client(client_ws):
     headers = {"Authorization": f"Bearer {API_KEY}"} if API_KEY else None
     session = ObservationSession()
+    session.record("session_started")
     try:
         with connect(
             API_URL,
@@ -148,16 +179,22 @@ def handle_client(client_ws):
             if not isinstance(metadata, dict) or "error" in metadata:
                 raise ValueError("invalid API handshake")
             client_ws.send(metadata_frame)
+            session.record("metadata_forwarded")
             run_sync_loop(client_ws, api_ws, session)
-    except ConnectionClosed:
-        pass
+    except ConnectionClosed as closed:
+        session.record("session_ended", status="connection_closed",
+                       received_close_code=closed.rcvd.code if closed.rcvd else None,
+                       sent_close_code=closed.sent.code if closed.sent else None)
     except ObservationSessionEnded as end:
+        session.record("session_ended", status=end.status)
         print(f"Observation session ended: {end.status}", flush=True)
         client_ws.close(code=1000, reason=f"Observation session ended: {end.status}")
     except QwenError as exc:
+        session.record("session_ended", status="qwen_error", reason=str(exc))
         print(f"Observation processing failed: {exc}", flush=True)
         client_ws.close(code=1011, reason="Observation processing failed")
     except Exception as exc:
+        session.record("session_ended", status="error", error_type=type(exc).__name__)
         print(f"Example failed: {type(exc).__name__}; stop client inference.", flush=True)
         client_ws.close(code=1011, reason="Invalid data or API failure")
     finally:
@@ -167,11 +204,16 @@ def handle_client(client_ws):
 if __name__ == "__main__":
     host = os.environ.get("HARNESS_HOST", "0.0.0.0")
     port = int(os.environ.get("HARNESS_PORT", "8001"))
-    try:
-        with serve(
-            handle_client, host, port, max_size=MAX_SIZE, ping_interval=None, compression=None
-        ) as server:
-            print(f"Harness listening on {host}:{port}", flush=True)
-            server.serve_forever()
-    except KeyboardInterrupt:
-        print("Example exited; confirm client inference is stopped.")
+    with run_logging(LOG_DIRECTORY) as log_path:
+        print(f"Harness log: {log_path}", flush=True)
+        try:
+            with serve(
+                handle_client, host, port, max_size=MAX_SIZE, ping_interval=None, compression=None
+            ) as server:
+                record_event("harness_started", host=host, port=server.socket.getsockname()[1])
+                print(f"Harness listening on {host}:{port}", flush=True)
+                server.serve_forever()
+        except KeyboardInterrupt:
+            print("Example exited; confirm client inference is stopped.")
+        finally:
+            record_event("harness_stopped")

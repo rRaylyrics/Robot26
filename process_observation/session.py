@@ -1,10 +1,12 @@
 """Coordinate asynchronous Qwen work and gate the synchronous motion stream."""
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import json
+from uuid import uuid4
 
 from process_prediction.hold import hold_prediction
+from run_log import record_event
 
 from .judge import STATUSES, judge_subtask
 from .observations import ARMS, Observation
@@ -33,6 +35,7 @@ class SubtaskObservations:
 
 class ObservationSession:
     def __init__(self, client=None):
+        self.session_id = uuid4().hex
         self.planner = SubtaskPlanner(client)
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="qwen")
         self.plan_job = None
@@ -55,10 +58,21 @@ class ObservationSession:
     def close(self):
         self.worker.shutdown(wait=False, cancel_futures=True)
 
+    def record(self, event, **fields):
+        record_event(event, session_id=self.session_id, phase=self.phase,
+                     generation=self.generation, observation=self.observation_number,
+                     latest_motion=self.sent_motion, **fields)
+
     def observe(self, payload):
         self.payload = payload
         self.observation_number += 1
         self.observation = Observation.from_payload(payload, self.observation_number)
+        self.record("observation_received", camera_views=list(self.observation.images),
+                    measured_arms={
+                        arm: {key: self.observation.state[arm][key]
+                              for key in ("position", "rotation_rpy", "gripper")}
+                        for arm in ARMS
+                    } if self.observation.has_measured_arms() else None)
         if self.original_instruction is None:
             self.original_instruction = payload["instruction"]
             self.remaining_instruction = self.original_instruction
@@ -74,6 +88,9 @@ class ObservationSession:
     def start_plan(self, *, failure=None):
         self.phase = "planning"
         self.generation += 1
+        self.record("subtask_plan_started", initial_task=self.original_instruction,
+                    remaining_task=self.remaining_instruction,
+                    failed_motion=failure.judged_motion if failure is not None else None)
         self.plan_job = self.worker.submit(
             self.planner.propose, self.payload, self.remaining_instruction, failure=failure
         )
@@ -89,36 +106,49 @@ class ObservationSession:
             return
         pair = SubtaskObservations(self.sent_motion, start, latest)
         self.judged_motion = pair.number
+        self.record("subtask_judgment_started", instruction=self.subtask.instruction,
+                    judged_motion=pair.number,
+                    before_observation=start.number, after_observation=latest.number)
         self.judge_job = (pair, self.worker.submit(self.judge, self.subtask, pair))
 
     def judge(self, subtask, pair):
         return judge_subtask(self.planner.vision_client(), subtask, pair.start, pair.latest)
 
+    def qwen_result(self, job, stage):
+        try:
+            return job.result()
+        except QwenError as error:
+            self.record("qwen_error", stage=stage, reason=str(error))
+            raise
+
     def poll(self):
         if self.plan_job is not None and self.plan_job.done():
-            self.subtask = self.plan_job.result()
+            self.subtask = self.qwen_result(self.plan_job, "planning")
             self.plan_job = None
             self.phase = "running"
             self.subtask_start = None
+            self.record("subtask_plan", **asdict(self.subtask))
         if self.judge_job is not None:
             pair, job = self.judge_job
             if job.done():
                 self.judge_job = None
-                self.apply_judgment(pair, job.result())
+                self.apply_judgment(pair, self.qwen_result(job, "judgment"))
         self.start_judge_if_ready()
 
     def apply_judgment(self, pair, judgment):
         stale = pair.number != self.sent_motion
         record = {
-            "event": "subtask_judgment", "status": judgment.status, "label": STATUSES[judgment.status],
+            "status": judgment.status, "label": STATUSES[judgment.status],
             "instruction": self.subtask.instruction, "success_condition": self.subtask.success_condition,
             "before_observation": pair.start.number, "after_observation": pair.latest.number,
-            "judged_motion": pair.number, "latest_motion": self.sent_motion,
+            "judged_motion": pair.number,
             "reason": judgment.reason, "evidence": judgment.evidence,
             "elapsed_seconds": (round(judgment.elapsed_seconds, 3)
                                 if judgment.elapsed_seconds is not None else None),
         }
-        print(json.dumps(record, ensure_ascii=False), flush=True)
+        print(json.dumps({"event": "subtask_judgment", **record, "latest_motion": self.sent_motion},
+                         ensure_ascii=False), flush=True)
+        self.record("subtask_judgment", **record, stale=stale)
         if judgment.status == "running":
             self.phase = "running"
             return
@@ -130,6 +160,7 @@ class ObservationSession:
             # before acting on the older completion or failure decision.
             self.phase = "confirming"
             self.generation += 1
+            self.record("subtask_recheck", status=judgment.status, judged_motion=pair.number)
             return
 
         if judgment.status == "complete":
@@ -165,5 +196,9 @@ class ObservationSession:
         if self.hold_block is None:
             if not self.observation.has_measured_arms():
                 raise ObservationSessionEnded("hold_state_invalid")
-            self.hold_block = hold_prediction(embodiment, self.observation.state, self.last_grippers)
+            try:
+                self.hold_block = hold_prediction(embodiment, self.observation.state, self.last_grippers)
+            except ValueError as error:
+                self.record("hold_action_invalid", embodiment=embodiment, reason=str(error))
+                raise
         return self.hold_block

@@ -2,7 +2,9 @@ import base64
 from contextlib import redirect_stdout
 from io import BytesIO, StringIO
 import json
+from pathlib import Path
 from queue import Queue
+from tempfile import TemporaryDirectory
 from threading import Event, Thread
 from time import monotonic, sleep
 import unittest
@@ -18,6 +20,8 @@ from process_observation.observations import Observation
 from process_observation.qwen_vision import QwenResponse, QwenVision
 from process_observation.session import ObservationSession, ObservationSessionEnded
 from process_observation.subtask import Subtask
+from process_prediction.hold import hold_prediction
+from run_log import run_logging
 
 
 EMBODIMENT = "quanta_x1_pro/gripper-g"
@@ -77,6 +81,21 @@ class ControlledQwen:
 
 
 class JudgeTests(unittest.TestCase):
+    def test_desktop_startup_hold_applies_measured_gripper_lower_limit(self):
+        embodiment = "teletwin_desktop/gripper-g"
+        state = request(gripper=0.025)["observation"]["state"]
+        for measured in (-0.1, -0.002, -0.00057220458984375, 0.0):
+            with self.subTest(measured=measured):
+                state["right_ee"] = {**state["right_ee"], "gripper": measured}
+                actions = hold_prediction(embodiment, state, None)["actions"]
+                self.assertEqual(actions["left_ee"]["gripper"], [0.025] * 32)
+                self.assertEqual(actions["right_ee"]["gripper"], [0.0] * 32)
+        with self.assertRaisesRegex(ValueError, r"gripper out of range: right_ee.gripper"):
+            hold_prediction(embodiment, state, {"left_ee": 0.025, "right_ee": -0.0005})
+        state["right_ee"]["gripper"] = -0.1001
+        with self.assertRaisesRegex(ValueError, r"gripper out of range: right_ee.gripper"):
+            hold_prediction(embodiment, state, None)
+
     def make_session(self):
         qwen = ControlledQwen()
         session = ObservationSession(qwen)
@@ -294,6 +313,7 @@ class JudgeTests(unittest.TestCase):
         qwen = ControlledQwen()
         old_requested = Event()
         release_old = Event()
+        relay_finished = Event()
         sent_to_wallx = []
         metadata = harness.pack({"ready": True})
         first = harness.pack(action(0.8))
@@ -311,15 +331,23 @@ class JudgeTests(unittest.TestCase):
                         return
                 ws.send(reply)
 
+        def relay_client(ws):
+            try:
+                harness.handle_client(ws)
+            finally:
+                relay_finished.set()
+
         output = StringIO()
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
         try:
             with serve(wallx, "127.0.0.1", 0) as upstream:
                 Thread(target=upstream.serve_forever, daemon=True).start()
                 upstream_url = f"ws://127.0.0.1:{upstream.socket.getsockname()[1]}"
                 with (patch.object(harness, "API_URL", upstream_url), patch.object(harness, "API_KEY", ""),
                       patch("process_observation.subtask.QwenVision.from_environment", return_value=qwen),
-                      redirect_stdout(output)):
-                    with serve(harness.handle_client, "127.0.0.1", 0) as relay:
+                      redirect_stdout(output), run_logging(Path(temp.name)) as log_path):
+                    with serve(relay_client, "127.0.0.1", 0) as relay:
                         Thread(target=relay.serve_forever, daemon=True).start()
                         relay_url = f"ws://127.0.0.1:{relay.socket.getsockname()[1]}"
                         with connect(relay_url, proxy=None) as robot:
@@ -355,11 +383,32 @@ class JudgeTests(unittest.TestCase):
                             self.assertEqual(exchange(0.25), handoff_frame)
                             release_old.set()
                             until(lambda: exchange(0.27) == second)
+                        self.assertTrue(relay_finished.wait(4), "Harness did not close the session")
         finally:
             release_old.set()
 
         self.assertEqual(sent_to_wallx, [FIRST.instruction, FIRST.instruction, SECOND.instruction])
         self.assertIn("Discarded obsolete Wall-X response", output.getvalue())
+        records = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
+        self.assertTrue(all(record["timestamp"] for record in records))
+        self.assertEqual(len({record["session_id"] for record in records}), 1)
+        judgments = [record for record in records if record["event"] == "subtask_judgment"]
+        self.assertEqual([(record["status"], record["judged_motion"]) for record in judgments],
+                         [("complete", 1)])
+        sent = [(index, record) for index, record in enumerate(records)
+                if record["event"] == "client_reply_sent"]
+        holds = [record for _, record in sent if record["kind"] == "hold"]
+        self.assertIn(harness.unpack(handoff_frame)["actions"], [record["actions"] for record in holds])
+        discard = next(index for index, record in enumerate(records)
+                       if record["event"] == "wallx_response_discarded")
+        motions = [(index, record["instruction"], record["actions"]) for index, record in sent
+                   if record["kind"] == "motion"]
+        self.assertEqual([(instruction, actions) for _, instruction, actions in motions],
+                         [(FIRST.instruction, action(0.8)["actions"]),
+                          (SECOND.instruction, action(0.7)["actions"])])
+        self.assertLess(motions[0][0], discard)
+        self.assertLess(discard, motions[1][0])
+        self.assertEqual(records[-1]["event"], "session_ended")
 
 
 if __name__ == "__main__":
