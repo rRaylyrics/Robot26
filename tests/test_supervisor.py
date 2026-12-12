@@ -94,11 +94,10 @@ class TestSupervisor(unittest.TestCase):
         sys.path.insert(0, str(ROOT))
         sys.path.insert(0, str(ROOT / "bridge"))
         from server.client_supervisor import client_args
-        from server.vla import EMBODIMENT
         for mode in ("sync", "rtc"):
             task = "fold 'blue' towel; $(echo x)"
             argv = client_args(dict(mode=mode, key="fake", endpoint="wss://fake",
-                                    instruction=task, embodiment=EMBODIMENT))
+                                    instruction=task, embodiment="teletwin_desktop/gripper-g"))
             self.assertEqual(argv[argv.index("--instruction") + 1], task)
             self.assertEqual(argv[argv.index("--embodiment") + 1], "teletwin_desktop/gripper-g")
             self.assertNotIn("--home-on-stop", argv)

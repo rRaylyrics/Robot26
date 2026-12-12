@@ -69,7 +69,10 @@ class TestManager(unittest.TestCase):
         self.assertEqual(self.wait("RUNNING")["pid"], 123)
         self.assertNotIn("private-test-key", str(self.m.status()))
         self.assertNotIn("private-test-key", launch_command("client-1"))
-        self.assertEqual(json.loads(self.channel.sent[0])["mode"], "rtc")
+        payload = json.loads(self.channel.sent[0])
+        self.assertEqual(payload["mode"], "rtc")
+        self.assertEqual(payload["embodiment"], "teletwin_desktop/gripper-g")
+        self.assertEqual(result["embodiment"], payload["embodiment"])
         with self.assertRaises(RuntimeError):
             self.start()
         with self.assertRaises(ValueError):
