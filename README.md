@@ -2,6 +2,15 @@
 
 官方 Client 负责连续推理和插值。Phase 2 已验证 SYNC 空载原位切换，持物保持及 RTC 尚未验证。
 
+## Phase 5 比赛策略（待双端验收）
+
+Codex 和 DeepSeek Harness 任选一个作为控制端。开赛前读取 [操作指南](docs/Agent操作指南.md)。新增工具只读本地文件，更新后由下次启动的笔记本 MCP 加载，无需部署 Bridge。
+
+- `ex001_strategy_guide()` 返回同一份指南，适合不能直接访问项目目录的 Harness。
+- `ex001_case_policy(demo, case, elapsed_s, signal="review", wrap_s=30)` 根据调用端提供的比赛时间返回 [分项与前提](docs/A榜分项验收.md)、[原子动作证据](docs/VLA能力表.md)、预算阶段和处理建议。历史提示词包含失败案例。调用端负责计时、现场判断、动作与进度保存。
+
+三个 Markdown 文件需随 server 一起保留。修改分项或能力表后，运行 `.venv/Scripts/python.exe -B -c "from server.strategy import catalog; catalog()"` 校验数据结构与分值，无设备访问。
+
 ## D 盘工作区
 
 stdio MCP 配置使用以下路径。SSH 配置通过进程环境提供。Wall-X 密钥在每次启动推理时重新读取。不要同时打开两套控制端。
@@ -25,6 +34,8 @@ stdio MCP 配置使用以下路径。SSH 配置通过进程环境提供。Wall-X
 | EX001_BRIDGE_HOST、EX001_BRIDGE_PORT | 默认机器人侧 127.0.0.1 和 5810 |
 | WALLX_API_KEY | 优先读取项目根目录 .env 的 WALLX_API_KEY，缺失或为空时读取进程环境。其他 .env 变量不会导入 |
 | WALLX_ENDPOINT | 默认 wss://maas-api.x2robot.com/v1/vla/wallx，使用赛方授权地址 |
+
+若 MCP 由缺少 `HOME`、`USERPROFILE` 的进程启动，`~/.ssh/known_hosts` 无法解析，连接会以 `Server ... not found in known_hosts` 失败；此时必须显式提供用户目录相关环境变量。
 
 启动前需已有运行中的 Bridge、官方容器、Python 3 和官方脚本。登录账号需能使用 docker exec。server/client_supervisor.py 由 SSH 临时运行，无需安装常驻服务。deploy/install_robot.sh 只用于机器人宿主机重建 Bridge，会重启服务。Phase 2 需要新版 Bridge 和 handoff.py 配套部署。
 
@@ -94,3 +105,7 @@ python -m venv .venv
 wsl.exe -d Ubuntu-24.04 -- python3 tests/test_supervisor.py -v
 wsl.exe -d Ubuntu-24.04 -- python3 tests/test_handoff.py -v
 ```
+
+## Phase 4 精细控制（已完成空载真机验收）
+
+双臂运动、批量动作与自动观测、按 ID 查询或取消、断线处理及配套版本要求见 [Phase 4 文档](docs/Phase4.md)。无人值守断线恢复已部署至现场 EX001 并通过空载测试。超过恢复窗口时，Agent 须根据 REPLAN 及新观测继续剩余任务。切换前核对实时控制权。

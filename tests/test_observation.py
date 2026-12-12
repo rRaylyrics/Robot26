@@ -82,6 +82,19 @@ class Observations(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             self.cache.get(.01)
 
+    def test_camera_subset(self):
+        # A reduced subset must render only what the sampler returned, in order.
+        packet = {"meta": {"camera_order": ["head"], "seq": 1, "stream": "s"},
+                  "jpeg": {"head": base64.b64encode(b"\xff\xd8x\xff\xd9").decode()}}
+        result = obs.result(packet, {"state": "RUNNING"})
+        self.assertEqual(len(result.content), 3)
+        self.assertEqual(result.content[1].text, "head")
+        self.assertEqual(result.content[2].data, base64.b64encode(b"\xff\xd8x\xff\xd9").decode())
+        self.assertEqual(json.loads(result.content[0].text), result.structured_content)
+        with self.assertRaises(ValueError):
+            obs.Observer().observe(("nose",))
+        self.assertIn("EX001_CAMERAS=head;", obs.sampler_command("c1", ("head",)))
+
     def test_idle_worker_reconnect(self):
         observer = obs.Observer()
         with patch.object(observer, "_request", side_effect=[EOFError(), "fresh"]) as request:

@@ -12,6 +12,8 @@ PERIOD = .20
 MAX_AGE = .50
 MAX_SKEW = .15
 IDLE_TIMEOUT = 30
+CAMERAS = tuple(filter(None, os.environ.get(
+    "EX001_CAMERAS", "head,left_wrist,right_wrist").split(",")))
 
 
 def stamp_ns(stamp):
@@ -76,14 +78,14 @@ class Latest:
                     self.cv.notify_all()
             self.closed.wait(max(.01, PERIOD - (time.monotonic() - start)))
 
-    def get(self, timeout=2):
+    def get(self, timeout=2, after_ns=0):
         deadline = time.monotonic() + timeout
         with self.cv:
             while True:
                 if self.latest:
                     oldest, meta, images = self.latest
                     age = (time.time_ns() - oldest) / 1e9
-                    if -.05 <= age <= MAX_AGE and meta["owner"] == self.owner():
+                    if oldest > after_ns and -.05 <= age <= MAX_AGE and meta["owner"] == self.owner():
                         return {"meta": dict(meta, seq=self.seq, stream=self.stream,
                                              age_at_send_ms=round(max(age, 0)*1000, 2)),
                                 "jpeg": images}
@@ -103,15 +105,19 @@ def main():
     from handoff import current_owner
     bridge = Bridge(DEFAULT_URI)
     robot = bridge.connect()
-    readers = {"head": robot.head_camera.get_rgb_image,
-               "left_wrist": robot.left_arm_camera.get_raw_image,
-               "right_wrist": robot.right_arm_camera.get_raw_image}
+    table = {"head": robot.head_camera.get_rgb_image,
+             "left_wrist": robot.left_arm_camera.get_raw_image,
+             "right_wrist": robot.right_arm_camera.get_raw_image}
+    readers = {name: table[name] for name in CAMERAS}
     cache = Latest(lambda: capture(bridge, readers, current_owner), current_owner)
     threading.Thread(target=cache.run, daemon=True).start()
     try:
-        while select.select([0], [], [], IDLE_TIMEOUT)[0] and os.read(0, 1) == b"O":
+        while select.select([0], [], [], IDLE_TIMEOUT)[0]:
+            op = os.read(0, 1)
+            if op not in (b"O", b"F"):
+                break
             try:
-                packet = cache.get()
+                packet = cache.get(after_ns=time.time_ns() if op == b"F" else 0)
                 packet["jpeg"] = {name: base64.b64encode(raw).decode("ascii")
                                   for name, raw in packet["jpeg"].items()}
             except TimeoutError as exc:

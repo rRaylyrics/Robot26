@@ -13,6 +13,8 @@ Wire format (one JSON object per line):
 from __future__ import annotations
 
 import argparse
+import hashlib
+from pathlib import Path
 import handoff
 import base64
 import json
@@ -22,6 +24,7 @@ import signal
 import re
 import shlex
 import socket
+import select
 import subprocess
 import sys
 import threading
@@ -202,16 +205,107 @@ def _task_operation(body: str) -> bool:
 
 
 # ---------------------------------------------------------------- bridge
+def number(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def fingerprint(cmd, args):
+    wire = json.dumps([cmd, args], sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(wire.encode()).hexdigest()
+
+
+class MotionLink:
+    """A replacement TCP handler can attach to the same live writer, never start a second one."""
+    def __init__(self, cmd, args, disconnected):
+        self.digest = fingerprint(cmd, args)
+        self.enabled = args.get("_recoverable") is True
+        self.disconnected = disconnected
+        self.done = threading.Event()
+        self.cv = threading.Condition()
+        self.replacement = None
+        self.paused = 0.
+        self.resumes = 0
+        self.gripper = None
+
+    def attach(self, disconnected):
+        with self.cv:
+            self.replacement = disconnected
+            self.cv.notify_all()
+        # Keep this socket open so the writer can detect another link loss.
+        while not self.done.wait(.1):
+            if disconnected():
+                raise BridgeError("link_lost", "Recovery connection closed")
+
+    def reconnect(self, bridge):
+        if not self.enabled or self.resumes >= 3:
+            raise BridgeError("replan" if self.enabled else "cancelled", "No recovery lease")
+        start = time.monotonic()
+        deadline = min(start + 15., bridge.deadline)
+        before = bridge.state()
+        with bridge.progress_lock:
+            bridge.progress["state"] = "RECONNECTING"
+        with self.cv:
+            while not bridge.cancel.is_set() and time.monotonic() < deadline:
+                if self.replacement is not None and not self.replacement():
+                    self.disconnected = self.replacement
+                    self.replacement = None
+                    break
+                self.cv.wait(.05)
+            else:
+                raise BridgeError("cancelled" if bridge.cancel.is_set() else "replan",
+                                  "Recovery timed out or cancelled")
+        # Original handoff.exclusive and writer locks are still held.
+        try:
+            handoff.check_clients()
+            bridge.check_sdk()
+            after = handoff.verify_still(bridge.state)["state"]
+        except Exception as exc:
+            if bridge.cancel.is_set():
+                raise BridgeError("cancelled", "Stop requested during verification") from exc
+            raise BridgeError("replan", "Could not confirm exclusive, stable SDK control") from exc
+        if bridge.cancel.is_set():
+            raise BridgeError("cancelled", "Stop requested during verification")
+        for k in ("left", "right"):
+            a, b = before["arms"][k], after["arms"][k]
+            if (not all(number(x) for x in [*a["position"], *a["quaternion"],
+                                            before["grippers"][k]["position"]])
+                    or a["frame"] != b["frame"] or math.dist(a["position"], b["position"]) > .005
+                    or quat_angle_between(a["quaternion"], b["quaternion"]) > .03):
+                raise BridgeError("replan", "Pose changed during disconnect")
+            opening = after["grippers"][k]["position"]
+            expected = before["grippers"][k]["position"]
+            if self.gripper and self.gripper[0] == k:
+                expected = self.gripper[1]
+            if not number(opening) or abs(opening - expected) > .03:
+                raise BridgeError("replan", "Gripper changed or target unconfirmed")
+        if bridge.cancel.is_set() or self.disconnected() or time.monotonic() >= deadline:
+            raise BridgeError("cancelled" if bridge.cancel.is_set() else "replan",
+                              "Recovery no longer valid")
+        self.paused += time.monotonic() - start
+        self.resumes += 1
+        with bridge.progress_lock:
+            bridge.progress.update(state="RUNNING", resumes=self.resumes)
+
+
 class Bridge:
     def __init__(self, uri: str):
         self.uri = uri
         self.robot = None
         self.lock = threading.RLock()
+        self.writer = threading.Lock()
+        self.progress_lock = threading.Lock()
+        self.progress = {"state": "IDLE"}
+        self.link = None
+        self.cancel = threading.Event()
         self.control = False
         self.entered_at = None
 
     # -- lifecycle ---------------------------------------------------
     def connect(self):
+        with self.lock:
+            return self._connect()
+
+    def _connect(self):
         if self.robot is not None:
             return self.robot
         self.robot = x2robot.connect(self.uri, model=MODEL)
@@ -362,114 +456,289 @@ class Bridge:
             return out
 
     # -- writes ------------------------------------------------------
-    def move(self, arm: str, position, rpy=None, quaternion=None, timeout_s=6.0,
-             tol_m=0.005, tol_rad=0.03, speed_m_s=0.07, speed_rad_s=0.5):
-        """Stream a smooth end-pose ramp; the vendor controller expects a
-        continuous SetEndPose stream, not a single far-away target."""
-        if arm not in ("left", "right"):
-            raise BridgeError("bad_arm", "arm must be left or right")
-        if not self.control:
-            self.enter()
-        self.ensure_mode()
-        with self.lock:
-            before = self._arm_state(arm)
-            if quaternion is None:
-                if rpy is None:
-                    quat = before["quaternion"]
-                else:
-                    quat = quat_from_rpy(float(rpy[0]), float(rpy[1]), float(rpy[2]))
+    def motion_status(self, motion_id=None, cancel=False):
+        with self.progress_lock:
+            current = dict(self.progress)
+            if cancel:
+                if not motion_id or current.get("motion_id") != motion_id or current["state"] not in ("RUNNING", "RECONNECTING"):
+                    raise BridgeError("not_running", "Expected active motion_id")
+                self.cancel.set()
+                return dict(current, cancel_requested=True)
+            if not motion_id or current.get("motion_id") == motion_id:
+                return current
+        path = self.motion_path(motion_id)
+        if not path.exists():
+            return {"motion_id": motion_id, "state": "UNKNOWN"}
+        try:
+            record = json.loads(path.read_text())
+            return record.get("summary", record)
+        except json.JSONDecodeError:
+            return {"motion_id": motion_id, "state": "UNKNOWN"}
+
+    def motion_path(self, mid):
+        if not isinstance(mid, str) or not re.fullmatch("[a-f0-9]{32}", mid):
+            raise BridgeError("bad_id", "Use 32 lowercase hex characters")
+        return Path(STATE_DIR) / "motions" / (mid + ".json")
+
+    def recover(self, request, disconnected):
+        cmd, args = request["cmd"], request["args"]
+        mid = args["motion_id"]
+        path = self.motion_path(mid)
+        digest = fingerprint(cmd, args)
+        with self.progress_lock:
+            link = self.link if self.progress.get("motion_id") == mid else None
+        if link and not link.done.is_set():
+            if digest != link.digest:
+                raise BridgeError("intent_conflict", "Different request for active ID")
+            link.attach(disconnected)
+        if not path.exists():
+            # An undelivered request can only be submitted with the original ID.
+            return {"delivery": "ABSENT"}
+        try:
+            record = json.loads(path.read_text())
+        except json.JSONDecodeError:
+            raise BridgeError("uncertain", "Incomplete journal")
+        if "reply" not in record:
+            raise BridgeError("uncertain", "No committed result; verify task by observation")
+        if digest != record["digest"]:
+            raise BridgeError("intent_conflict", "Different request for stored ID")
+        return {"delivery": "RECORDED", "reply": record["reply"]}
+
+    def checkpoint(self, wait=0):
+        if self.cancel.wait(wait):
+            raise BridgeError("cancelled", "Stopped issuing commands; verify physical state")
+        if self.link.disconnected():
+            self.link.reconnect(self)
+        if self.cancel.is_set():
+            raise BridgeError("cancelled", "Stop requested during recovery")
+        if time.monotonic() >= self.deadline:
+            raise BridgeError("timeout", "Motion deadline expired")
+
+    def motion(self, cmd, args, managed, disconnected):
+        mid = args.get("motion_id")
+        path = self.motion_path(mid)
+        steps = self.parse_steps(cmd, args)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # Reserve before any SDK writes. Never replay an uncertain request, even after restart.
+        try:
+            with path.open("x") as f:
+                json.dump({"motion_id": mid, "state": "UNKNOWN"}, f)
+        except FileExistsError:
+            raise BridgeError("duplicate", "Query motion_status for " + mid)
+        results = []
+        self.cancel.clear()
+        link = MotionLink(cmd, args, disconnected)
+        self.deadline = time.monotonic() + 110
+        with self.progress_lock:
+            self.link = link
+            self.progress = {"motion_id": mid, "state": "RUNNING", "completed": 0}
+        status = "FAILED"
+        error = None
+        try:
+            self.checkpoint()
+            if managed:
+                self.check_sdk()
+                self.control = True
             else:
-                quat = [float(v) for v in quaternion]
-            target = [float(v) for v in position]
-            start = list(before["position"])
-            delta = math.dist(target, start)
-            if delta > MAX_STEP_M:
-                raise BridgeError(
-                    "step_too_large",
-                    "target is %.3f m away (limit %.3f m); move in smaller increments" % (delta, MAX_STEP_M))
-            angle = quat_angle_between(quat, before["quaternion"])
-            if angle > MAX_STEP_RAD:
-                raise BridgeError(
-                    "rotation_too_large",
-                    "target rotates %.3f rad (limit %.3f rad)" % (angle, MAX_STEP_RAD))
-
-            stub = getattr(self.robot, arm + "_arm")
-            duration = max(delta / max(speed_m_s, 1e-3), angle / max(speed_rad_s, 1e-3), 0.25)
-            duration = min(duration, timeout_s)
-            steps = max(2, int(duration / 0.01))
-            started = time.time()
-
-            def _pose(p, q):
-                return Pose(position=Point(x=p[0], y=p[1], z=p[2]),
-                            orientation=Quaternion(x=q[0], y=q[1], z=q[2], w=q[3]))
-
-            last = None
-            for i in range(1, steps + 1):
-                u = i / steps
-                s = u * u * (3.0 - 2.0 * u)
-                p = [a + (b - a) * s for a, b in zip(start, target)]
-                q = slerp(before["quaternion"], quat, s)
-                last = stub.set_end_pose(_pose(p, q))
-                nxt = started + duration * u
-                gap = nxt - time.time()
-                if gap > 0:
-                    time.sleep(gap)
-            _res_or_raise(last, "SetEndPose(%s)" % arm)
-            final_pose = _pose(target, quat)
-            for _ in range(8):
-                stub.set_end_pose(final_pose)
-                time.sleep(0.02)
-
-            after = before
-            stable = 0
-            while time.time() - started < timeout_s:
-                time.sleep(0.05)
-                after = self._arm_state(arm)
-                perr = math.dist(after["position"], target)
-                aerr = quat_angle_between(after["quaternion"], quat)
-                if perr <= tol_m and aerr <= tol_rad:
-                    stable += 1
-                    if stable >= 3:
-                        break
+                if not self.control:
+                    raise BridgeError("not_armed", "Enter SDK control explicitly before motion")
+                self.ensure_mode()
+            self.checkpoint()
+            initial = self.validate_plan(steps)
+            for i, step in enumerate(steps):
+                self.checkpoint()
+                if i:
+                    self.check_end_mode()
+                if "gripper" in step:
+                    result = self.gripper(step["gripper"], step["position"])
                 else:
-                    stable = 0
-            perr = math.dist(after["position"], target)
-            aerr = quat_angle_between(after["quaternion"], quat)
-            return {
-                "arm": arm,
-                "target": {"position": target, "quaternion": quat, "rpy": rpy_from_quat(quat)},
-                "start": before,
-                "final": after,
-                "position_error_m": perr,
-                "rotation_error_rad": aerr,
-                "reached": perr <= tol_m * 2 and aerr <= tol_rad * 2,
-                "elapsed_s": round(time.time() - started, 3),
-            }
+                    result = self.ramp(step, initial if not i else {})
+                results.append(result)
+                with self.progress_lock:
+                    self.progress["completed"] = len(results)
+            status = "COMPLETED"
+        except BridgeError as exc:
+            if exc.code == "cancelled":
+                status = "CANCELLED"
+            error = {"code": exc.code, "message": exc.message}
+        except Exception as exc:
+            error = {"code": "sdk_error", "message": str(exc)}
+        finally:
+            with self.progress_lock:
+                self.progress.update(state=status, error=error)
+                summary = dict(self.progress)
+            if cmd == "motion_sequence":
+                reply = dict(summary, results=results)
+            elif error:
+                reply = summary
+            else:
+                result = results[0][args["arm"]] if cmd == "move_arm" else results[0]
+                reply = dict(result, **summary)
+            try:
+                tmp = path.with_suffix(".tmp")
+                tmp.write_text(json.dumps(dict(summary=summary, digest=link.digest, reply=reply),
+                                          allow_nan=False))
+                tmp.replace(path)
+            finally:
+                link.done.set()
+                with self.progress_lock:
+                    self.link = None
+        if error and cmd != "motion_sequence":
+            raise BridgeError(error["code"], mid + ": " + error["message"])
+        return reply
+
+    def parse_steps(self, cmd, args):
+        if cmd == "motion_sequence":
+            steps = args.get("steps")
+        elif cmd == "set_gripper":
+            steps = [{"gripper": args["arm"], "position": args["position"]}]
+        elif cmd == "hold":
+            steps = [{k: {"delta": [0, 0, 0]} for k in ("left", "right")}]
+        else:
+            if args["arm"] not in ("left", "right"):
+                raise BridgeError("bad_arm", "Expected left or right")
+            target = {k: args[k] for k in ("position", "delta", "quaternion", "rpy", "drpy") if k in args}
+            steps = [{args["arm"]: target, "speed_m_s": args.get("speed_m_s", .07)}]
+        if not isinstance(steps, list) or not 1 <= len(steps) <= 16:
+            raise BridgeError("bad_steps", "Expected 1 to 16 steps")
+        for s in steps:
+            if not isinstance(s, dict):
+                raise BridgeError("bad_step", "Expected object")
+            if "gripper" in s:
+                if (set(s) != {"gripper", "position"} or s["gripper"] not in ("left", "right")
+                        or not number(s["position"]) or not 0 <= s["position"] <= GRIPPER_MAX):
+                    raise BridgeError("bad_gripper", "Invalid gripper step")
+                continue
+            if (set(s) - {"left", "right", "speed_m_s"} or not set(s) & {"left", "right"}
+                    or not number(s.get("speed_m_s", .07)) or not .01 <= s.get("speed_m_s", .07) <= .07):
+                raise BridgeError("bad_step", "Expected arm targets and speed 0.01..0.07 m/s")
+            for side in ("left", "right"):
+                if side not in s:
+                    continue
+                t = s[side]
+                if (not isinstance(t, dict) or set(t) - {"position", "delta", "rpy", "drpy", "quaternion"}
+                        or len(set(t) & {"position", "delta"}) != 1
+                        or len(set(t) & {"rpy", "drpy", "quaternion"}) > 1):
+                    raise BridgeError("bad_target", "Specify position or delta and at most one rotation")
+                for k, v in t.items():
+                    if (not isinstance(v, list) or len(v) != (4 if k == "quaternion" else 3)
+                            or not all(number(x) for x in v)):
+                        raise BridgeError("bad_vector", k)
+        return steps
+
+    def plan(self, before, target, speed):
+        stamp = before.get("stamp")
+        if stamp and abs(time.time() - (stamp["sec"] + stamp["nanosec"] * 1e-9)) > .25:
+            raise BridgeError("stale_pose", "Initial measured pose is stale")
+        start = before["position"]
+        q0 = before["quaternion"]
+        if (not all(number(x) for x in [*start, *q0]) or abs(math.hypot(*q0)-1) > .001):
+            raise BridgeError("bad_pose", "Invalid measured pose")
+        pos = target.get("position")
+        if pos is None:
+            pos = [a+b for a, b in zip(start, target["delta"])]
+        q = target.get("quaternion", q0)
+        if "rpy" in target:
+            q = quat_from_rpy(*target["rpy"])
+        if "drpy" in target:
+            q = quat_from_rpy(*(a+b for a, b in zip(before["rpy"], target["drpy"])))
+        if abs(math.hypot(*q)-1) > .001:
+            raise BridgeError("bad_rotation", "Expected unit quaternion")
+        q = [x / math.hypot(*q) for x in q]
+        distance = math.dist(start, pos)
+        angle = quat_angle_between(q0, q)
+        if distance > MAX_STEP_M or angle > MAX_STEP_RAD:
+            raise BridgeError("step_too_large", "Translation or rotation exceeds step limit")
+        # Peak derivative of cubic smoothstep is 1.5. Never compress to fit a timeout.
+        duration = max(1.5 * distance / speed, 1.5 * angle / .5, .25)
+        return {"position": pos, "quaternion": q, "rpy": rpy_from_quat(q)}, duration
+
+    def validate_plan(self, steps):
+        predicted, initial = {}, {}
+        budget = 0
+        for step in steps:
+            duration = 0
+            for side in ("left", "right"):
+                if side in step:
+                    if side not in predicted:
+                        initial[side] = predicted[side] = self._arm_state(side)
+                    predicted[side], dt = self.plan(predicted[side], step[side], step.get("speed_m_s", .07))
+                    duration = max(duration, dt)
+            budget += duration + (.25 if "gripper" in step else 2)
+        if budget > 90:
+            raise BridgeError("too_long", "Split the sequence into shorter segments")
+
+        return initial
+
+    def ramp(self, step, initial):
+        speed = step.get("speed_m_s", .07)
+        arms = {}
+        duration = 0
+        for side in ("left", "right"):
+            if side in step:
+                before = initial.get(side) or self._arm_state(side)
+                target, dt = self.plan(before, step[side], speed)
+                duration = max(duration, dt)
+                arms[side] = dict(arm=side, start=before, target=target, speed_m_s=speed)
+        ticks = math.ceil(duration / .01)
+        started = time.monotonic()
+        end = started + duration + 2 - self.link.paused
+        tick_start = started
+        for i in range(1, ticks + 9):
+            # One interpolation clock, two consecutive SDK writes, no catch-up bursts.
+            interval = duration / ticks if i <= ticks else .02
+            self.checkpoint(max(0, tick_start + interval - time.monotonic()))
+            tick_start = time.monotonic()
+            u = min(i / ticks, 1.)
+            s = u*u*(3-2*u)
+            for side, arm in arms.items():
+                a, b = arm["start"], arm["target"]
+                p = [x+(y-x)*s for x, y in zip(a["position"], b["position"])]
+                q = slerp(a["quaternion"], b["quaternion"], s)
+                pose = Pose(position=Point(x=p[0], y=p[1], z=p[2]),
+                            orientation=Quaternion(x=q[0], y=q[1], z=q[2], w=q[3]))
+                self.checkpoint()
+                if time.monotonic() >= end + self.link.paused:
+                    raise BridgeError("timeout", "SDK stream exceeded step deadline")
+                _res_or_raise(getattr(self.robot, side+"_arm").set_end_pose(pose), "SetEndPose " + side)
+        stable = 0
+        previous = {}
+        while time.monotonic() < end + self.link.paused:
+            self.checkpoint(.05)
+            for side, arm in arms.items():
+                final = self._arm_state(side)
+                stamp = final["stamp"]["sec"] + final["stamp"]["nanosec"] * 1e-9
+                if abs(time.time() - stamp) > .25 or stamp <= previous.get(side, 0):
+                    raise BridgeError("stale_pose", "Missing fresh feedback for " + side)
+                previous[side] = stamp
+                if abs(math.hypot(*final["quaternion"]) - 1) > .001 or not all(
+                        number(x) for x in final["quaternion"] + final["position"]):
+                    raise BridgeError("bad_pose", "Invalid feedback for " + side)
+                target = arm["target"]
+                pe = math.dist(final["position"], target["position"])
+                ae = quat_angle_between(final["quaternion"], target["quaternion"])
+                arm.update(final=final, position_error_m=pe, rotation_error_rad=ae,
+                           reached=pe <= .005 and ae <= .03, elapsed_s=round(time.monotonic()-started, 3))
+            stable = stable+1 if all(a["reached"] for a in arms.values()) else 0
+            if stable >= 3:
+                return arms
+        raise BridgeError("not_reached", "Arm did not settle at target")
 
     def gripper(self, arm: str, position: float):
         if arm not in ("left", "right"):
             raise BridgeError("bad_arm", "arm must be left or right")
-        if not self.control:
-            self.enter()
         pos = float(position)
         if pos < 0.0 or pos > GRIPPER_MAX:
             raise BridgeError("bad_gripper", "position must be within [0, %.3f]" % GRIPPER_MAX)
-        with self.lock:
-            before = self._gripper_state(arm)["position"]
-            _res_or_raise(getattr(self.robot, arm + "_gripper").set_position(
-                GripperPosition(position=pos)), "SetPosition(%s)" % arm)
-            time.sleep(0.25)
-            after = self._gripper_state(arm)["position"]
-            return {"arm": arm, "requested": pos, "before": before, "after": after}
-
-    def hold(self):
-        if not self.control:
-            self.enter()
-        out = {}
-        for side in ("left", "right"):
-            st = self._arm_state(side)
-            out[side] = self.move(side, st["position"], quaternion=st["quaternion"], timeout_s=2.0)
-        return out
+        before = self._gripper_state(arm)["position"]
+        self.checkpoint()
+        _res_or_raise(getattr(self.robot, arm + "_gripper").set_position(
+            GripperPosition(position=pos)), "SetPosition(%s)" % arm)
+        self.link.gripper = (arm, pos)
+        self.checkpoint(.25)
+        self.link.gripper = None
+        after = self._gripper_state(arm)["position"]
+        return {"arm": arm, "requested": pos, "before": before, "after": after}
 
     def image(self, camera: str, include_b64=True):
         with self.lock:
@@ -619,11 +888,21 @@ class Bridge:
         handoff.mark(lock, "SDK", sid)
         return dict(result, owner="SDK", task=task, session_id=sid, motion_stopped=True)
 
-    def dispatch(self, cmd: str, args: dict):
+    def dispatch(self, cmd: str, args: dict, disconnected=lambda: False):
+        if cmd == "motion_recover":
+            return self.recover(args, disconnected)
+        if cmd in {"motion_status", "motion_cancel"}:
+            return self.motion_status(args.get("motion_id"), cmd == "motion_cancel")
+        motions = {"move_arm", "set_gripper", "hold", "motion_sequence"}
+        if cmd == "lift_state":
+            position = float(self.connect().lift.get_lift_position().position)
+            return {"position": position, "before": position}
         if cmd in {"get_state", "get_joints", "image", "depth_image", "task_status", "ping"}:
             return self._dispatch(cmd, args)
+        if not self.writer.acquire(blocking=False):
+            raise BridgeError("busy", "Another write is in progress")
         try:
-            with self.lock, handoff.exclusive() as lock:
+            with handoff.exclusive() as lock:
                 rec = handoff.record(lock)
                 owner = rec["owner"]
                 if cmd == "takeover":
@@ -640,24 +919,38 @@ class Bridge:
                         raise BridgeError("bad_task", "Unexpected task before VLA")
                     handoff.verify_still(self.state)
                     return {"task": task, "owner": owner}
-                if cmd == "prepare_handoff" and owner == "IDLE":
+                # A Bridge restart may end the SDK task but leave the cold SDK
+                # owner record. Never transfer a session-bound takeover here.
+                if (cmd == "prepare_handoff" and owner == "SDK"
+                        and rec.get("session_id") is None and not self.control
+                        and args.get("empty_at_neutral") is True
+                        and not args.get("stopped_session_id") and not args.get("_session")):
+                    return self.prepare_handoff(lock)
+                if cmd == "prepare_handoff" and owner in {"IDLE", "STOPPED"}:
+                    if owner == "STOPPED" and (not rec.get("session_id")
+                            or args.get("stopped_session_id") != rec["session_id"]):
+                        raise BridgeError("stale_session", "Expected matching stopped session for cold start")
+                    if owner == "IDLE" and args.get("stopped_session_id"):
+                        raise BridgeError("stale_session", "Stopped session no longer present")
                     return self.prepare_handoff(lock)
                 if owner == "STOPPED":
                     raise BridgeError("takeover_required", "Call ex001_takeover first")
                 if owner == "SDK":
-                    if cmd not in {"move_arm", "set_gripper", "hold", "release_control"}:
+                    if cmd not in motions | {"release_control"}:
                         raise BridgeError("managed", "Only arm and gripper writes during handoff")
                     if rec.get("session_id") != args.get("_session"):
                         raise BridgeError("stale_session", "SDK session mismatch")
-                    self.check_sdk()
-                    self.control = True
                     if cmd == "release_control":
                         raise BridgeError("managed", "Release can drop payload; use managed VLA restart")
                 if cmd == "prepare_handoff":
                     raise BridgeError("already_managed", "Already in handoff mode")
+                if cmd in motions:
+                    return self.motion(cmd, args, owner == "SDK", disconnected)
                 return self._dispatch(cmd, args)
         except BlockingIOError:
             raise BridgeError("busy", "Another process owns motion control")
+        finally:
+            self.writer.release()
 
     def _dispatch(self, cmd: str, args: dict):
         if cmd == "ping":
@@ -670,15 +963,6 @@ class Bridge:
             return self.state()
         if cmd == "get_joints":
             return self.joints()
-        if cmd == "move_arm":
-            return self.move(args["arm"], args["position"], rpy=args.get("rpy"),
-                             quaternion=args.get("quaternion"),
-                             timeout_s=float(args.get("timeout_s", 5.0)),
-                             speed_m_s=min(0.07, max(0.01, float(args.get("speed_m_s", 0.07)))))
-        if cmd == "set_gripper":
-            return self.gripper(args["arm"], args["position"])
-        if cmd == "hold":
-            return self.hold()
         if cmd == "apply_mode":
             return self.apply_mode()
         if cmd == "task_status":
@@ -699,12 +983,12 @@ class Bridge:
 
 
 # ---------------------------------------------------------------- servers
-def handle_line(bridge: Bridge, line: str) -> str:
+def handle_line(bridge: Bridge, line: str, disconnected=lambda: False) -> str:
     rid = None
     try:
         req = json.loads(line)
         rid = req.get("id")
-        result = bridge.dispatch(req.get("cmd", ""), req.get("args") or {})
+        result = bridge.dispatch(req.get("cmd", ""), req.get("args") or {}, disconnected)
         return json.dumps({"id": rid, "ok": True, "result": result})
     except BridgeError as exc:
         return json.dumps({"id": rid, "ok": False, "error": {"code": exc.code, "message": exc.message}})
@@ -738,25 +1022,72 @@ def serve_tcp(bridge: Bridge, host: str, port: int):
         threading.Thread(target=_tcp_client, args=(bridge, conn), daemon=True).start()
 
 
+def tcp_reply(bridge, conn, line, disconnected):
+    """Keep long-running replies distinguishable from a dead return channel."""
+    try:
+        request = json.loads(line)
+        args = request.get("args") or {}
+        if request.get("cmd") == "motion_recover":
+            args = args["args"]
+        enabled = args.get("_recoverable") is True
+    except (AttributeError, KeyError, TypeError, ValueError):
+        enabled = False
+    if not enabled:
+        return handle_line(bridge, line, disconnected)
+    done = threading.Event()
+    failed = threading.Event()
+    beat = (json.dumps({"id": request["id"], "event": "motion_alive"}) + "\n").encode()
+
+    def pulse():
+        while not done.wait(1):
+            try:
+                conn.sendall(beat)
+            except OSError:
+                failed.set()
+                break
+
+    thread = threading.Thread(target=pulse, daemon=True)
+    thread.start()
+    try:
+        return handle_line(bridge, line, lambda: failed.is_set() or disconnected())
+    finally:
+        done.set()
+        thread.join(timeout=1)
+        if thread.is_alive():
+            raise OSError("Motion heartbeat blocked")
+
+
 def _tcp_client(bridge: Bridge, conn: socket.socket):
+    def disconnected():
+        try:
+            if not select.select([conn], [], [], 0)[0]:
+                return False
+            return conn.recv(1, socket.MSG_PEEK) == b""
+        except BlockingIOError:
+            return False
+        except OSError:
+            return True
+
     f = conn.makefile("rwb")
     try:
-        f.write((json.dumps({"event": "ready", "transport": "tcp", "uri": bridge.uri}) + "\n").encode())
+        f.write((json.dumps({"event": "ready", "motion_protocol": 1, "motion_heartbeat": True, "transport": "tcp", "uri": bridge.uri}) + "\n").encode())
         f.flush()
         while True:
             line = f.readline()
             if not line:
                 break
-            out = handle_line(bridge, line.decode("utf-8", "replace").strip())
+            out = tcp_reply(bridge, conn, line.decode("utf-8", "replace").strip(), disconnected)
             f.write((out + "\n").encode())
             f.flush()
     except Exception as exc:  # noqa: BLE001
         _log("tcp client error: %r" % (exc,))
     finally:
         try:
-            conn.close()
-        except Exception:
+            f.close()
+        except OSError:
             pass
+        finally:
+            conn.close()
 
 
 def main():

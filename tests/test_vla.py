@@ -74,11 +74,12 @@ class TestManager(unittest.TestCase):
             self.start()
         with self.assertRaises(ValueError):
             self.m.stop("stale")
-        with patch.object(api, "_vla", self.m), patch.object(api._bridge, "call") as call:
+        with patch.object(api, "_vla", self.m), patch.object(api._read_bridge, "call") as call:
             with self.assertRaises(RuntimeError):
                 api.ex001_hold()
-            with self.assertRaises(RuntimeError):
-                api.ex001_lift_state()
+            api.ex001_lift_state()
+            call.assert_called_once_with("lift_state", {}, 60)
+            call.reset_mock()
             api.ex001_task()
             call.assert_called_once_with("task_status", None, 120)
         self.m.stop(result["session_id"])

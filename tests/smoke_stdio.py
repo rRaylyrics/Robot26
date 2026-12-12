@@ -16,6 +16,7 @@ async def main():
             tools = await session.list_tools()
             print("tools:", [t.name for t in tools.tools])
             expected = {"ex001_state", "ex001_vla_start", "ex001_vla_status", "ex001_vla_stop", "ex001_takeover", "ex001_prepare_handoff", "ex001_observe"}
+            expected.update({"ex001_motion_status", "ex001_motion_cancel", "ex001_move_both", "ex001_motion_sequence"})
             assert expected <= {tool.name for tool in tools.tools}
             status = await session.call_tool("ex001_vla_status", {})
             assert not status.is_error and "IDLE" in status.content[0].text

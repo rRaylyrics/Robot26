@@ -9,6 +9,7 @@ official client container.
 from __future__ import annotations
 
 import json
+import uuid
 import os
 import socket
 import sys
@@ -18,13 +19,13 @@ import atexit
 
 if __package__:
     from .vla import Manager
-    from . import observation
+    from . import observation, strategy
 else:
     from vla import Manager
-    import observation
+    import observation, strategy
 
 import paramiko
-from mcp.types import CallToolResult
+from mcp.types import CallToolResult, TextContent
 from mcp.server.mcpserver import Image, MCPServer
 
 HOST = os.environ.get("EX001_SSH_HOST", "")
@@ -37,10 +38,14 @@ server = MCPServer(
     "ex001",
     instructions=(
         "Direct low-level control of the EX001 dual-arm robot (Quanta X1 Pro, G grippers). "
+        "For competition, first read ex001_strategy_guide and ex001_case_policy. "
         "Use vla_start/status/stop for official inference. EXITED does not certify physical stop. "
         "Positions are metres in each arm's neutral flange frame; roll/pitch/yaw are "
         "extrinsic XYZ radians (Wall-X flange convention). Read state, decide, move in "
-        "small increments, and verify with a camera capture after each step."
+        "small increments, and verify with a camera capture after each step. "
+        "Recover autonomously. For REPLAN, poll motion status until no active writer, "
+        "obtain fresh observation, verify ownership and continue remaining work from actual state. "
+        "Never replay uncertain deltas or undo explicit cancellation."
     ),
 )
 
@@ -59,7 +64,10 @@ class Bridge:
         self._ssh = None
         self._chan = None
         self._file = None
+        self._motion_protocol = None
+        self._heartbeat = False
         self._seq = 0
+        self._io = threading.Lock()
 
     def _open(self):
         if not HOST or not PASSWORD:
@@ -73,6 +81,8 @@ class Bridge:
         self._chan.settimeout(180)
         self._file = self._chan.makefile("rwb")
         ready = json.loads(self._file.readline().decode())
+        self._motion_protocol = ready.get("motion_protocol")
+        self._heartbeat = ready.get("motion_heartbeat") is True
         if ready.get("event") != "ready":
             raise OSError("unexpected bridge handshake: %r" % (ready,))
 
@@ -83,18 +93,26 @@ class Bridge:
                     obj.close()
             except Exception:
                 pass
-        self._ssh = self._chan = self._file = None
+        self._ssh = self._chan = self._file = self._motion_protocol = None
 
     def call(self, cmd, args=None, timeout=120):
+        with self._io:
+            return self._request(cmd, args, timeout)
+
+    def _request(self, cmd, args, timeout):
         last = None
-        attempts = 2 if cmd in {"get_state", "get_joints", "image", "task_status"} else 1
+        attempts = 2 if cmd in _READS else 1
         for attempt in range(1, attempts + 1):
             try:
                 if self._file is None:
                     self._open()
+                if cmd in _MOTIONS and self._motion_protocol != 1:
+                    raise RpcError("bridge_version", "Update Bridge before issuing Phase 4 motion")
+                live = self._heartbeat and (cmd in _MOTIONS or cmd == "motion_recover")
+                self._chan.settimeout(min(5, timeout) if live else timeout)
                 self._seq += 1
                 rid = str(self._seq)
-                self._file.write((json.dumps({"id": rid, "cmd": cmd, "args": args or {}}) + "\n").encode())
+                self._file.write((json.dumps({"id": rid, "cmd": cmd, "args": args or {}}, allow_nan=False) + "\n").encode())
                 self._file.flush()
                 deadline = time.time() + timeout
                 while True:
@@ -103,14 +121,19 @@ class Bridge:
                     line = self._file.readline()
                     if not line:
                         raise OSError("bridge closed the connection")
-                    msg = json.loads(line.decode())
+                    try:
+                        msg = json.loads(line.decode())
+                    except ValueError as exc:
+                        raise OSError("Incomplete Bridge reply") from exc
                     if msg.get("id") != rid:
+                        raise OSError("Bridge response ID mismatch")
+                    if live and msg.get("event") == "motion_alive":
                         continue
                     if msg.get("ok"):
                         return msg["result"]
                     err = msg.get("error") or {}
                     raise RpcError(err.get("code", "error"), err.get("message", ""))
-            except (OSError, EOFError, socket.error, paramiko.SSHException) as exc:
+            except (OSError, EOFError, ValueError, paramiko.SSHException) as exc:
                 last = exc
                 self._close()
                 if attempt == attempts:
@@ -119,17 +142,121 @@ class Bridge:
 
 
 _bridge = Bridge()
+_motion_bridge = Bridge()
+_interrupt = Bridge()
+_read_bridge = Bridge()
+_motion_gate = threading.Lock()
+_READS = {"get_state", "task_status", "image", "get_joints", "lift_state", "motion_status"}
+_MOTIONS = {"move_arm", "set_gripper", "hold", "motion_sequence"}
+
+
+_LINK_ERRORS = (OSError, EOFError, paramiko.SSHException)
+
+
+def _deliver(cmd, args, timeout):
+    """Keep the local motion gate until the original writer has been reconciled."""
+    args = dict(args, _recoverable=True)
+    mid = args["motion_id"]
+    started = time.monotonic()
+    missing_allowed = True
+    try:
+        return _motion_bridge.call(cmd, args, timeout)
+    except RpcError as exc:
+        if exc.code != "duplicate":
+            raise
+        missing_allowed = False
+    except _LINK_ERRORS:
+        pass
+    for delay in (.05, .2, .5, 1., 2., 3., 3., 3.):
+        time.sleep(delay)
+        try:
+            outcome = _motion_bridge.call("motion_recover", {"cmd": cmd, "args": args}, timeout)
+            if outcome["delivery"] == "RECORDED":
+                reply = outcome["reply"]
+                if reply.get("motion_id") != mid:
+                    raise RpcError("uncertain", "Unexpected recovery response")
+                if cmd != "motion_sequence" and reply.get("error"):
+                    error = reply["error"]
+                    raise RpcError(error["code"], mid + ": " + error["message"])
+                return dict(reply, recovered=True)
+            if outcome["delivery"] == "ABSENT" and missing_allowed and time.monotonic()-started < 12:
+                missing_allowed = False
+                return dict(_motion_bridge.call(cmd, args, timeout), recovered=True)
+        except _LINK_ERRORS:
+            continue
+        except RpcError as exc:
+            if exc.code in ("uncertain", "unknown_command"):
+                raise RpcError("uncertain", "Recovery journal unavailable") from exc
+            if exc.code not in ("duplicate", "busy"):
+                raise
+    raise RpcError("outcome_unknown", f"{mid}: refresh observation and replan; do not replay")
 
 
 def _call(cmd, args=None, timeout=120):
-    # Bridge.lift({}) reissues the current target, so it is also a write.
-    readonly = cmd in {"get_state", "task_status", "image", "get_joints"}
+    if cmd in _READS:
+        return _read_bridge.call(cmd, args, timeout)
     with _sdk_lock:
-        if not readonly and _vla.busy():
-            raise RuntimeError("VLA session active or unresolved. SDK writes blocked.")
-        if not readonly and _sdk_session:
+        if _motion_gate.locked() or _vla.busy():
+            raise RuntimeError("VLA or SDK motion active or unresolved. SDK writes blocked.")
+        if _sdk_session:
             args = dict(args or {}, _session=_sdk_session)
-        return _bridge.call(cmd, args, timeout)
+        if cmd not in _MOTIONS:
+            return _bridge.call(cmd, args, timeout)
+        _motion_gate.acquire()
+    try:
+        return _deliver(cmd, args, timeout)
+    finally:
+        _motion_gate.release()
+
+
+def _motion(cmd, args, motion_id=None):
+    mid = motion_id if motion_id is not None else uuid.uuid4().hex
+    try:
+        return _call(cmd, dict(args, motion_id=mid), timeout=150)
+    except RpcError as exc:
+        if exc.code not in {"outcome_unknown", "replan", "uncertain"}:
+            raise
+        return _replan(mid, exc.code)
+
+
+def _replan(mid, reason):
+    # Give the autonomous agent a new measured starting point, never a blind replay.
+    result = dict(motion_id=mid, state="REPLAN", reason=reason,
+                  next_action="Observe task progress, plan remaining work from actual state. Never replay a delta.")
+    try:
+        result["last_motion"] = _call("motion_status", {"motion_id": mid}, timeout=5)
+        result["measured"] = _call("get_state", timeout=5)
+    except (RpcError, OSError, EOFError, paramiko.SSHException):
+        result["next_action"] = "Reconnect using read-only status and observe, then replan."
+    return result
+
+
+@server.tool()
+def ex001_strategy_guide() -> str:
+    """Read the shared Codex / DeepSeek competition guide. No robot access."""
+    return strategy.guide()
+
+
+@server.tool()
+def ex001_case_policy(demo: int, case: int, elapsed_s: float,
+                      signal: str = "review", wrap_s: int = 30) -> dict:
+    """Read A-board checks and advice only. Supply official elapsed seconds, demo 1..5,
+    case 1..6. Signal: stop, unsafe, uncertain, deviation, complete or review in priority
+    order. wrap_s (0..120) is unscored. No execution, timer or automatic scoring.
+    """
+    return strategy.policy(demo, case, elapsed_s, wrap_s, signal)
+
+
+@server.tool()
+def ex001_motion_status(motion_id: str | None = None) -> dict:
+    """Current/latest SDK motion or persisted summary by ID. UNKNOWN must not be replayed."""
+    return _call("motion_status", {"motion_id": motion_id})
+
+
+@server.tool()
+def ex001_motion_cancel(motion_id: str) -> dict:
+    """Request interruption of the named arm/gripper stream. Poll status and verify pose."""
+    return _interrupt.call("motion_cancel", {"motion_id": motion_id}, timeout=5)
 
 
 _sdk_lock = threading.RLock()
@@ -145,6 +272,8 @@ def ex001_vla_start(instruction: str, mode: str = "sync", max_duration_s: float 
     Returns STARTING immediately. Poll ex001_vla_status. Never start alongside external control.
     """
     with _transition, _sdk_lock:
+        if _motion_gate.locked():
+            raise RuntimeError("SDK motion in progress")
         return _vla.start(instruction, mode, max_duration_s,
                           lambda: not _bridge_preflight())
 
@@ -155,12 +284,16 @@ def _bridge_preflight():
 
 
 @server.tool()
-def ex001_prepare_handoff(empty_at_neutral: bool) -> dict:
+def ex001_prepare_handoff(empty_at_neutral: bool, stopped_session_id: str | None = None) -> dict:
     """One-time cold SDK initialization only with confirmed empty arms at neutral. May home."""
     if not empty_at_neutral:
         raise ValueError("Empty neutral pose required")
-    with _transition:
-        return _call("prepare_handoff")
+    global _sdk_session
+    with _transition, _sdk_lock:
+        result = _call("prepare_handoff", {"stopped_session_id": stopped_session_id,
+                                           "empty_at_neutral": True})
+        _sdk_session = result["session_id"]
+        return result
 
 
 @server.tool()
@@ -245,35 +378,70 @@ def ex001_release_control() -> dict:
 @server.tool()
 def ex001_move_arm(arm: str, x: float, y: float, z: float,
                    roll: float, pitch: float, yaw: float,
-                   speed_m_s: float = 0.07) -> dict:
+                   speed_m_s: float = 0.07, motion_id: str | None = None) -> dict:
     """Move one flange to an absolute pose (metres + extrinsic XYZ radians).
 
     Position is in the arm's neutral frame as reported by ex001_state. Max
     0.15 m / 0.5 rad per call; the tool streams a smooth ramp and reports the
     residual error. Keep roll/pitch/yaw from ex001_state unless reorienting.
     """
-    return _call("move_arm", {"arm": arm, "position": [x, y, z],
+    return _motion("move_arm", {"arm": arm, "position": [x, y, z],
                               "rpy": [roll, pitch, yaw],
-                              "speed_m_s": speed_m_s}, timeout=150)
+                              "speed_m_s": speed_m_s}, motion_id)
 
 
 @server.tool()
 def ex001_move_relative(arm: str, dx: float = 0.0, dy: float = 0.0, dz: float = 0.0,
                         droll: float = 0.0, dpitch: float = 0.0, dyaw: float = 0.0,
-                        speed_m_s: float = 0.07) -> dict:
-    """Move one flange by a delta in metres/radians from its current pose."""
-    st = _call("get_state")
-    cur = st["arms"][arm]
-    pos = [cur["position"][i] + d for i, d in enumerate((dx, dy, dz))]
-    rpy = [cur["rpy"][i] + d for i, d in enumerate((droll, dpitch, dyaw))]
-    return _call("move_arm", {"arm": arm, "position": pos, "rpy": rpy,
-                              "speed_m_s": speed_m_s}, timeout=150)
+                        speed_m_s: float = 0.07, motion_id: str | None = None) -> dict:
+    """Move relative to the measured pose under the Bridge writer lock."""
+    return _motion("move_arm", {"arm": arm, "delta": [dx, dy, dz], "drpy": [droll, dpitch, dyaw],
+                                "speed_m_s": speed_m_s}, motion_id)
 
 
 @server.tool()
-def ex001_set_gripper(arm: str, position: float) -> dict:
-    """Set gripper opening in radians: 0.0 = closed, ~1.52 = fully open (G gripper)."""
-    return _call("set_gripper", {"arm": arm, "position": position}, timeout=90)
+def ex001_set_gripper(arm: str, position: float, motion_id: str | None = None) -> dict:
+    """Set gripper opening in radians (0 closed to 1.526 open)."""
+    return _motion("set_gripper", {"arm": arm, "position": position}, motion_id)
+
+
+@server.tool()
+def ex001_motion_sequence(steps: list[dict], cameras: str = "head",
+                          motion_id: str | None = None) -> CallToolResult:
+    """Run 1..16 steps. Each arm step accepts left and/or right targets plus speed_m_s
+    (0.01..0.07). Each target takes position or delta [x,y,z] in m, optional rpy or
+    drpy [roll,pitch,yaw] in rad. Gripper step: {"gripper":"left","position":0.5}.
+    Example: [{"left":{"delta":[0,0,0.02]},"right":{"delta":[0,0,0.02]}}].
+    cameras: comma-separated names or empty for no images. Use a unique 32 lowercase
+    hex motion_id per intent. On failure inspect completed count; never replay blindly.
+    """
+    names = tuple(dict.fromkeys(x.strip() for x in cameras.split(",") if x.strip()))
+    if (cameras and not names) or any(x not in observation.CAMERAS for x in names):
+        raise ValueError("Invalid camera selection")
+    result = _motion("motion_sequence", {"steps": steps}, motion_id)
+    if result.get("error") and result["error"]["code"] == "replan":
+        result.update(_replan(result["motion_id"], "replan"))
+    if names:
+        try:
+            packet = _observer.observe(names, fresh=True)
+            packet["meta"]["motion"] = result
+            return observation.result(packet, _vla.status())
+        except Exception as exc:
+            result["observation_error"] = type(exc).__name__ + ": motion already processed; retry observation only"
+    return CallToolResult(content=[TextContent(type="text", text=json.dumps(result))],
+                          structured_content=result)
+
+
+@server.tool()
+def ex001_move_both(left: dict, right: dict, speed_m_s: float = .07,
+                    cameras: str = "head", motion_id: str | None = None) -> CallToolResult:
+    """Shared ramp for two arms. Each takes position or delta [x,y,z] in m and optional
+    rpy or drpy in rad. Returns a fresh observation by default. No collision planning.
+    """
+    if not left or not right:
+        raise ValueError("Both targets required")
+    return ex001_motion_sequence([{"left": left, "right": right, "speed_m_s": speed_m_s}],
+                                 cameras, motion_id)
 
 
 @server.tool()
@@ -287,11 +455,15 @@ atexit.register(_observer.close)
 
 
 @server.tool()
-def ex001_observe() -> CallToolResult:
-    """Read latest head, left wrist, right wrist JPEGs and measured poses/grippers.
-    Includes per-sensor timestamps, skew, cache sequence, owner and VLA status.
+def ex001_observe(cameras: str = "head,left_wrist,right_wrist") -> CallToolResult:
+    """Read latest camera JPEGs and measured poses/grippers.
+    Pass a comma-separated subset of head, left_wrist, right_wrist to cut per-frame
+    cost. Includes per-sensor timestamps, skew, cache sequence, owner and VLA status.
     """
-    return observation.result(_observer.observe(), _vla.status())
+    names = tuple(dict.fromkeys(name.strip() for name in cameras.split(",") if name.strip()))
+    if not names or any(name not in observation.CAMERAS for name in names):
+        raise ValueError("Expected comma list of head, left_wrist, right_wrist")
+    return observation.result(_observer.observe(names), _vla.status())
 
 
 @server.tool()
@@ -303,9 +475,9 @@ def ex001_capture(camera: str = "head") -> Image:
 
 
 @server.tool()
-def ex001_hold() -> dict:
+def ex001_hold(motion_id: str | None = None) -> dict:
     """Re-send the current pose so both arms hold position."""
-    return _call("hold", timeout=90)
+    return _motion("hold", {}, motion_id)
 
 
 @server.tool()
@@ -319,7 +491,7 @@ def ex001_lift(delta: float = 0.0, position: float | None = None) -> dict:
 @server.tool()
 def ex001_lift_state() -> dict:
     """Current lift column position in metres."""
-    return _call("lift", {}, timeout=60)
+    return _call("lift_state", {}, timeout=60)
 
 
 @server.tool()
