@@ -98,6 +98,7 @@ class TestSupervisor(unittest.TestCase):
             task = "fold 'blue' towel; $(echo x)"
             argv = client_args(dict(mode=mode, key="fake", endpoint="wss://fake", instruction=task))
             self.assertEqual(argv[argv.index("--instruction") + 1], task)
+            self.assertEqual(argv[argv.index("--embodiment") + 1], "teletwin_desktop/gripper-g")
             self.assertNotIn("--home-on-stop", argv)
             self.assertIn("--attach", argv)
             self.assertFalse(any(json.loads(argv[argv.index("--return-body") + 1]).values()))
