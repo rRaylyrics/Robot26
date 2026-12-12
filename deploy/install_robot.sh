@@ -16,6 +16,7 @@ BRIDGE_SRC="$HERE/../bridge/ex001_bridge.py"
 [ -f "$BRIDGE_SRC" ] || { echo "missing $BRIDGE_SRC" >&2; exit 1; }
 
 install -d "$SDK_ROOT/bridge" "$SDK_ROOT/state" /home/xr/.local/bin /home/xr/.config/systemd/user
+install -m 644 "$HERE/../bridge/handoff.py" "$SDK_ROOT/bridge/handoff.py"
 install -m 644 "$BRIDGE_SRC" "$SDK_ROOT/bridge/ex001_bridge.py"
 
 cat > /home/xr/.local/bin/ex001-bridge.sh <<'WRAP'

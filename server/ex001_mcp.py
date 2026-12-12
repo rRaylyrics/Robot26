@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """EX001 MCP server — direct SDK control of both arms, G grippers and 3 cameras.
 
-No Wall-X / no learned policy: every action is decided by the calling agent.
+Official Client lifecycle plus SDK tools. No automatic handover.
 Transport: SSH to xr@ROBOT_HOST -> direct-tcpip tunnel -> resident bridge
 (127.0.0.1:5810) that speaks the x2robot SDK (x2://127.0.0.1:50051) inside the
 official client container.
@@ -13,8 +13,18 @@ import os
 import socket
 import sys
 import time
+import threading
+import atexit
+
+if __package__:
+    from .vla import Manager
+    from . import observation
+else:
+    from vla import Manager
+    import observation
 
 import paramiko
+from mcp.types import CallToolResult
 from mcp.server.mcpserver import Image, MCPServer
 
 HOST = os.environ.get("EX001_SSH_HOST", "")
@@ -27,7 +37,7 @@ server = MCPServer(
     "ex001",
     instructions=(
         "Direct low-level control of the EX001 dual-arm robot (Quanta X1 Pro, G grippers). "
-        "There is NO learned policy here: you choose every pose and gripper command. "
+        "Use vla_start/status/stop for official inference. EXITED does not certify physical stop. "
         "Positions are metres in each arm's neutral flange frame; roll/pitch/yaw are "
         "extrinsic XYZ radians (Wall-X flange convention). Read state, decide, move in "
         "small increments, and verify with a camera capture after each step."
@@ -55,7 +65,7 @@ class Bridge:
         if not HOST or not PASSWORD:
             raise RpcError('missing_config', 'Set EX001_SSH_HOST and EX001_SSH_PASSWORD')
         self._ssh = paramiko.SSHClient()
-        self._ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        self._ssh.load_system_host_keys(os.path.expanduser("~/.ssh/known_hosts"))
         self._ssh.connect(HOST, 22, USER, PASSWORD, timeout=15,
                           look_for_keys=False, allow_agent=False)
         self._chan = self._ssh.get_transport().open_channel(
@@ -77,7 +87,8 @@ class Bridge:
 
     def call(self, cmd, args=None, timeout=120):
         last = None
-        for attempt in (1, 2):
+        attempts = 2 if cmd in {"get_state", "get_joints", "image", "task_status"} else 1
+        for attempt in range(1, attempts + 1):
             try:
                 if self._file is None:
                     self._open()
@@ -102,7 +113,7 @@ class Bridge:
             except (OSError, EOFError, socket.error, paramiko.SSHException) as exc:
                 last = exc
                 self._close()
-                if attempt == 2:
+                if attempt == attempts:
                     raise
         raise last
 
@@ -111,7 +122,82 @@ _bridge = Bridge()
 
 
 def _call(cmd, args=None, timeout=120):
-    return _bridge.call(cmd, args, timeout)
+    # Bridge.lift({}) reissues the current target, so it is also a write.
+    readonly = cmd in {"get_state", "task_status", "image", "get_joints"}
+    with _sdk_lock:
+        if not readonly and _vla.busy():
+            raise RuntimeError("VLA session active or unresolved. SDK writes blocked.")
+        if not readonly and _sdk_session:
+            args = dict(args or {}, _session=_sdk_session)
+        return _bridge.call(cmd, args, timeout)
+
+
+_sdk_lock = threading.RLock()
+_transition = threading.Lock()
+_sdk_session = None
+_vla = Manager()
+atexit.register(_vla.stop_event.set)
+
+
+@server.tool()
+def ex001_vla_start(instruction: str, mode: str = "sync", max_duration_s: float = 15) -> dict:
+    """Start one official EX001 Client (sync or rtc), arms only, without home-on-stop.
+    Returns STARTING immediately. Poll ex001_vla_status. Never start alongside external control.
+    """
+    with _transition, _sdk_lock:
+        return _vla.start(instruction, mode, max_duration_s,
+                          lambda: not _bridge_preflight())
+
+
+def _bridge_preflight():
+    with _sdk_lock:
+        return _bridge.call("vla_preflight")
+
+
+@server.tool()
+def ex001_prepare_handoff(empty_at_neutral: bool) -> dict:
+    """One-time cold SDK initialization only with confirmed empty arms at neutral. May home."""
+    if not empty_at_neutral:
+        raise ValueError("Empty neutral pose required")
+    with _transition:
+        return _call("prepare_handoff")
+
+
+@server.tool()
+def ex001_takeover(session_id: str) -> dict:
+    """Stop the named Client and adopt an already running SDK task after measured settling."""
+    global _sdk_session
+    with _transition:
+        status = _vla.status()
+        if not session_id or status.get("session_id") != session_id:
+            raise ValueError("Expected current VLA session_id")
+        if status["state"] == "RUNNING":
+            _vla.stop(session_id)
+        deadline = time.monotonic() + 10
+        while _vla.status()["state"] in ("RUNNING", "STOPPING"):
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Client stop unconfirmed")
+            time.sleep(.04)
+        status = _vla.status()
+        if (status["state"] != "EXITED" or status.get("exit_code") != 0
+                or status.get("reason") not in ("stop", "timeout")):
+            raise RuntimeError("No confirmed clean Client exit")
+        with _sdk_lock:
+            result = _call("takeover", {"session_id": session_id})
+            _sdk_session = session_id
+            return result
+
+
+@server.tool()
+def ex001_vla_status() -> dict:
+    """Get this MCP process's session. RUNNING means process spawned, not inference ready."""
+    return _vla.status()
+
+
+@server.tool()
+def ex001_vla_stop(session_id: str) -> dict:
+    """Request targeted SIGINT. Poll status until EXITED. This does not confirm physical stop."""
+    return _vla.stop(session_id)
 
 
 def _f(v):
@@ -194,6 +280,18 @@ def ex001_set_gripper(arm: str, position: float) -> dict:
 def ex001_get_joints() -> dict:
     """Joint positions (radians) for both arms."""
     return _call("get_joints")
+
+
+_observer = observation.Observer()
+atexit.register(_observer.close)
+
+
+@server.tool()
+def ex001_observe() -> CallToolResult:
+    """Read latest head, left wrist, right wrist JPEGs and measured poses/grippers.
+    Includes per-sensor timestamps, skew, cache sequence, owner and VLA status.
+    """
+    return observation.result(_observer.observe(), _vla.status())
 
 
 @server.tool()

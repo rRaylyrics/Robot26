@@ -15,7 +15,10 @@ async def main():
             print("server:", init.server_info.name, init.server_info.version)
             tools = await session.list_tools()
             print("tools:", [t.name for t in tools.tools])
-            assert "ex001_state" in {tool.name for tool in tools.tools}
+            expected = {"ex001_state", "ex001_vla_start", "ex001_vla_status", "ex001_vla_stop", "ex001_takeover", "ex001_prepare_handoff", "ex001_observe"}
+            assert expected <= {tool.name for tool in tools.tools}
+            status = await session.call_tool("ex001_vla_status", {})
+            assert not status.is_error and "IDLE" in status.content[0].text
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ Wire format (one JSON object per line):
 from __future__ import annotations
 
 import argparse
+import handoff
 import base64
 import json
 import math
@@ -246,7 +247,7 @@ class Bridge:
             _log("manipulator mode drifted to %s" % int(cur.mode))
         except Exception as exc:
             _log("get_manipulator_control_mode failed: %r" % (exc,))
-        return self.apply_mode()
+        raise BridgeError("mode_changed", "Do not automatically reinitialize control")
 
     def task_status(self):
         t, s, _raw = _task_state()
@@ -258,8 +259,7 @@ class Bridge:
         if t == TASK_TYPE_SDK and s == TASK_STATUS_RUNNING:
             return {"type": t, "status": s, "started": False}
         if t == TASK_TYPE_ESTOP:
-            self.clear_estop("ui")
-            t, s, _raw = _task_state()
+            raise BridgeError("estop", "Emergency stop active")
         if t == TASK_TYPE_SDK:
             _task_operation("{operation_type: 2, task_type: 5, is_from_remote: true}")
             time.sleep(0.3)
@@ -346,7 +346,7 @@ class Bridge:
 
     def state(self):
         with self.lock:
-            out = {"arms": {}, "grippers": {}, "control": self.control, "ts": time.time()}
+            out = {"arms": {}, "grippers": {}, "control": self.control and handoff.current_owner() not in ("VLA", "STOPPED", "FAULT"), "ts": time.time()}
             for side in ("left", "right"):
                 out["arms"][side] = self._arm_state(side)
                 out["grippers"][side] = self._gripper_state(side)
@@ -580,7 +580,86 @@ class Bridge:
             return {"result": repr(res)}
 
     # -- dispatch ----------------------------------------------------
+    def check_sdk(self):
+        task = self.task_status()
+        if task != {"type": TASK_TYPE_SDK, "status": TASK_STATUS_RUNNING}:
+            raise BridgeError("not_armed", "No live SDK task; will not enter or home")
+        self.check_end_mode()
+        return task
+
+    def check_end_mode(self):
+        mode = self.connect().robot_control.get_manipulator_control_mode()
+        if int(mode.mode) != int(ManipulatorControlMode.MANIPULATOR_END_POSE):
+            raise BridgeError("mode_changed", "Expected SDK end pose mode")
+
+    def prepare_handoff(self, lock):
+        # Cold start is explicit and only permitted at the empty neutral pose.
+        if self.task_status() != {"type": 0, "status": 1}:
+            raise BridgeError("not_idle", "Expected idle task")
+        s = handoff.verify_still(self.state)["state"]
+        if any(math.hypot(*a["position"]) > .01 or math.hypot(*a["rpy"]) > .08
+               for a in s["arms"].values()):
+            raise BridgeError("not_neutral", "Prepare only at neutral, empty-handed")
+        r = self.connect()
+        handoff.mark(lock, "FAULT", None)
+        _res_or_raise(r.system.set_work_mode(RobotModeParam(mode=RobotWorkMode.SDK)), "SDK")
+        if self.task_status() != {"type": 5, "status": 3}:
+            raise BridgeError("not_ready", "SDK task not running")
+        _res_or_raise(r.robot_control.set_manipulator_control_mode(
+            ManipulatorControlModeParam(mode=ManipulatorControlMode.MANIPULATOR_END_POSE)), "end pose")
+        return self.adopt(lock, None)
+
+    def adopt(self, lock, sid):
+        # No SetWorkMode, task start, reset, gripper command or movement here.
+        task = self.check_sdk()
+        result = handoff.verify_still(self.state)
+        self.control = True
+        self.entered_at = time.time()
+        result["state"]["control"] = True
+        handoff.mark(lock, "SDK", sid)
+        return dict(result, owner="SDK", task=task, session_id=sid, motion_stopped=True)
+
     def dispatch(self, cmd: str, args: dict):
+        if cmd in {"get_state", "get_joints", "image", "depth_image", "task_status", "ping"}:
+            return self._dispatch(cmd, args)
+        try:
+            with self.lock, handoff.exclusive() as lock:
+                rec = handoff.record(lock)
+                owner = rec["owner"]
+                if cmd == "takeover":
+                    if owner != "STOPPED" or not args.get("session_id") or rec["session_id"] != args["session_id"]:
+                        raise BridgeError("stale_session", "Expected last cleanly stopped VLA session")
+                    return self.adopt(lock, args["session_id"])
+                if owner in {"FAULT", "VLA"}:
+                    raise BridgeError("unconfirmed", "Previous session unresolved")
+                if cmd == "vla_preflight":
+                    task = self.task_status()
+                    if task == {"type": 5, "status": 3}:
+                        self.check_end_mode()
+                    elif task != {"type": 0, "status": 1} or owner == "SDK":
+                        raise BridgeError("bad_task", "Unexpected task before VLA")
+                    handoff.verify_still(self.state)
+                    return {"task": task, "owner": owner}
+                if cmd == "prepare_handoff" and owner == "IDLE":
+                    return self.prepare_handoff(lock)
+                if owner == "STOPPED":
+                    raise BridgeError("takeover_required", "Call ex001_takeover first")
+                if owner == "SDK":
+                    if cmd not in {"move_arm", "set_gripper", "hold", "release_control"}:
+                        raise BridgeError("managed", "Only arm and gripper writes during handoff")
+                    if rec.get("session_id") != args.get("_session"):
+                        raise BridgeError("stale_session", "SDK session mismatch")
+                    self.check_sdk()
+                    self.control = True
+                    if cmd == "release_control":
+                        raise BridgeError("managed", "Release can drop payload; use managed VLA restart")
+                if cmd == "prepare_handoff":
+                    raise BridgeError("already_managed", "Already in handoff mode")
+                return self._dispatch(cmd, args)
+        except BlockingIOError:
+            raise BridgeError("busy", "Another process owns motion control")
+
+    def _dispatch(self, cmd: str, args: dict):
         if cmd == "ping":
             return {"pong": True, "control": self.control, "uri": self.uri}
         if cmd == "enter_control":
@@ -594,7 +673,8 @@ class Bridge:
         if cmd == "move_arm":
             return self.move(args["arm"], args["position"], rpy=args.get("rpy"),
                              quaternion=args.get("quaternion"),
-                             timeout_s=float(args.get("timeout_s", 5.0)))
+                             timeout_s=float(args.get("timeout_s", 5.0)),
+                             speed_m_s=min(0.07, max(0.01, float(args.get("speed_m_s", 0.07)))))
         if cmd == "set_gripper":
             return self.gripper(args["arm"], args["position"])
         if cmd == "hold":
