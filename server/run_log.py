@@ -1,7 +1,7 @@
 """Persist MCP requests, robot feedback, and camera evidence on the laptop."""
 import asyncio
 import base64
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 import logging
 import os
@@ -15,6 +15,7 @@ from mcp.server.mcpserver import MCPServer
 
 
 RUNS = Path(__file__).resolve().parents[1] / "data" / "runs"
+BEIJING = timezone(timedelta(hours=8), name="Asia/Shanghai")
 SECRET_FIELDS = {"api_key", "authorization", "key", "password", "token",
                  "wallx_api_key", "ex001_ssh_password"}
 LOGGER = logging.getLogger(__name__)
@@ -23,7 +24,7 @@ LOGGER = logging.getLogger(__name__)
 class RunLog:
     def __init__(self, wallx_key, root=RUNS):
         self.wallx_key = wallx_key
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        stamp = datetime.now(BEIJING).strftime("%Y%m%dT%H%M%S+0800")
         self.path = root / f"mcp-{stamp}-{uuid.uuid4().hex[:8]}"
         self.lock = threading.Lock()
 
@@ -52,7 +53,7 @@ class RunLog:
                 self.path.mkdir(parents=True, exist_ok=True)
                 if image_blocks:
                     self._save_images(image_blocks, fields["call_id"])
-                record = {"time": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+                record = {"time": datetime.now(BEIJING).isoformat(timespec="milliseconds"),
                           "event": event, **self._redact(fields, secrets)}
                 line = json.dumps(record, ensure_ascii=False)
                 with (self.path / "events.jsonl").open("a", encoding="utf-8") as handle:
