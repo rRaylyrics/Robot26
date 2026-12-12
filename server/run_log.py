@@ -57,9 +57,11 @@ class RunLog:
                 line = json.dumps(record, ensure_ascii=False)
                 with (self.path / "events.jsonl").open("a", encoding="utf-8") as handle:
                     handle.write(line + "\n")
+            return True
         except (OSError, ValueError, TypeError) as error:
             # Logging failures must not turn a submitted motion into a tool failure.
             LOGGER.warning("EX001 run log write failed (%s)", type(error).__name__)
+            return False
 
     def _save_images(self, images, call_id):
         directory = self.path / "frames"

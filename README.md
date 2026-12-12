@@ -49,6 +49,31 @@ MCP 每个进程将调用记录写入部署根目录的 `data/runs/mcp-<UTC时�
 - 用 `session_id` 查 `vla_state` 和 `vla_error`。记录实际传给官方 Client 的 `embodiment`、状态迁移、退出原因及退出码。Bridge 的 `model=quanta_x1` 来自 SDK 的硬件型号。
 - 这里记录 MCP 可见的反馈。官方 Client 内部的逐帧请求、动作块和控制循环没有经 MCP 转发。日志从更新后启动的 MCP 进程开始生成。
 
+## 审核决策与 Wall-X 每轮推理
+
+在 VS Code 打开此分支的工作树。MCP 调用、SDK 实测和决策摘要在 `data/runs/mcp-*/events.jsonl`。调用方在有意义的决策点使用 `ex001_log_decision`，填写目标、可观察的证据、选择的动作、简短依据和验证结果。开始 SDK 动作前可先分配 `motion_id`，结束后用同一个 ID 写结果。VLA 开始后则用 MCP 返回的 `session_id` 关联状态、后续动作和推理录制。Wall-X 的模型循环只产生观测和动作块，Agent 摘要由调用方记录。
+
+推理录制可选。测试时在本分支的笔记本工作树安装依赖，并用同一份工作树运行 MCP 和录制器。录制器通过根目录 `.env` 或环境变量读取真实 `WALLX_API_KEY`。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-trace.txt
+.\.venv\Scripts\python.exe -m server.wallx_trace --port 8710
+```
+
+在另一个终端建立 SSH 反向转发，使机器人侧的回环端口连接到本机录制器：
+
+```powershell
+ssh -N -o ExitOnForwardFailure=yes -R 127.0.0.1:8710:127.0.0.1:8710 xr@10.198.10.21
+```
+
+将本分支的 `server/ex001_mcp.py` 注册到 Codex 后，在该 MCP 的启动环境设置 `EX001_WALLX_TRACE_PORT=8710`，沿用原有 SSH 设置。确保官方 Client 容器能够访问机器人宿主机的回环端口。启动推理前先验证转发可达。录制模式每个会话都使用独立路径；正式运行应使用赛方允许的网络方式。
+
+- `data/runs/wallx/<session_id>/<连接ID>/rounds.jsonl` 按 `round` 关联请求与返回，并记录服务端往返时间。可直接在 VS Code 打开对应的 JSON 预览。
+- `request-*.msgpack` 和 `response-*.msgpack` 保留原始 WebSocket 消息。JSON 预览替换图像二进制数据为长度与摘要，双臂目标与夹爪数组可以直接读。HTTP 握手和密钥不写入记录。
+- 用户侧工具反馈对应机器人实测。模型动作块对应目标，两者可按会话 ID 和时间戳比对。录制器按公开协议转发握手元数据和动作块，遇到录制失败则结束转发。历史未录制的帧无法补录。
+- 模拟两轮测试使用 `.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_wallx_trace.py`。先完成 SYNC 真机验证，再评估 RTC 延迟。
+
 ## 会话操作
 
 1. 用 ex001_vla_status() 查看本 MCP 实例的会话。IDLE 不能排除其他终端已有 Client。确认没有外部控制者。需要原位接管时，先按下文准备 SDK 任务。

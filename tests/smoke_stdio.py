@@ -20,6 +20,11 @@ async def main():
             assert expected <= {tool.name for tool in tools.tools}
             status = await session.call_tool("ex001_vla_status", {})
             assert not status.is_error and "IDLE" in status.content[0].text
+            decision = await session.call_tool("ex001_log_decision", {
+                "goal": "fold once", "evidence": "both corners visible",
+                "action": "approach the corners", "reason": "both grippers are empty",
+            })
+            assert not decision.is_error and "recorded" in decision.content[0].text
 
 
 if __name__ == "__main__":

@@ -251,6 +251,23 @@ def ex001_case_policy(demo: int, case: int, elapsed_s: float,
 
 
 @server.tool()
+def ex001_log_decision(goal: str, evidence: str, action: str, reason: str,
+                       outcome: str = "", session_id: str | None = None,
+                       motion_id: str | None = None) -> dict:
+    """Record a short audit summary for an agent decision without accessing the robot.
+
+    Record the observable evidence, intended action and reason before a meaningful
+    change, then record its verified outcome with the same motion or session ID.
+    """
+    if not all(value.strip() for value in (goal, evidence, action, reason)):
+        raise ValueError("goal, evidence, action and reason are required")
+    if not _run_log.write("agent_decision", goal=goal, evidence=evidence, action=action,
+                          reason=reason, outcome=outcome, session_id=session_id, motion_id=motion_id):
+        raise OSError("Decision log could not be written")
+    return {"recorded": True}
+
+
+@server.tool()
 def ex001_motion_status(motion_id: str | None = None) -> dict:
     """Current/latest SDK motion or persisted summary by ID. UNKNOWN must not be replayed."""
     return _call("motion_status", {"motion_id": motion_id})

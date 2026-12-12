@@ -104,8 +104,14 @@ class Manager:
         if url.scheme != "wss" or not url.hostname or url.username or url.password:
             raise ValueError("Expected a wss:// endpoint without credentials")
         session_id = uuid.uuid4().hex
+        trace_port = os.getenv("EX001_WALLX_TRACE_PORT")
+        if trace_port is not None:
+            if not trace_port.isascii() or not trace_port.isdecimal() or not 1 <= int(trace_port) <= 65535:
+                raise ValueError("EX001_WALLX_TRACE_PORT must be a TCP port")
+            endpoint = f"ws://127.0.0.1:{int(trace_port)}/runs/{session_id}"
         config = dict(session_id=session_id, instruction=instruction, mode=mode, duration=duration,
-                      endpoint=endpoint, key=wallx_api_key(), embodiment=EMBODIMENT)
+                      endpoint=endpoint, key=wallx_api_key() if trace_port is None else "trace-relay",
+                      embodiment=EMBODIMENT)
         payload = json.dumps(config).encode() + b"\n"
         if len(payload) > 32000:
             raise ValueError("Configuration too large")
@@ -116,7 +122,7 @@ class Manager:
             self.stop_event.clear()
             self.info = dict(session_id=session_id, instruction=instruction, mode=mode,
                              state="STARTING", max_duration_s=duration, motion_stopped=None,
-                             embodiment=config["embodiment"])
+                             embodiment=config["embodiment"], trace_enabled=trace_port is not None)
             self._log_state()
             threading.Thread(target=self._run, args=(payload, preflight), daemon=True).start()
             return self.status()

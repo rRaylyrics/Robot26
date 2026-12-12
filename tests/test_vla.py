@@ -92,6 +92,17 @@ class TestManager(unittest.TestCase):
         self.assertIsNone(info["motion_stopped"])
         self.assertEqual(info["exit_code"], 130)
 
+    def test_trace_uses_session_path_without_upstream_key(self):
+        with patch.dict(os.environ, {"EX001_WALLX_TRACE_PORT": "8710"}):
+            result = self.start()
+        self.wait("RUNNING")
+        payload = json.loads(self.channel.sent[0])
+        self.assertTrue(result["trace_enabled"])
+        self.assertEqual(payload["endpoint"], f'ws://127.0.0.1:8710/runs/{result["session_id"]}')
+        self.assertNotIn("private-test-key", json.dumps(payload))
+        self.m.stop(result["session_id"])
+        self.wait("EXITED")
+
     def test_cancel_during_preflight(self):
         gate = threading.Event()
         result = self.start(check=lambda: not gate.wait(2))
