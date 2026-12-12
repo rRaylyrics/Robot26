@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 import paramiko
 
 REMOTE = Path(__file__).with_name("client_supervisor.py")
+EMBODIMENT = "teletwin_desktop/gripper-g"
 DEFAULT_URL = "wss://maas-api.x2robot.com/v1/vla/wallx"
 FINAL = {"EXITED", "FAILED", "CANCELLED"}
 
@@ -69,8 +70,9 @@ def connect(command=launch_command):
 
 
 class Manager:
-    def __init__(self, connector=connect):
+    def __init__(self, connector=connect, log_event=None):
         self.connector = connector
+        self.log_event = log_event
         self.lock = threading.RLock()
         self.stop_event = threading.Event()
         self.info = {"state": "IDLE"}
@@ -103,7 +105,7 @@ class Manager:
             raise ValueError("Expected a wss:// endpoint without credentials")
         session_id = uuid.uuid4().hex
         config = dict(session_id=session_id, instruction=instruction, mode=mode, duration=duration,
-                      endpoint=endpoint, key=wallx_api_key())
+                      endpoint=endpoint, key=wallx_api_key(), embodiment=EMBODIMENT)
         payload = json.dumps(config).encode() + b"\n"
         if len(payload) > 32000:
             raise ValueError("Configuration too large")
@@ -113,7 +115,9 @@ class Manager:
             self.started = time.monotonic()
             self.stop_event.clear()
             self.info = dict(session_id=session_id, instruction=instruction, mode=mode,
-                             state="STARTING", max_duration_s=duration, motion_stopped=None)
+                             state="STARTING", max_duration_s=duration, motion_stopped=None,
+                             embodiment=config["embodiment"])
+            self._log_state()
             threading.Thread(target=self._run, args=(payload, preflight), daemon=True).start()
             return self.status()
 
@@ -125,6 +129,7 @@ class Manager:
                 self.stop_event.set()
                 if self.info["state"] not in ("UNCONFIRMED", "STOPPING"):
                     self.info.update(state="STOPPING", reason="stop_requested")
+                    self._log_state()
             return self.status()
 
     def _update(self, state, **fields):
@@ -134,6 +139,11 @@ class Manager:
             if state == "RUNNING" and self.stop_event.is_set():
                 state = "STOPPING"
             self.info.update(state=state, **fields)
+            self._log_state()
+
+    def _log_state(self):
+        if self.log_event is not None:
+            self.log_event("vla_state", status=self.status())
 
     def _run(self, payload, preflight):
         ssh = None
@@ -210,6 +220,10 @@ class Manager:
                     else:
                         raise ValueError()
         except Exception as exc:
+            if self.log_event is not None:
+                self.log_event("vla_error", session_id=self.info["session_id"],
+                               error_type=type(exc).__name__, error_code=getattr(exc, "code", None),
+                               message=str(exc))
             self._update("UNCONFIRMED" if submitted else "FAILED", reason=type(exc).__name__)
         finally:
             if ssh:

@@ -18,15 +18,17 @@ import threading
 import atexit
 
 if __package__:
-    from .vla import Manager
+    from .run_log import LoggedServer, RunLog
+    from .vla import Manager, wallx_api_key
     from . import observation, strategy
 else:
-    from vla import Manager
+    from run_log import LoggedServer, RunLog
+    from vla import Manager, wallx_api_key
     import observation, strategy
 
 import paramiko
 from mcp.types import CallToolResult, TextContent
-from mcp.server.mcpserver import Image, MCPServer
+from mcp.server.mcpserver import Image
 
 HOST = os.environ.get("EX001_SSH_HOST", "")
 USER = os.environ.get("EX001_SSH_USER", "xr")
@@ -34,8 +36,9 @@ PASSWORD = os.environ.get("EX001_SSH_PASSWORD")
 BRIDGE = (os.environ.get("EX001_BRIDGE_HOST", "127.0.0.1"),
           int(os.environ.get("EX001_BRIDGE_PORT", "5810")))
 
-server = MCPServer(
-    "ex001",
+_run_log = RunLog(wallx_api_key)
+server = LoggedServer(
+    "ex001", run_log=_run_log,
     instructions=(
         "Direct low-level control of the EX001 dual-arm robot (Quanta X1 Pro, G grippers). "
         "For competition, first read ex001_strategy_guide and ex001_case_policy. "
@@ -262,7 +265,7 @@ def ex001_motion_cancel(motion_id: str) -> dict:
 _sdk_lock = threading.RLock()
 _transition = threading.Lock()
 _sdk_session = None
-_vla = Manager()
+_vla = Manager(log_event=_run_log.write)
 atexit.register(_vla.stop_event.set)
 
 

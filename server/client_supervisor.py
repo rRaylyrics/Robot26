@@ -25,7 +25,7 @@ def client_args(config):
     args = ["bash", SCRIPT, "--attach", "--model-address", config["endpoint"],
             "--infer-type", "async" if rtc else "sync",
             "--instruction", config["instruction"],
-            "--embodiment", "teletwin_desktop/gripper-g"]
+            "--embodiment", config["embodiment"]]
     if rtc:
         args.extend(["--camera-resize-width", "448"])
     return args + ["--return-body", '{"car_pose":false,"head_pose":false,"lift":false}',

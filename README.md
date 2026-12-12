@@ -41,6 +41,14 @@ stdio MCP 配置使用以下路径。SSH 配置通过进程环境提供。Wall-X
 
 **密钥边界** 直连方式会将密钥通过 SSH 标准输入送到机器人。官方脚本要求把 api_key 放在 --infer-params 中，容器内有权限查看进程参数的用户或官方脚本日志可能看到它。MCP 不转发脚本输出，也不把密钥写入状态。只在获授权、可信的机器上使用。
 
+## 本地运行日志
+
+MCP 每个进程将调用记录写入部署根目录的 `data/runs/mcp-<UTC时间>-<ID>/events.jsonl`，有图的响应会把帧保存到同目录的 `frames/`。日志目录由 Git 忽略。在 VS Code 打开已注册的 MCP 部署目录即可查看。
+
+- 用 `call_id` 对照 `tool_request` 和 `tool_result` / `tool_error`。动作目标在请求，SDK 的位姿、夹爪、完成步数和错误在返回。图像按工具返回顺序保存，文件名在对应内容块的 `file` 字段。
+- 用 `session_id` 查 `vla_state` 和 `vla_error`。记录实际传给官方 Client 的 `embodiment`、状态迁移、退出原因及退出码。Bridge 的 `model=quanta_x1` 来自 SDK 的硬件型号。
+- 这里记录 MCP 可见的反馈。官方 Client 内部的逐帧请求、动作块和控制循环没有经 MCP 转发。日志从更新后启动的 MCP 进程开始生成。
+
 ## 会话操作
 
 1. 用 ex001_vla_status() 查看本 MCP 实例的会话。IDLE 不能排除其他终端已有 Client。确认没有外部控制者。需要原位接管时，先按下文准备 SDK 任务。

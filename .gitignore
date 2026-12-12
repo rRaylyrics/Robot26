@@ -10,6 +10,7 @@ __pycache__/
 *.pem
 mcp.json
 logs/
+/data/runs/
 artifacts/
 dist/
 build/
